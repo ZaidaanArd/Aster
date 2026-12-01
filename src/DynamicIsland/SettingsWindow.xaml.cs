@@ -260,6 +260,9 @@ public partial class SettingsWindow : Window
         ChkNotificationsFocus.IsChecked = settings.NotificationsDuringFocus;
         ChkPrivacy.IsChecked = settings.PrivacyIndicator;
         ChkBluetooth.IsChecked = settings.BluetoothToast;
+        ChkSystemAlerts.IsChecked = settings.SystemAlerts;
+        ChkScreenshotShelf.IsChecked = settings.ScreenshotToShelf;
+        ChkClipboard.IsChecked = settings.ClipboardHistory;
 
         TxtScrollStep.Text = Math.Clamp(settings.ScrollVolumeStep, 1, 10).ToString();
         TxtFocus.Text = settings.FocusMinutes.ToString();
@@ -459,6 +462,22 @@ public partial class SettingsWindow : Window
         else if (ReferenceEquals(sender, ChkPrivacy))
         {
             _settings.Current.PrivacyIndicator = ChkPrivacy.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkSystemAlerts))
+        {
+            _settings.Current.SystemAlerts = ChkSystemAlerts.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkScreenshotShelf))
+        {
+            _settings.Current.ScreenshotToShelf = ChkScreenshotShelf.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkClipboard))
+        {
+            _settings.Current.ClipboardHistory = ChkClipboard.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
         }
@@ -900,7 +919,7 @@ public partial class SettingsWindow : Window
             "Water" => ("Water", "Reminders, active hours, and daily goal."),
             "Notifications" => ("Notifications", "Windows notifications, privacy indicator, and device alerts."),
             "About" => ("About", "Data, credits, and app information."),
-            _ => ("General", "Startup and fullscreen behavior.")
+            _ => ("General", "Startup, fullscreen, and Shelf behavior.")
         };
 
         var target = page switch

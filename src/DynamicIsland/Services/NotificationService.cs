@@ -5,13 +5,20 @@ using Microsoft.Data.Sqlite;
 
 namespace DynamicIsland.Services;
 
+public enum NotificationKind
+{
+    Windows,
+    Screenshot
+}
+
 public sealed record IslandNotification(
     long Id,
     string AppId,
     string Title,
     string Body,
     string? ImagePath,
-    DateTime Arrival);
+    DateTime Arrival,
+    NotificationKind Kind = NotificationKind.Windows);
 
 /// <summary>
 /// Mirrors new Windows toast notifications into the island.

@@ -15,9 +15,14 @@ public partial class IslandView
     private const double MaxPillLyricWidth = 440;
     private const double PillLyricFallbackSeconds = 4.0;
 
+    private const double IdlePillWidth = 184;
+    private const double ToastPillMinWidth = 244;
+
     private double _baseCollapsedWidth = 300;
+    private double _pillLyricWidth;
     private int _pillLyricIndex = -1;
     private bool _pillLyricShown;
+    private bool _swellActive;
 
     private bool PillLyricsAllowed =>
         _settings.Current.PillLyrics &&
@@ -139,7 +144,8 @@ public partial class IslandView
             Animate(CompactTitleText, OpacityProperty, 0, 160);
         }
 
-        SetPillWidth(MeasurePillWidthFor(text));
+        _pillLyricWidth = MeasurePillWidthFor(text);
+        RecomputePillWidth();
     }
 
     private void HidePillLyric()
@@ -153,7 +159,7 @@ public partial class IslandView
         _pillLyricIndex = -1;
         Animate(CompactLyricText, OpacityProperty, 0, 160);
         Animate(CompactTitleText, OpacityProperty, 1, 220);
-        SetPillWidth(_baseCollapsedWidth);
+        RecomputePillWidth();
     }
 
     private void SetLyricFill(double progress)
@@ -162,23 +168,74 @@ public partial class IslandView
         LyricFillStop2.Offset = Math.Min(1, progress + 0.04);
     }
 
-    private double MeasurePillWidthFor(string text)
-    {
-        var formatted = new FormattedText(
+    private double MeasureText(string text, double fontSize, FontWeight weight) =>
+        new FormattedText(
             text,
             CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight,
-            new Typeface(_uiFont, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal),
-            CompactLyricText.FontSize,
+            new Typeface(_uiFont, FontStyles.Normal, weight, FontStretches.Normal),
+            fontSize,
             Brushes.White,
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
 
-        // left margin + art + gap + text + text margin + equalizer + right margin
-        var chrome = CompactMedia.Margin.Left + 22 + 8 + 8 + CompactEqualizer.ActualWidth + CompactMedia.Margin.Right + 6;
-        return Math.Clamp(Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + chrome), _baseCollapsedWidth, MaxPillLyricWidth);
+    /// <summary>Pill chrome around a media/lyric line: margins + art + gaps + equalizer.</summary>
+    private double MediaChromeWidth =>
+        CompactMedia.Margin.Left + 22 + 8 + 8 + Math.Max(23, CompactEqualizer.ActualWidth) + CompactMedia.Margin.Right + 6;
+
+    private double MeasurePillWidthFor(string text) =>
+        Math.Clamp(
+            Math.Ceiling(MeasureText(text, CompactLyricText.FontSize, FontWeights.Medium) + MediaChromeWidth),
+            260,
+            MaxPillLyricWidth);
+
+    /// <summary>
+    /// Sizes the collapsed pill to what it is showing: a compact clock, a snug timer,
+    /// the song title, or the current lyric line. Minimal notch keeps its fixed size.
+    /// </summary>
+    private void RecomputePillWidth()
+    {
+        if (!_initialized)
+        {
+            return;
+        }
+
+        double width;
+        if (_settings.Current.MinimalNotch)
+        {
+            width = _baseCollapsedWidth;
+        }
+        else
+        {
+            var primary = ResolveActivities().Primary;
+            if (_pillLyricShown && _compactMediaVisible)
+            {
+                width = _pillLyricWidth;
+            }
+            else if (primary == ActivityKind.Media && _snapshot is not null)
+            {
+                var title = string.IsNullOrEmpty(_snapshot.Title) ? " " : _snapshot.Title;
+                width = Math.Clamp(Math.Ceiling(MeasureText(title, 12, FontWeights.Medium) + MediaChromeWidth), 240, 340);
+            }
+            else if (primary == ActivityKind.Focus)
+            {
+                var timer = string.IsNullOrEmpty(ClockText.Text) ? "00:00" : ClockText.Text;
+                width = Math.Clamp(Math.Ceiling(MeasureText(timer, 15, FontWeights.SemiBold) + 96), 150, 220);
+            }
+            else
+            {
+                width = IdlePillWidth;
+            }
+
+            if (_toastVisible)
+            {
+                width = Math.Max(width, ToastPillMinWidth);
+            }
+        }
+
+        SetPillWidth(width);
     }
 
-    /// <summary>Springs the collapsed pill to a new width (lyrics breathing) when nothing else owns the shape.</summary>
+    /// <summary>Records the collapsed width and springs to it when nothing else owns the shape.</summary>
     private void SetPillWidth(double width)
     {
         if (Math.Abs(_collapsedWidth - width) < 0.5)
@@ -187,7 +244,32 @@ public partial class IslandView
         }
 
         _collapsedWidth = width;
+        ApplyCollapsedTarget();
+    }
+
+    /// <summary>Hover swell: the pill leans toward a nearby cursor before it opens.</summary>
+    private void SetSwell(bool active)
+    {
+        if (_swellActive == active)
+        {
+            return;
+        }
+
+        _swellActive = active;
+        ApplyCollapsedTarget();
+    }
+
+    private void ApplyCollapsedTarget()
+    {
         if (_expanded || _peekActive || _minimalToastExpanded)
+        {
+            return;
+        }
+
+        var swell = _swellActive && !_settings.Current.MinimalNotch;
+        var width = _collapsedWidth + (swell ? 14 : 0);
+        var height = _collapsedHeight + (swell ? 3 : 0);
+        if (Math.Abs(_targetWidth - width) < 0.5 && Math.Abs(_targetHeight - height) < 0.5)
         {
             return;
         }
@@ -199,6 +281,7 @@ public partial class IslandView
         }
 
         _targetWidth = width;
+        _targetHeight = height;
         SetSpringProfile(cameraBounce: false);
         StartSpring();
     }

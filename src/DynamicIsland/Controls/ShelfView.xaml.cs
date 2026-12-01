@@ -56,6 +56,7 @@ public partial class ShelfView : UserControl
         Unloaded += OnUnloaded;
 
         Render();
+        ApplyShelfMode();
     }
 
     public ShelfAddResult AddPaths(IReadOnlyList<string> paths)
@@ -166,8 +167,8 @@ public partial class ShelfView : UserControl
 
         var hasItems = _items.Count > 0;
         var isFull = _items.Count >= MaxItems;
-        ShelfScroll.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
-        EmptyState.Visibility = hasItems ? Visibility.Collapsed : Visibility.Visible;
+        ShelfScroll.Visibility = hasItems && !_clipboardMode ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = !hasItems && !_clipboardMode ? Visibility.Visible : Visibility.Collapsed;
         ShelfCount.Text = $"{_items.Count} / {MaxItems}";
         ClearButton.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
         BrowseTrigger.Cursor = isFull ? Cursors.Arrow : Cursors.Hand;

@@ -13,6 +13,8 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
     private MMDeviceEnumerator? _enumerator;
     private MMDevice? _device;
     private AudioEndpointVolume? _volume;
+    private MMDevice? _mic;
+    private AudioEndpointVolume? _micVolume;
     private bool _notificationRegistered;
     private bool _disposed;
 
@@ -21,8 +23,12 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
     public bool IsAvailable { get; private set; }
     public string CurrentDeviceId { get; private set; } = string.Empty;
     public string CurrentDeviceName { get; private set; } = string.Empty;
+    public bool HasMicrophone => _micVolume is not null;
+    public bool IsMicMuted { get; private set; }
 
     public event Action<int, bool>? VolumeChanged;
+    /// <summary>Raised only when the default microphone's mute state actually flips.</summary>
+    public event Action<bool>? MicMuteChanged;
     public event Action? DevicesChanged;
 
     public AudioService()
@@ -48,12 +54,99 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
                 }
 
                 BindDefaultDeviceLocked();
+                BindDefaultMicLocked();
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"Audio init failed: {ex.Message}");
         }
+    }
+
+    private void BindDefaultMicLocked()
+    {
+        DetachMicLocked();
+        if (_enumerator is null || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+            _micVolume = _mic.AudioEndpointVolume;
+            _micVolume.OnVolumeNotification += OnMicVolumeNotification;
+            IsMicMuted = _micVolume.Mute;
+        }
+        catch (Exception ex)
+        {
+            // No microphone is a normal state.
+            Debug.WriteLine($"Mic bind failed: {ex.Message}");
+            DetachMicLocked();
+        }
+    }
+
+    private void DetachMicLocked()
+    {
+        try
+        {
+            if (_micVolume is not null)
+            {
+                _micVolume.OnVolumeNotification -= OnMicVolumeNotification;
+                _micVolume.Dispose();
+                _micVolume = null;
+            }
+
+            _mic?.Dispose();
+            _mic = null;
+        }
+        catch
+        {
+            // Ignore COM teardown failures.
+        }
+    }
+
+    public bool ToggleMicMute()
+    {
+        if (_disposed)
+        {
+            return false;
+        }
+
+        lock (_sync)
+        {
+            if (_micVolume is null)
+            {
+                BindDefaultMicLocked();
+                if (_micVolume is null)
+                {
+                    return false;
+                }
+            }
+
+            try
+            {
+                // The notification callback raises MicMuteChanged.
+                _micVolume.Mute = !_micVolume.Mute;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"ToggleMicMute failed: {ex.Message}");
+                return false;
+            }
+        }
+    }
+
+    private void OnMicVolumeNotification(AudioVolumeNotificationData data)
+    {
+        if (_disposed || data.Muted == IsMicMuted)
+        {
+            return;
+        }
+
+        IsMicMuted = data.Muted;
+        MicMuteChanged?.Invoke(IsMicMuted);
     }
 
     private void BindDefaultDeviceLocked()
@@ -293,6 +386,16 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
 
     void IMMNotificationClient.OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
     {
+        if (!_disposed && flow == DataFlow.Capture && role == Role.Communications)
+        {
+            lock (_sync)
+            {
+                BindDefaultMicLocked();
+            }
+
+            return;
+        }
+
         if (_disposed || flow != DataFlow.Render || role != Role.Multimedia)
         {
             return;
@@ -367,6 +470,7 @@ public sealed class AudioService : IMMNotificationClient, IDisposable
         lock (_sync)
         {
             DetachCurrentDeviceLocked();
+            DetachMicLocked();
 
             try
             {

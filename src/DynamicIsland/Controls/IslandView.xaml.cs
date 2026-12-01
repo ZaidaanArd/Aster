@@ -26,7 +26,8 @@ public partial class IslandView : UserControl
     {
         None,
         AudioOutput,
-        MediaSessions
+        MediaSessions,
+        QuickToggles
     }
 
     private const double PanelWidth = 500;
@@ -199,8 +200,11 @@ public partial class IslandView : UserControl
         CameraService camera,
         NotificationService notifications,
         PrivacyService privacy,
-        BluetoothService bluetooth)
+        BluetoothService bluetooth,
+        ScreenshotService screenshots,
+        ClipboardService clipboard)
     {
+        _screenshots = screenshots;
         _settings = settings;
         _notifications = notifications;
         _privacy = privacy;
@@ -254,6 +258,8 @@ public partial class IslandView : UserControl
         CameraHost.Children.Add(_cameraView);
 
         _shelfView = new ShelfView();
+        _shelfView.AttachClipboard(clipboard);
+        _shelfView.Notice += message => ShowToast("\uE8C8", message, null, 1500);
         ShelfHost.Children.Add(_shelfView);
 
         _clockTimer = new DispatcherTimer(DispatcherPriority.Normal)
@@ -323,6 +329,8 @@ public partial class IslandView : UserControl
         _notificationTimer.Tick += (_, _) => OnNotificationTimerTick();
 
         MouseMove += OnSheenMouseMove;
+        NotificationCard.PreviewMouseLeftButtonDown += OnNotificationMouseDown;
+        NotificationCard.PreviewMouseMove += OnNotificationMouseMove;
         MouseLeave += OnSheenMouseLeave;
 
         Loaded += OnLoaded;
@@ -371,6 +379,8 @@ public partial class IslandView : UserControl
         _privacy.Changed += OnPrivacyChanged;
         _bluetooth.Changed += OnBluetoothChanged;
         _lyrics.Changed += OnPillLyricsDocumentChanged;
+        _screenshots.Captured += OnScreenshotCaptured;
+        _audio.MicMuteChanged += OnMicMuteChanged;
         EnsurePillLyricsLoaded();
         _privacyUsage = _privacy.Current;
         UpdatePrivacyIndicator();
@@ -409,6 +419,8 @@ public partial class IslandView : UserControl
         _privacy.Changed -= OnPrivacyChanged;
         _bluetooth.Changed -= OnBluetoothChanged;
         _lyrics.Changed -= OnPillLyricsDocumentChanged;
+        _screenshots.Captured -= OnScreenshotCaptured;
+        _audio.MicMuteChanged -= OnMicMuteChanged;
 
         _accentBrush.Changed -= OnAccentBrushChanged;
         _media.SnapshotChanged -= OnMediaSnapshot;
@@ -574,6 +586,9 @@ public partial class IslandView : UserControl
         UpdateWaterWidget();
         UpdateCompactVisual(animate: false);
         UpdatePrivacyIndicator();
+        UpdateAlbumBackdrop(animate: false);
+        _shelfView.SetClipboardEnabled(_settings.Current.ClipboardHistory);
+        SilencedGlyph.Visibility = _settings.Current.Silenced ? Visibility.Visible : Visibility.Collapsed;
         if (!SheenAllowed && _sheenShown)
         {
             HideSheen();
@@ -733,6 +748,17 @@ public partial class IslandView : UserControl
                 ActualHeight * dpi.DpiScaleY);
 
             var inside = rect.Contains(cursor.X, cursor.Y);
+            if (!_expanded && !_peekActive && !_toastVisible && !_settings.Current.MinimalNotch)
+            {
+                var near = rect;
+                near.Inflate(48 * dpi.DpiScaleX, 40 * dpi.DpiScaleY);
+                SetSwell(!inside && near.Contains(cursor.X, cursor.Y));
+            }
+            else if (_swellActive)
+            {
+                _swellActive = false;
+            }
+
             if (!inside && _expanded && DateTime.UtcNow < _shrinkGraceUntil)
             {
                 var centerX = origin.X + (ActualWidth * dpi.DpiScaleX) / 2.0;
@@ -852,6 +878,7 @@ public partial class IslandView : UserControl
 
         _expanded = expanded;
         _pillBreathing = false;
+        _swellActive = false;
         CollapsedLayer.IsHitTestVisible = !expanded;
         UpdateChrome();
         UpdateShape();
@@ -892,6 +919,12 @@ public partial class IslandView : UserControl
         UpdateBreathingGlow();
         UpdateBubble();
         BeginHero(expanded);
+        UpdateAlbumBackdrop(animate: false);
+        if (expanded)
+        {
+            PlayStaggeredEntrance();
+        }
+
         SetSpringProfile(cameraBounce: expanded && _mode == PanelMode.Camera);
         StartSpring();
 
@@ -1202,6 +1235,7 @@ public partial class IslandView : UserControl
             : Math.Clamp(1 - progress * 3, 0, 1);
 
         UpdateHero(progress);
+        AlbumBackdropHost.Opacity = ExpandedLayer.Opacity;
         if (ActivityBubble.Visibility == Visibility.Visible)
         {
             ApplyBubbleTransform();
@@ -1312,6 +1346,7 @@ public partial class IslandView : UserControl
         }
 
         HeaderTimeText.Text = now.ToString("HH:mm", CultureInfo.CurrentCulture);
+        RecomputePillWidth();
     }
 
     private void OnFocusTick()
@@ -1448,6 +1483,7 @@ public partial class IslandView : UserControl
         _mode = mode;
         UpdateTabVisuals();
         UpdateCameraActivation();
+        UpdateAlbumBackdrop(animate: true);
 
         var canAnimate = animate && _expanded && IsVisible;
         if (_expanded)
@@ -2290,6 +2326,7 @@ public partial class IslandView : UserControl
             PlayingDot.Opacity = 0;
             UpdateMediaSessionsUI(_media.Sessions);
             ApplyAccentColor(ArtworkAccent.Fallback);
+            UpdateAlbumBackdrop(animate: true);
             UpdateChrome();
             UpdateBreathingGlow();
             UpdateCompactVisual(animate: true);
@@ -2342,6 +2379,7 @@ public partial class IslandView : UserControl
         UpdateMediaSessionsUI(_media.Sessions);
 
         ApplyAccentColor(ArtworkAccent.Extract(snapshot.Artwork));
+        UpdateAlbumBackdrop(animate: artChanged);
         UpdateChrome();
         UpdateBreathingGlow();
         UpdateCompactVisual(animate: true);
@@ -2377,6 +2415,7 @@ public partial class IslandView : UserControl
             CompactClock.Opacity = showMedia ? 0 : 1;
             CompactMedia.Visibility = showMedia ? Visibility.Visible : Visibility.Collapsed;
             CompactClock.Visibility = showMedia ? Visibility.Collapsed : Visibility.Visible;
+            RecomputePillWidth();
             UpdateEqualizerTimer();
             UpdateIdleVisual();
             return;
@@ -2405,7 +2444,9 @@ public partial class IslandView : UserControl
             fadeOut.Visibility = Visibility.Collapsed;
         };
         fadeOut.BeginAnimation(OpacityProperty, fadeOutAnimation);
+        MorphSwap(fadeOut, fadeIn);
 
+        RecomputePillWidth();
         UpdateEqualizerTimer();
         UpdateIdleVisual();
     }
@@ -3025,9 +3066,12 @@ public partial class IslandView : UserControl
     private void OpenQuickPicker(PickerKind kind)
     {
         _activePicker = kind;
-        QuickPickerTitle.Text = kind == PickerKind.AudioOutput
-            ? "AUDIO OUTPUT"
-            : "MEDIA SESSIONS";
+        QuickPickerTitle.Text = kind switch
+        {
+            PickerKind.AudioOutput => "AUDIO OUTPUT",
+            PickerKind.QuickToggles => "QUICK TOGGLES",
+            _ => "MEDIA SESSIONS"
+        };
         RenderQuickPicker();
         QuickPickerOverlay.Visibility = Visibility.Visible;
         QuickPickerScroll.ScrollToTop();
@@ -3054,6 +3098,11 @@ public partial class IslandView : UserControl
             {
                 QuickPickerList.Children.Add(CreateAudioDeviceRow(device));
             }
+        }
+        else if (_activePicker == PickerKind.QuickToggles)
+        {
+            QuickPickerEmpty.Visibility = Visibility.Collapsed;
+            QuickPickerList.Children.Add(CreateQuickToggleGrid());
         }
         else if (_activePicker == PickerKind.MediaSessions)
         {
@@ -3257,6 +3306,7 @@ public partial class IslandView : UserControl
         {
             UpdateBattery(percent, charging);
             UpdateMascotTiredState();
+            CheckLowBattery(percent, charging);
             if (charging && !_wasCharging)
             {
                 TriggerMascotHappy(5);
@@ -3371,6 +3421,7 @@ public partial class IslandView : UserControl
         ToastBorder.IsHitTestVisible = onClick is not null;
         ToastBorder.Cursor = onClick is not null ? Cursors.Hand : Cursors.Arrow;
         ToastBorder.Visibility = Visibility.Visible;
+        RecomputePillWidth();
 
         if (!wasVisible)
         {

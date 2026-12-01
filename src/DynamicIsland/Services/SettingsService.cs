@@ -59,6 +59,12 @@ public sealed class AppSettings
     // Hardware & privacy
     public bool PrivacyIndicator { get; set; } = true;
     public bool BluetoothToast { get; set; } = true;
+
+    // Shelf extras & system controls
+    public bool ScreenshotToShelf { get; set; } = true;
+    public bool ClipboardHistory { get; set; } = true;
+    public bool SystemAlerts { get; set; } = true;
+    public bool Silenced { get; set; }
 }
 
 public sealed class SettingsService

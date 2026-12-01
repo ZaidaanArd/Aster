@@ -90,6 +90,16 @@ public sealed class BackdropBlurHost : IDisposable
             // A layered window stays invisible until its attributes are set; keep it fully opaque.
             DCompGlassInterop.SetLayeredWindowAttributes(_hwnd, 0, 255, DCompGlassInterop.LWA_ALPHA);
 
+            // Windows 11 only renders HostBackdropBrush for windows that opt in; without this the
+            // "glass" showed a flat fill instead of the blurred desktop. Fails harmlessly on Windows 10.
+            var useHostBackdrop = 1;
+            var backdropHr = NativeMethods.DwmSetWindowAttribute(
+                _hwnd,
+                NativeMethods.DWMWA_USE_HOSTBACKDROPBRUSH,
+                ref useHostBackdrop,
+                sizeof(int));
+            DebugLog.Write($"backdrop DWMWA_USE_HOSTBACKDROPBRUSH hr=0x{backdropHr:X8}");
+
             _compositor = DCompGlassInterop.GetOrCreateThreadCompositor();
             _target = DCompGlassInterop.CreateDesktopWindowTarget(_compositor, _hwnd, isTopmost: true);
 

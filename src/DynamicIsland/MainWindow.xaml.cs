@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly WaterService _water;
     private readonly IslandView _island;
     private readonly NotificationService _notifications;
+    private readonly ClipboardService _clipboard;
     private readonly BackdropBlurHost _backdropBlur = new();
 
     private HwndSource? _source;
@@ -38,8 +39,11 @@ public partial class MainWindow : Window
         CameraService camera,
         NotificationService notifications,
         PrivacyService privacy,
-        BluetoothService bluetooth)
+        BluetoothService bluetooth,
+        ScreenshotService screenshots,
+        ClipboardService clipboard)
     {
+        _clipboard = clipboard;
         _settings = settings;
         _fullscreen = fullscreen;
         _focus = focus;
@@ -54,7 +58,7 @@ public partial class MainWindow : Window
         _notifications = notifications;
         _island = new IslandView(
             settings, media, audio, brightness, battery, network, focus, lyrics, water, camera,
-            notifications, privacy, bluetooth);
+            notifications, privacy, bluetooth, screenshots, clipboard);
         _island.SettingsRequested += ShowSettings;
         _island.BackdropGeometryChanged += OnBackdropGeometryChanged;
         _island.BubbleGeometryChanged += OnBubbleGeometryChanged;
@@ -93,6 +97,7 @@ public partial class MainWindow : Window
 
         _source = HwndSource.FromHwnd(hwnd);
         _source?.AddHook(WndProc);
+        NativeMethods.AddClipboardFormatListener(hwnd);
 
         PositionWindow();
 
@@ -129,6 +134,11 @@ public partial class MainWindow : Window
         _fullscreen.Changed -= OnFullscreenChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         IsVisibleChanged -= OnIslandVisibilityChanged;
+        if (_source is not null)
+        {
+            NativeMethods.RemoveClipboardFormatListener(_source.Handle);
+        }
+
         _source?.RemoveHook(WndProc);
         _backdropBlur.Dispose();
     }
@@ -256,6 +266,12 @@ public partial class MainWindow : Window
         {
             handled = true;
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
+        }
+
+        if (msg == NativeMethods.WM_CLIPBOARDUPDATE)
+        {
+            _clipboard.OnClipboardUpdate();
+            return IntPtr.Zero;
         }
 
         if (msg == NativeMethods.WM_MOUSEWHEEL)

@@ -59,6 +59,23 @@
                 <Grid.Clip>
                     <RectangleGeometry x:Name="IslandInnerClip" Rect="0,0,300,38" RadiusX="22" RadiusY="22" />
                 </Grid.Clip>
+
+                <!-- Blurred album art wash behind the Music panel (tiny bitmap upscaled = cheap blur) -->
+                <Grid x:Name="AlbumBackdropHost" Opacity="0" IsHitTestVisible="False">
+                    <Rectangle x:Name="AlbumBackdrop" Opacity="0" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Rectangle.Fill>
+                            <ImageBrush x:Name="AlbumBackdropBrush" Stretch="UniformToFill" />
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle x:Name="AlbumBackdropShade" Opacity="0">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#99000000" Offset="0" />
+                                <GradientStop Color="#C4000000" Offset="1" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
                 <Rectangle x:Name="GlassNoise"
                            IsHitTestVisible="False"
                            Opacity="0.035">
@@ -562,7 +579,10 @@
                     </Grid.RowDefinitions>
 
                     <!-- Header -->
-                    <Grid Grid.Row="0">
+                    <Grid x:Name="HeaderRow" Grid.Row="0">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="HeaderRowTranslate" />
+                        </Grid.RenderTransform>
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center">
@@ -626,6 +646,15 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center">
+                            <TextBlock x:Name="SilencedGlyph"
+                                       Style="{StaticResource Glyph}"
+                                       Text="&#xE708;"
+                                       FontSize="10.5"
+                                       Foreground="#B9A6FF"
+                                       Margin="0,0,9,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       ToolTip="Aster is silenced" />
                             <Button x:Name="WaterButton"
                                     Style="{StaticResource WaterGlassButton}"
                                     Width="Auto"
@@ -735,7 +764,7 @@
 
                                     <Border x:Name="VinylSpacer" Grid.Column="1" Width="16" IsHitTestVisible="False" />
 
-                                    <Grid Grid.Column="0" Grid.ColumnSpan="2" Height="92" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                    <Grid x:Name="MusicArtGroup" Grid.Column="0" Grid.ColumnSpan="2" Height="92" VerticalAlignment="Center" HorizontalAlignment="Left">
                                         <!-- Sliding spinning vinyl disc -->
                                         <Grid x:Name="Vinyl"
                                               Width="84"
@@ -830,7 +859,7 @@
                                         </Border>
                                     </Grid>
 
-                                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                                    <Grid x:Name="MusicInfoGroup" Grid.Column="2" VerticalAlignment="Center">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="MusicInfoTranslate" />
                                         </Grid.RenderTransform>
@@ -1139,7 +1168,10 @@
                     </Grid>
 
                     <!-- Dock -->
-                    <Grid Grid.Row="2">
+                    <Grid x:Name="DockRow" Grid.Row="2">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="DockRowTranslate" />
+                        </Grid.RenderTransform>
                         <Border x:Name="DockSurface"
                                 Width="284"
                                 Height="28"
@@ -1268,6 +1300,18 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+
+                        <Button x:Name="QuickTogglesButton"
+                                Style="{StaticResource GlyphButton}"
+                                Width="28"
+                                Height="28"
+                                HorizontalAlignment="Left"
+                                Click="OnQuickTogglesClick"
+                                ToolTip="Quick toggles">
+                            <TextBlock Text="&#xE9E9;"
+                                       FontFamily="{StaticResource GlyphFont}"
+                                       FontSize="12" />
+                        </Button>
 
                         <Button x:Name="SettingsButton"
                                 Style="{StaticResource GlyphButton}"

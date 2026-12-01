@@ -58,6 +58,18 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Sing-along Pill** — saat lagu diputar dan lirik tersinkron tersedia, baris lirik aktif menggantikan judul di compact pill dengan isian *karaoke* kiri→kanan; pill ikut "bernapas" melebar (hingga `440px`) menyesuaikan panjang tiap baris, dan kembali ke judul saat jeda instrumental. Bisa dimatikan di **Settings → Lyrics → Sing along in the pill** (lirik diambil saat lagu berganti).
 - **Hero Album Art & Glass Sheen** — album art "terbang" mulus dari pill ke panel Music saat expand (dan kembali saat collapse), plus kilau kaca lembut yang mengikuti kursor.
 
+### Motion, Shelf & Kontrol Cepat
+- **Glass blur yang benar-benar tampil** — window blur kini mengaktifkan `DWMWA_USE_HOSTBACKDROPBRUSH`, syarat Windows 11 agar `HostBackdropBrush` merender desktop ter-blur (sebelumnya hanya isian gelap datar).
+- **Pill pas isi** — lebar pill menyesuaikan konten: jam idle kecil (`184px`), timer Focus ramping, judul lagu secukupnya (`240–340px`), dan lirik hingga `440px`.
+- **Hover swell** — pill sedikit menggembung saat kursor mendekat (±48px), memberi tanda bisa dibuka sebelum benar-benar expand.
+- **Gooey morph** — pergantian isi pill (jam ↔ musik) dan antrean notifikasi memakai blur + scale seperti cairan; efek dilepas setelah selesai sehingga idle tetap ringan.
+- **Staggered entrance** — saat panel terbuka, header → art → info → footer → dock muncul berurutan (jeda 40ms).
+- **Album-art backdrop** — panel Music berlatar cover album yang di-blur lembut (cover diperkecil ke ~20px lalu di-upscale, tanpa shader blur), dengan shade gelap agar teks tetap kontras.
+- **Screenshot ke island** — screenshot baru (Win+Shift+S auto-save / Win+PrtScn) muncul sebagai peek bergambar: klik untuk membuka, drag ke app lain untuk berbagi, dan otomatis masuk Shelf.
+- **Clipboard history** — tab **Shelf → Clipboard** berisi 10 salinan teks/gambar terakhir; klik untuk copy ulang. Hanya di memori (hilang saat Aster ditutup) dan melewati konten yang ditandai privat oleh password manager.
+- **Quick toggles** — tombol di kiri dock membuka 4 tile: mute mikrofon, mute speaker, mode gelap/terang Windows, dan **Silence Aster** (menahan notifikasi, screenshot peek, dan toast Bluetooth; ikon bulan di header).
+- **Toast mic & baterai** — toast saat mikrofon di-mute/unmute dan saat baterai turun ke 20% / 10% (sekali per siklus, lengkap dengan estimasi sisa waktu).
+
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
 - **Tray Menu** — *Hide/Show Aster*, *Start with Windows*, *Floating island*, *Minimal notch*, *Show mascot*, *Hide in fullscreen*, *Settings...*, *About Aster*, *Exit*.

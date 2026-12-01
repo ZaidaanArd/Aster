@@ -22,6 +22,8 @@ public partial class App : Application
     private NotificationService? _notifications;
     private PrivacyService? _privacy;
     private BluetoothService? _bluetooth;
+    private ScreenshotService? _screenshots;
+    private ClipboardService? _clipboard;
     private TrayService? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -54,6 +56,8 @@ public partial class App : Application
         _notifications = new NotificationService();
         _privacy = new PrivacyService();
         _bluetooth = new BluetoothService();
+        _screenshots = new ScreenshotService();
+        _clipboard = new ClipboardService(_settings);
 
         var window = new MainWindow(
             _settings,
@@ -69,13 +73,16 @@ public partial class App : Application
             _camera,
             _notifications,
             _privacy,
-            _bluetooth);
+            _bluetooth,
+            _screenshots,
+            _clipboard);
         MainWindow = window;
         window.Show();
 
         _notifications.Start();
         _privacy.Start();
         _bluetooth.Start();
+        _screenshots.Start();
 
         _tray = new TrayService(window, _settings, () => Shutdown());
 
@@ -98,6 +105,7 @@ public partial class App : Application
         _notifications?.Dispose();
         _privacy?.Dispose();
         _bluetooth?.Dispose();
+        _screenshots?.Dispose();
 
         if (_ownsMutex)
         {

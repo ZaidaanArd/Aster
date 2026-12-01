@@ -363,6 +363,31 @@
                                         </CheckBox>
                                     </StackPanel>
                                 </Border>
+
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="SHELF" Style="{StaticResource SettingsCardTitle}" />
+                                        <CheckBox x:Name="ChkScreenshotShelf"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Screenshots to island" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="New screenshots (Win+Shift+S, Win+PrtScn) pop up in the island and land on the Shelf, ready to drag into any app." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkClipboard"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Clipboard history" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Keep your last 10 copies in Shelf → Clipboard. Stored in memory only and cleared when Aster closes; password managers are skipped." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
 
@@ -1090,11 +1115,21 @@
                                         </CheckBox>
                                         <CheckBox x:Name="ChkBluetooth"
                                                   Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Bluetooth connect toast" Style="{StaticResource SettingsLabel}" />
                                                 <TextBlock Text="Show a toast when headphones, keyboards or mice connect or disconnect, with battery level when available." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkSystemAlerts"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Microphone &amp; battery alerts" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Toast when the microphone is muted or unmuted, and when the battery drops to 20% and 10%." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>

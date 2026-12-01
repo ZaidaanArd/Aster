@@ -39,6 +39,8 @@ public partial class IslandView
     private readonly NotificationService _notifications;
     private readonly PrivacyService _privacy;
     private readonly BluetoothService _bluetooth;
+    private readonly ScreenshotService _screenshots;
+    private Point? _notificationPressPoint;
     private readonly DispatcherTimer _notificationTimer;
     private readonly List<IslandNotification> _notificationQueue = new();
 
@@ -432,23 +434,31 @@ public partial class IslandView
 
     private void EnqueueNotification(IslandNotification notification)
     {
-        if (!_initialized || !IsVisible || !_settings.Current.NotificationsEnabled)
+        if (!_initialized || !IsVisible || _settings.Current.Silenced)
         {
             return;
         }
 
-        if (_focus.IsRunning && !_settings.Current.NotificationsDuringFocus)
+        if (notification.Kind == NotificationKind.Windows)
         {
-            return;
-        }
+            if (!_settings.Current.NotificationsEnabled)
+            {
+                return;
+            }
 
-        if (IsOwnApp(notification.AppId) || IsMuted(notification.AppId))
-        {
-            return;
-        }
+            if (_focus.IsRunning && !_settings.Current.NotificationsDuringFocus)
+            {
+                return;
+            }
 
-        var app = AppIdentity.FromAumid(notification.AppId);
-        _notifications.RememberApp(notification.AppId, app.Name);
+            if (IsOwnApp(notification.AppId) || IsMuted(notification.AppId))
+            {
+                return;
+            }
+
+            var app = AppIdentity.FromAumid(notification.AppId);
+            _notifications.RememberApp(notification.AppId, app.Name);
+        }
 
         if (_currentNotification is null)
         {
@@ -535,6 +545,7 @@ public partial class IslandView
             NotificationContent.BeginAnimation(
                 OpacityProperty,
                 new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)));
+            BlurIn(NotificationContent);
         }
 
         UpdateNotificationQueueBadge();
@@ -545,6 +556,23 @@ public partial class IslandView
 
     private void PopulateNotification(IslandNotification notification)
     {
+        if (notification.Kind == NotificationKind.Screenshot)
+        {
+            NotificationAppText.Text = "SCREENSHOT";
+            NotificationTimeText.Text = "now";
+            NotificationTitleText.Text = notification.Title;
+            NotificationBodyText.Text = notification.Body;
+            NotificationBodyText.Visibility = Visibility.Visible;
+            NotificationAvatar.CornerRadius = new CornerRadius(9);
+            NotificationAvatarImage.Source = LoadImage(notification.ImagePath);
+            NotificationAvatarGlyph.Text = "\uE722";
+            NotificationAvatarGlyph.Visibility = NotificationAvatarImage.Source is null ? Visibility.Visible : Visibility.Collapsed;
+            NotificationBadge.Visibility = Visibility.Collapsed;
+            NotificationCard.ToolTip = "Click to open \u00B7 Drag to share";
+            return;
+        }
+
+        NotificationAvatarGlyph.Text = "\uEA8F";
         var app = AppIdentity.FromAumid(notification.AppId);
         var preview = _settings.Current.NotificationPreview;
 
@@ -784,7 +812,15 @@ public partial class IslandView
         }
 
         e.Handled = true;
-        OpenNotificationApp(current.AppId);
+        if (current.Kind == NotificationKind.Screenshot)
+        {
+            OpenFile(current.ImagePath);
+        }
+        else
+        {
+            OpenNotificationApp(current.AppId);
+        }
+
         DismissCurrentNotification();
     }
 
@@ -803,6 +839,12 @@ public partial class IslandView
         }
 
         e.Handled = true;
+        if (current.Kind == NotificationKind.Screenshot)
+        {
+            DismissCurrentNotification();
+            return;
+        }
+
         var appId = current.AppId;
         if (!IsMuted(appId))
         {
@@ -834,6 +876,88 @@ public partial class IslandView
         {
             DebugLog.Write($"notifications: open app failed {ex.Message}");
         }
+    }
+
+    private static void OpenFile(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"screenshots: open failed {ex.Message}");
+        }
+    }
+
+    // ───────────────────────── Screenshots ─────────────────────────
+
+    private void OnScreenshotCaptured(string path)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            var toShelf = _settings.Current.ScreenshotToShelf;
+            if (toShelf)
+            {
+                _shelfView.AddPaths(new[] { path });
+            }
+
+            EnqueueNotification(new IslandNotification(
+                -1,
+                "Aster.Screenshot",
+                "Screenshot captured",
+                toShelf ? "Saved to Shelf \u00B7 Drag to share" : "Drag to share \u00B7 Click to open",
+                path,
+                DateTime.Now,
+                NotificationKind.Screenshot));
+        }));
+    }
+
+    private void OnNotificationMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _notificationPressPoint = _currentNotification?.Kind == NotificationKind.Screenshot
+            ? e.GetPosition(NotificationCard)
+            : null;
+    }
+
+    private void OnNotificationMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_notificationPressPoint is not Point start ||
+            e.LeftButton != MouseButtonState.Pressed ||
+            _currentNotification?.ImagePath is not string path ||
+            !File.Exists(path))
+        {
+            return;
+        }
+
+        var delta = e.GetPosition(NotificationCard) - start;
+        if (Math.Abs(delta.X) < 6 && Math.Abs(delta.Y) < 6)
+        {
+            return;
+        }
+
+        _notificationPressPoint = null;
+        _notificationTimer.Stop();
+        try
+        {
+            DragDrop.DoDragDrop(NotificationCard, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"screenshots: drag failed {ex.Message}");
+        }
+
+        DismissCurrentNotification();
     }
 
     private void RunAfter(int milliseconds, Action action)
@@ -924,7 +1048,7 @@ public partial class IslandView
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (!_initialized || !_settings.Current.BluetoothToast)
+            if (!_initialized || !_settings.Current.BluetoothToast || _settings.Current.Silenced)
             {
                 return;
             }
