@@ -253,6 +253,7 @@ public partial class SettingsWindow : Window
         ChkChime.IsChecked = settings.FocusChime;
         ChkWater.IsChecked = settings.WaterReminderEnabled;
         ChkSplitPill.IsChecked = settings.SplitPill;
+        ChkPillLyrics.IsChecked = settings.PillLyrics;
         ChkSheen.IsChecked = settings.GlassSheen;
         ChkNotifications.IsChecked = settings.NotificationsEnabled;
         ChkNotificationPreview.IsChecked = settings.NotificationPreview;
@@ -424,6 +425,12 @@ public partial class SettingsWindow : Window
         else if (ReferenceEquals(sender, ChkSplitPill))
         {
             _settings.Current.SplitPill = ChkSplitPill.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkPillLyrics))
+        {
+            _settings.Current.PillLyrics = ChkPillLyrics.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
         }

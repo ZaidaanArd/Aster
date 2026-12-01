@@ -57,8 +57,11 @@ public sealed class BackdropBlurHost : IDisposable
         {
             EnsureWindowClass();
 
+            // WS_EX_TRANSPARENT only makes a window click-through when combined with WS_EX_LAYERED;
+            // without it this full-size helper window swallowed clicks and scrolling under the island.
             var exStyle =
                 DCompGlassInterop.WS_EX_NOREDIRECTIONBITMAP |
+                DCompGlassInterop.WS_EX_LAYERED |
                 DCompGlassInterop.WS_EX_TRANSPARENT |
                 NativeMethods.WS_EX_TOOLWINDOW |
                 NativeMethods.WS_EX_NOACTIVATE |
@@ -83,6 +86,9 @@ public sealed class BackdropBlurHost : IDisposable
                 DebugLog.Write($"backdrop blur CreateWindowExW failed: err={Marshal.GetLastWin32Error()}");
                 return false;
             }
+
+            // A layered window stays invisible until its attributes are set; keep it fully opaque.
+            DCompGlassInterop.SetLayeredWindowAttributes(_hwnd, 0, 255, DCompGlassInterop.LWA_ALPHA);
 
             _compositor = DCompGlassInterop.GetOrCreateThreadCompositor();
             _target = DCompGlassInterop.CreateDesktopWindowTarget(_compositor, _hwnd, isTopmost: true);

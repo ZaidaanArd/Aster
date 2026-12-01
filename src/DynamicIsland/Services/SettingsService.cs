@@ -47,6 +47,7 @@ public sealed class AppSettings
 
     // Live activities & glass polish
     public bool SplitPill { get; set; } = true;
+    public bool PillLyrics { get; set; } = true;
     public bool GlassSheen { get; set; } = true;
 
     // Windows notifications mirrored into the island

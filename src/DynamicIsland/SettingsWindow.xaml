@@ -693,11 +693,21 @@
                                         <TextBlock Text="SOURCE" Style="{StaticResource SettingsCardTitle}" />
                                         <CheckBox x:Name="ChkLyrics"
                                                   Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Fetch lyrics from LRCLIB" Style="{StaticResource SettingsLabel}" />
                                                 <TextBlock Text="Only title, artist, album, and duration are sent. The cache stays local." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkPillLyrics"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Sing along in the pill" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Show the current synced line in the compact pill with a karaoke fill. Lyrics are fetched when the track changes." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>

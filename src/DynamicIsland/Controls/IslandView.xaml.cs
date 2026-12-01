@@ -140,6 +140,7 @@ public partial class IslandView : UserControl
     private double _targetWidth = 300;
     private double _targetHeight = 38;
     private double _collapsedWidth = 300;
+    private bool _pillBreathing;
     private double _collapsedHeight = 38;
     private double _expandedWidth = PanelWidth;
     private long _lastFrameTicks;
@@ -369,6 +370,8 @@ public partial class IslandView : UserControl
         _notifications.Received += OnNotificationReceived;
         _privacy.Changed += OnPrivacyChanged;
         _bluetooth.Changed += OnBluetoothChanged;
+        _lyrics.Changed += OnPillLyricsDocumentChanged;
+        EnsurePillLyricsLoaded();
         _privacyUsage = _privacy.Current;
         UpdatePrivacyIndicator();
 
@@ -405,6 +408,7 @@ public partial class IslandView : UserControl
         _notifications.Received -= OnNotificationReceived;
         _privacy.Changed -= OnPrivacyChanged;
         _bluetooth.Changed -= OnBluetoothChanged;
+        _lyrics.Changed -= OnPillLyricsDocumentChanged;
 
         _accentBrush.Changed -= OnAccentBrushChanged;
         _media.SnapshotChanged -= OnMediaSnapshot;
@@ -472,7 +476,14 @@ public partial class IslandView : UserControl
 
     public void ApplySettings()
     {
-        _collapsedWidth = _settings.Current.MinimalNotch ? 160 : 300;
+        _baseCollapsedWidth = _settings.Current.MinimalNotch ? 160 : 300;
+        _collapsedWidth = _baseCollapsedWidth;
+        _pillLyricShown = false;
+        _pillLyricIndex = -1;
+        CompactLyricText.BeginAnimation(OpacityProperty, null);
+        CompactLyricText.Opacity = 0;
+        CompactTitleText.BeginAnimation(OpacityProperty, null);
+        CompactTitleText.Opacity = 1;
         _collapsedHeight = _settings.Current.MinimalNotch ? 12 : 38;
 
         var floating = _settings.Current.FloatingIsland;
@@ -572,6 +583,7 @@ public partial class IslandView : UserControl
         NotifyBackdropStyle();
         NotifyBackdropGeometry();
         ApplyBubbleTransform();
+        EnsurePillLyricsLoaded();
     }
 
     private void NotifyBackdropStyle()
@@ -839,6 +851,7 @@ public partial class IslandView : UserControl
         }
 
         _expanded = expanded;
+        _pillBreathing = false;
         CollapsedLayer.IsHitTestVisible = !expanded;
         UpdateChrome();
         UpdateShape();
@@ -1162,10 +1175,12 @@ public partial class IslandView : UserControl
                 : minLayerH;
         }
 
-        var progress = Math.Clamp(
-            (_currentWidth - _collapsedWidth) / Math.Max(1, PanelWidth - _collapsedWidth),
-            0,
-            1);
+        var progress = _pillBreathing
+            ? 0
+            : Math.Clamp(
+                (_currentWidth - _collapsedWidth) / Math.Max(1, PanelWidth - _collapsedWidth),
+                0,
+                1);
 
         if (_settings.Current.FloatingIsland)
         {
@@ -1227,6 +1242,7 @@ public partial class IslandView : UserControl
         NotifyBackdropGeometry();
         CompositionTarget.Rendering -= OnRendering;
         _springRunning = false;
+        _pillBreathing = false;
         EndHero();
         if (ActivityBubble.Visibility == Visibility.Visible)
         {
@@ -2241,7 +2257,7 @@ public partial class IslandView : UserControl
             UpdateProgress();
             UpdateIdleVisual();
 
-            if (lyricsTrackChanged && _lyricsOpen)
+            if (lyricsTrackChanged && (_lyricsOpen || PillLyricsAllowed))
             {
                 _ = _lyrics.LoadAsync(snapshot);
             }
@@ -2344,6 +2360,10 @@ public partial class IslandView : UserControl
         var token = ++_compactAnimationToken;
         SetClockText();
         UpdateBubble();
+        if (!showMedia)
+        {
+            HidePillLyric();
+        }
 
         CompactMedia.Visibility = Visibility.Visible;
         CompactClock.Visibility = Visibility.Visible;
@@ -2415,6 +2435,7 @@ public partial class IslandView : UserControl
 
         _equalizerTimer.Stop();
         FreezeEqualizer();
+        HidePillLyric();
     }
 
     private void FreezeEqualizer()
@@ -2435,6 +2456,8 @@ public partial class IslandView : UserControl
             FreezeEqualizer();
             return;
         }
+
+        UpdatePillLyric();
 
         for (var i = 0; i < _eqBars.Length; i++)
         {

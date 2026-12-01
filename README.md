@@ -55,6 +55,7 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Notifikasi Windows di Island** — notifikasi baru (WhatsApp, Discord, browser, dll.) membuat pill *morph* menjadi kartu peek `384×64` berisi avatar/ikon app, nama app, judul, dan isi pesan. Hover untuk menahan, klik untuk membuka app, `×` untuk menutup, klik kanan untuk **mute app**. Notifikasi yang datang bersamaan diantrikan dengan badge `+N`; saat panel terbuka tampil sebagai banner kaca di atas konten.
 - **Privacy Indicator** — titik hijau (kamera) / oranye (mikrofon) di ujung pill saat app lain memakai kamera/mic, toast `Zoom · using microphone` saat mulai dipakai, dan lens dot di header ikut menyala dengan tooltip daftar app.
 - **Bluetooth Toast** — toast saat headset/earbuds, keyboard, atau mouse Bluetooth tersambung/terputus, lengkap dengan level baterai bila perangkat melaporkannya.
+- **Sing-along Pill** — saat lagu diputar dan lirik tersinkron tersedia, baris lirik aktif menggantikan judul di compact pill dengan isian *karaoke* kiri→kanan; pill ikut "bernapas" melebar (hingga `440px`) menyesuaikan panjang tiap baris, dan kembali ke judul saat jeda instrumental. Bisa dimatikan di **Settings → Lyrics → Sing along in the pill** (lirik diambil saat lagu berganti).
 - **Hero Album Art & Glass Sheen** — album art "terbang" mulus dari pill ke panel Music saat expand (dan kembali saat collapse), plus kilau kaca lembut yang mengikuti kursor.
 
 ### Settings & Tray

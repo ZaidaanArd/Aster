@@ -14,6 +14,11 @@ internal static unsafe class DCompGlassInterop
     public const int WS_POPUP = unchecked((int)0x80000000);
     public const int WS_EX_NOREDIRECTIONBITMAP = 0x00200000;
     public const int WS_EX_TRANSPARENT = 0x00000020;
+    public const int WS_EX_LAYERED = 0x00080000;
+    public const uint LWA_ALPHA = 0x00000002;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
 
     public const int WM_WINDOWPOSCHANGED = 0x0047;
 

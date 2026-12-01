@@ -316,6 +316,32 @@
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,8,0" />
 
+                            <!-- Live synced lyric line (karaoke fill), replaces the title while singing -->
+                            <TextBlock x:Name="CompactLyricText"
+                                       Grid.Column="2"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       Opacity="0"
+                                       Visibility="Collapsed"
+                                       IsHitTestVisible="False">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform x:Name="CompactLyricTranslate" />
+                                </TextBlock.RenderTransform>
+                                <TextBlock.Foreground>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop x:Name="LyricFillStop0" Color="#FFFFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop1" Color="#FFFFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop2" Color="#73FFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop3" Color="#73FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </TextBlock.Foreground>
+                            </TextBlock>
+
                             <StackPanel x:Name="CompactEqualizer"
                                         Grid.Column="3"
                                         Orientation="Horizontal"
