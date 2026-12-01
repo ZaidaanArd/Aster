@@ -17,7 +17,8 @@ public enum PanelMode
     Music,
     Camera,
     Shelf,
-    Focus
+    Focus,
+    Lyrics
 }
 
 public partial class IslandView : UserControl
@@ -27,7 +28,8 @@ public partial class IslandView : UserControl
         None,
         AudioOutput,
         MediaSessions,
-        QuickToggles
+        QuickToggles,
+        NotificationHistory
     }
 
     private const double PanelWidth = 500;
@@ -41,13 +43,16 @@ public partial class IslandView : UserControl
     private const double LyricsPaneWidth = 264;
     private const double MusicClosedHeight = 170;
     private const double MusicOpenHeight = 186;
+    private const double BigLyricsWidth = 640;
+    private const double BigLyricsHeight = 288;
 
     private static readonly PanelMode[] AllModes =
     {
         PanelMode.Music,
         PanelMode.Camera,
         PanelMode.Shelf,
-        PanelMode.Focus
+        PanelMode.Focus,
+        PanelMode.Lyrics
     };
 
     private static readonly Brush GreenBrush = new SolidColorBrush(Color.FromRgb(0x32, 0xD7, 0x4B));
@@ -77,11 +82,14 @@ public partial class IslandView : UserControl
     private readonly NetworkService _network;
     private readonly FocusService _focus;
     private readonly FocusView _focusView;
+    private readonly TimersView _timersView;
+    private readonly TimerService _timers;
     private readonly LyricsService _lyrics;
     private readonly LyricsView _lyricsView;
     private readonly WaterService _water;
     private readonly CameraView _cameraView;
     private readonly ShelfView _shelfView;
+    private readonly BigLyricsView _bigLyricsView;
     private readonly FontFamily _uiFont;
     private readonly FontFamily _glyphFont;
     private readonly SolidColorBrush _accentBrush = new(ArtworkAccent.Fallback);
@@ -176,6 +184,7 @@ public partial class IslandView : UserControl
     private double GetExpandedWidth(PanelMode mode) => mode switch
     {
         PanelMode.Camera => CameraPanelWidth,
+        PanelMode.Lyrics => BigLyricsWidth,
         PanelMode.Music when _lyricsOpen => LyricsExpandedWidth,
         _ => PanelWidth
     };
@@ -183,6 +192,7 @@ public partial class IslandView : UserControl
     private double GetExpandedHeight(PanelMode mode) => mode switch
     {
         PanelMode.Camera => CameraPanelHeight,
+        PanelMode.Lyrics => BigLyricsHeight,
         PanelMode.Music when _lyricsOpen => LyricsExpandedHeight,
         _ => PanelHeight
     };
@@ -202,9 +212,15 @@ public partial class IslandView : UserControl
         PrivacyService privacy,
         BluetoothService bluetooth,
         ScreenshotService screenshots,
-        ClipboardService clipboard)
+        ClipboardService clipboard,
+        TimerService timers,
+        PrayerTimesService prayers,
+        WeatherService weather)
     {
         _screenshots = screenshots;
+        _timers = timers;
+        _prayers = prayers;
+        _weather = weather;
         _settings = settings;
         _notifications = notifications;
         _privacy = privacy;
@@ -239,6 +255,10 @@ public partial class IslandView : UserControl
 
         _focusView = new FocusView(focus);
         FocusHost.Children.Add(_focusView);
+        _timersView = new TimersView(timers, settings) { Visibility = Visibility.Collapsed };
+        FocusHost.Children.Add(_timersView);
+        _focusView.TimersRequested += () => ShowTimersView(true);
+        _timersView.PomodoroRequested += () => ShowTimersView(false);
 
         _lyricsView = new LyricsView(media, lyrics, settings)
         {
@@ -256,6 +276,9 @@ public partial class IslandView : UserControl
 
         _cameraView = new CameraView(camera, settings);
         CameraHost.Children.Add(_cameraView);
+
+        _bigLyricsView = new BigLyricsView(media, lyrics);
+        BigLyricsHost.Children.Add(_bigLyricsView);
 
         _shelfView = new ShelfView();
         _shelfView.AttachClipboard(clipboard);
@@ -381,9 +404,18 @@ public partial class IslandView : UserControl
         _lyrics.Changed += OnPillLyricsDocumentChanged;
         _screenshots.Captured += OnScreenshotCaptured;
         _audio.MicMuteChanged += OnMicMuteChanged;
+        _timers.Changed += OnTimersChanged;
+        _timers.Tick += OnTimersTick;
+        _timers.Completed += OnTimerCompleted;
+        _prayers.Changed += OnPrayersChanged;
+        _prayers.PrayerArrived += OnPrayerArrived;
+        _weather.Updated += OnWeatherUpdated;
         EnsurePillLyricsLoaded();
         _privacyUsage = _privacy.Current;
         UpdatePrivacyIndicator();
+        _weatherInfo = _weather.Current;
+        ApplyWeather();
+        OnPrayersChanged();
 
         _wasFocusRunning = _focus.IsRunning;
         UpdateTabVisuals();
@@ -421,6 +453,12 @@ public partial class IslandView : UserControl
         _lyrics.Changed -= OnPillLyricsDocumentChanged;
         _screenshots.Captured -= OnScreenshotCaptured;
         _audio.MicMuteChanged -= OnMicMuteChanged;
+        _timers.Changed -= OnTimersChanged;
+        _timers.Tick -= OnTimersTick;
+        _timers.Completed -= OnTimerCompleted;
+        _prayers.Changed -= OnPrayersChanged;
+        _prayers.PrayerArrived -= OnPrayerArrived;
+        _weather.Updated -= OnWeatherUpdated;
 
         _accentBrush.Changed -= OnAccentBrushChanged;
         _media.SnapshotChanged -= OnMediaSnapshot;
@@ -587,6 +625,8 @@ public partial class IslandView : UserControl
         UpdateCompactVisual(animate: false);
         UpdatePrivacyIndicator();
         UpdateAlbumBackdrop(animate: false);
+        ApplyAccentEverywhere(_accentColor, animate: false);
+        UpdateDancingMascotVisibility();
         _shelfView.SetClipboardEnabled(_settings.Current.ClipboardHistory);
         SilencedGlyph.Visibility = _settings.Current.Silenced ? Visibility.Visible : Visibility.Collapsed;
         if (!SheenAllowed && _sheenShown)
@@ -854,9 +894,15 @@ public partial class IslandView : UserControl
                 _expandModeOverride = null;
                 SetMode(forced, animate: false);
             }
+            else if (ResolveActivities().Primary == ActivityKind.Timer)
+            {
+                SetMode(PanelMode.Focus, animate: false);
+                ShowTimersView(true);
+            }
             else if (_focus.HasSession && ResolveActivities().Primary != ActivityKind.Media)
             {
                 SetMode(PanelMode.Focus, animate: false);
+                ShowTimersView(false);
             }
         }
         else
@@ -957,6 +1003,7 @@ public partial class IslandView : UserControl
 
     private void UpdateProgressTimer()
     {
+        UpdateNetSpeedTimer();
         if (_initialized && _expanded && IsVisible)
         {
             if (!_progressTimer.IsEnabled)
@@ -1192,11 +1239,11 @@ public partial class IslandView : UserControl
 
         const double minLayerW = PanelWidth - 36;
         const double minLayerH = PanelHeight - 36;
-        var maxLayerW = Math.Max(CameraPanelWidth, LyricsExpandedWidth) + 32 - 36;
-        var maxLayerH = Math.Max(CameraPanelHeight, LyricsExpandedHeight) + 32 - 36;
+        var maxLayerW = Math.Max(BigLyricsWidth, Math.Max(CameraPanelWidth, LyricsExpandedWidth)) + 32 - 36;
+        var maxLayerH = Math.Max(BigLyricsHeight, Math.Max(CameraPanelHeight, LyricsExpandedHeight)) + 32 - 36;
         if (_expanded)
         {
-            var wantsLarger = _mode == PanelMode.Camera || (_mode == PanelMode.Music && _lyricsOpen);
+            var wantsLarger = _mode == PanelMode.Camera || _mode == PanelMode.Lyrics || (_mode == PanelMode.Music && _lyricsOpen);
             var allowMorph = wantsLarger ||
                              ExpandedLayer.Width > minLayerW + 0.5 ||
                              ExpandedLayer.Height > minLayerH + 0.5;
@@ -1328,15 +1375,27 @@ public partial class IslandView : UserControl
     private void SetClockText()
     {
         var now = DateTime.Now;
-        if (FocusInPill)
+        switch (ResolveActivities().Primary)
         {
-            ClockText.Text = FormatTime(_focus.Remaining);
-            ClockText.Foreground = _focus.IsRunning ? FocusBrush : FocusPausedBrush;
-        }
-        else
-        {
-            ClockText.Text = now.ToString("HH:mm", CultureInfo.CurrentCulture);
-            ClockText.Foreground = WhiteBrush;
+            case ActivityKind.Focus:
+                ClockText.Text = FormatTime(_focus.Remaining);
+                ClockText.Foreground = _focus.IsRunning ? FocusBrush : FocusPausedBrush;
+                break;
+            case ActivityKind.Timer when _timers.Soonest is { } timer:
+                ClockText.Text = $"{timer.Name} \u00B7 {TimersView.Format(timer.Remaining)}";
+                ClockText.Foreground = timer.IsPaused ? TimerPausedBrush : TimerBrush;
+                break;
+            case ActivityKind.Prayer when _nextPrayer is { } prayer:
+                var minutes = Math.Max(1, (int)Math.Ceiling((prayer.Time - now).TotalMinutes));
+                ClockText.Text = $"{prayer.Name} \u00B7 {minutes}m";
+                ClockText.Foreground = PrayerBrush;
+                break;
+            default:
+                ClockText.Text = WeatherSuffix is { } weather
+                    ? now.ToString("HH:mm", CultureInfo.CurrentCulture) + "  " + weather
+                    : now.ToString("HH:mm", CultureInfo.CurrentCulture);
+                ClockText.Foreground = WhiteBrush;
+                break;
         }
 
         var date = now.ToString("ddd, d MMM", CultureInfo.CurrentCulture);
@@ -1416,6 +1475,7 @@ public partial class IslandView : UserControl
         try
         {
             MusicTab.IsChecked = _mode == PanelMode.Music;
+            // Big lyrics keeps the highlight on Music (ModeIndex) but leaves it unchecked so a click returns.
             CameraTab.IsChecked = _mode == PanelMode.Camera;
             ShelfTab.IsChecked = _mode == PanelMode.Shelf;
             FocusTab.IsChecked = _mode == PanelMode.Focus;
@@ -1433,6 +1493,7 @@ public partial class IslandView : UserControl
         return mode switch
         {
             PanelMode.Music => 0,
+            PanelMode.Lyrics => 0,
             PanelMode.Camera => 1,
             PanelMode.Shelf => 2,
             PanelMode.Focus => 3,
@@ -1448,6 +1509,7 @@ public partial class IslandView : UserControl
             PanelMode.Camera => CameraHost,
             PanelMode.Shelf => ShelfHost,
             PanelMode.Focus => FocusHost,
+            PanelMode.Lyrics => BigLyricsHost,
             _ => MusicView
         };
     }
@@ -1460,6 +1522,7 @@ public partial class IslandView : UserControl
             PanelMode.Camera => CameraTranslate,
             PanelMode.Shelf => ShelfTranslate,
             PanelMode.Focus => FocusTranslate,
+            PanelMode.Lyrics => BigLyricsTranslate,
             _ => MusicTranslate
         };
     }
@@ -2065,7 +2128,7 @@ public partial class IslandView : UserControl
         {
             ShowEyes();
             UpdateMascotTiredState();
-            if (idleFor.TotalSeconds >= 30)
+            if (idleFor.TotalSeconds >= (IsNightTime ? 15 : 30))
             {
                 Doze();
             }
@@ -2293,6 +2356,11 @@ public partial class IslandView : UserControl
             UpdateProgress();
             UpdateIdleVisual();
 
+            if (lyricsTrackChanged && snapshot is not null)
+            {
+                CheerForNewTrack();
+            }
+
             if (lyricsTrackChanged && (_lyricsOpen || PillLyricsAllowed))
             {
                 _ = _lyrics.LoadAsync(snapshot);
@@ -2481,6 +2549,7 @@ public partial class IslandView : UserControl
 
     private void FreezeEqualizer()
     {
+        RestDancingMascot();
         for (var i = 0; i < _eqBars.Length; i++)
         {
             _eqBars[i].BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -2510,6 +2579,8 @@ public partial class IslandView : UserControl
             _eqLevels[i] += (_eqTargets[i] - _eqLevels[i]) * 0.55;
             _eqBars[i].ScaleY = _eqLevels[i];
         }
+
+        TickDancingMascot();
     }
 
     private void AnimateArtReveal()
@@ -2613,6 +2684,7 @@ public partial class IslandView : UserControl
         CompactEqBar3.Background = _accentBrush;
         CompactEqBar4.Background = _accentBrush;
         CompactEqBar5.Background = _accentBrush;
+        ApplyAccentEverywhere(color, animate);
 
         if (!animate)
         {
@@ -3070,6 +3142,7 @@ public partial class IslandView : UserControl
         {
             PickerKind.AudioOutput => "AUDIO OUTPUT",
             PickerKind.QuickToggles => "QUICK TOGGLES",
+            PickerKind.NotificationHistory => "RECENT NOTIFICATIONS",
             _ => "MEDIA SESSIONS"
         };
         RenderQuickPicker();
@@ -3098,6 +3171,10 @@ public partial class IslandView : UserControl
             {
                 QuickPickerList.Children.Add(CreateAudioDeviceRow(device));
             }
+        }
+        else if (_activePicker == PickerKind.NotificationHistory)
+        {
+            RenderNotificationHistory();
         }
         else if (_activePicker == PickerKind.QuickToggles)
         {

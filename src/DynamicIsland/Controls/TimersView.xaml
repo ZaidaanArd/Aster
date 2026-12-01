@@ -1,0 +1,59 @@
+<UserControl x:Class="DynamicIsland.Controls.TimersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="464"
+             Height="170"
+             Focusable="False"
+             Background="Transparent">
+    <UserControl.Resources>
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
+    </UserControl.Resources>
+    <Grid Margin="4,10,4,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="20" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <TextBlock Text="TIMERS"
+                       FontFamily="{StaticResource UiFont}"
+                       FontSize="9"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextSecondary}"
+                       VerticalAlignment="Center" />
+            <Button x:Name="PomodoroButton"
+                    Style="{StaticResource HeaderIconButton}"
+                    Height="18"
+                    Padding="8,0"
+                    HorizontalAlignment="Right"
+                    Click="OnPomodoroClick"
+                    ToolTip="Back to the Pomodoro timer">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE916;" FontFamily="{StaticResource GlyphFont}" FontSize="9.5" VerticalAlignment="Center" />
+                    <TextBlock Text="Pomodoro" FontFamily="{StaticResource UiFont}" FontSize="9.5" Margin="5,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Preset chips (edit in Settings → Focus) -->
+        <WrapPanel x:Name="PresetPanel" Grid.Row="1" Margin="0,6,0,6" />
+
+        <Grid Grid.Row="2">
+            <ScrollViewer x:Name="ActiveScroll"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="ActiveList" />
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyText"
+                       Text="Tap a preset to start a timer. Edit presets in Settings → Focus."
+                       FontFamily="{StaticResource UiFont}"
+                       FontSize="10"
+                       Foreground="{StaticResource TextTertiary}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center" />
+        </Grid>
+    </Grid>
+</UserControl>

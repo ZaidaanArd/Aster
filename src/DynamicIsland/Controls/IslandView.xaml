@@ -414,6 +414,33 @@
                                     </Border.RenderTransform>
                                 </Border>
                             </StackPanel>
+
+                            <!-- Dancing mini mascot (replaces the equalizer while music plays) -->
+                            <Grid x:Name="CompactMascot"
+                                  Grid.Column="3"
+                                  Width="24"
+                                  Height="14"
+                                  VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,1"
+                                  Visibility="Collapsed">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="CompactMascotScale" />
+                                        <RotateTransform x:Name="CompactMascotRotate" />
+                                        <TranslateTransform x:Name="CompactMascotTranslate" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Grid x:Name="CompactMascotEyes">
+                                    <Ellipse Width="9" Height="11" Fill="#F2FFFFFF" HorizontalAlignment="Left" />
+                                    <Ellipse Width="9" Height="11" Fill="#F2FFFFFF" HorizontalAlignment="Right" />
+                                    <Ellipse x:Name="CompactPupilLeft" Width="4" Height="4" Fill="#08080A" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,1,0,0" />
+                                    <Ellipse x:Name="CompactPupilRight" Width="4" Height="4" Fill="#08080A" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,2,0" />
+                                </Grid>
+                                <Grid x:Name="CompactMascotHappy" Visibility="Collapsed">
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 1,9 Q 4.5,3 8,9" />
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 16,9 Q 19.5,3 23,9" />
+                                </Grid>
+                            </Grid>
                         </Grid>
 
                         <!-- Privacy indicator: green = camera, orange = microphone (used by another app) -->
@@ -607,6 +634,15 @@
                                        Text="--:--"
                                        Typography.NumeralAlignment="Tabular"
                                        Typography.NumeralStyle="Lining" />
+                            <TextBlock x:Name="PrayerHeaderText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="9.5"
+                                       Foreground="#8FE3A1"
+                                       Margin="9,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       ToolTip="Next prayer (Kemenag RI)"
+                                       Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
 
                         <!-- Center camera lens dot -->
@@ -655,6 +691,28 @@
                                        VerticalAlignment="Center"
                                        Visibility="Collapsed"
                                        ToolTip="Aster is silenced" />
+                            <Button x:Name="NotificationHistoryButton"
+                                    Style="{StaticResource HeaderIconButton}"
+                                    Height="18"
+                                    Padding="4,0"
+                                    Margin="0,0,5,0"
+                                    Click="OnNotificationHistoryClick"
+                                    ToolTip="Recent notifications">
+                                <Grid>
+                                    <TextBlock Style="{StaticResource Glyph}"
+                                               Text="&#xEA8F;"
+                                               FontSize="11"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    <Ellipse x:Name="NotificationUnreadDot"
+                                             Width="5"
+                                             Height="5"
+                                             Fill="#FF6B63"
+                                             HorizontalAlignment="Right"
+                                             VerticalAlignment="Top"
+                                             Margin="0,-1,-2,0"
+                                             Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
                             <Button x:Name="WaterButton"
                                     Style="{StaticResource WaterGlassButton}"
                                     Width="Auto"
@@ -703,6 +761,32 @@
                                            FontSize="11"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                             </Button>
+                            <TextBlock x:Name="NetSpeedText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="9"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,0,8,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       Typography.NumeralAlignment="Tabular" />
+                            <StackPanel x:Name="WeatherWidget"
+                                        Orientation="Horizontal"
+                                        Margin="0,0,9,0"
+                                        VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                                <TextBlock x:Name="WeatherGlyph"
+                                           Style="{StaticResource Glyph}"
+                                           FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="WeatherTempText"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="4,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
                             <TextBlock x:Name="WifiGlyph"
                                        Style="{StaticResource Glyph}"
                                        Text="&#xE701;"
@@ -818,6 +902,7 @@
                                         </Grid>
 
                                         <Border x:Name="ArtBorder"
+                                                MouseLeftButtonDown="OnArtMouseDown"
                                                 Width="92"
                                                 Height="92"
                                                 CornerRadius="20"
@@ -929,6 +1014,18 @@
                                                 </Button>
                                             </StackPanel>
 
+                                            <Button x:Name="BigLyricsButton"
+                                                    Style="{StaticResource GlyphButton}"
+                                                    Width="30"
+                                                    Height="30"
+                                                    Margin="0,0,32,0"
+                                                    HorizontalAlignment="Right"
+                                                    Click="OnBigLyricsClick"
+                                                    ToolTip="Sing along (big lyrics)">
+                                                <TextBlock Text="&#xE740;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="12" />
+                                            </Button>
                                             <Button x:Name="LyricsButton"
                                                     Style="{StaticResource GlyphButton}"
                                                     Width="30"
@@ -1060,6 +1157,12 @@
                               Opacity="0">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="FocusTranslate" />
+                            </Grid.RenderTransform>
+                        </Grid>
+
+                        <Grid x:Name="BigLyricsHost" Visibility="Collapsed" Opacity="0">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="BigLyricsTranslate" />
                             </Grid.RenderTransform>
                         </Grid>
 

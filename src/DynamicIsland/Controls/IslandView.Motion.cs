@@ -110,6 +110,38 @@ public partial class IslandView
         }
     }
 
+    // ───────────────────────── Big lyrics ─────────────────────────
+
+    private void OnBigLyricsClick(object sender, RoutedEventArgs e)
+    {
+        OpenBigLyrics();
+        e.Handled = true;
+    }
+
+    private void OnArtMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            OpenBigLyrics();
+            e.Handled = true;
+        }
+    }
+
+    private void OpenBigLyrics()
+    {
+        _lastActivity = DateTime.Now;
+        EnsurePillLyricsLoaded();
+        if (_lyricsOpen)
+        {
+            // Close the side lyrics card first so Music returns to its normal size later.
+            _lyricsOpen = false;
+            FinishLyricsAnimation(open: false);
+            SetLyricsButtonState();
+        }
+
+        SetMode(PanelMode.Lyrics);
+    }
+
     // ───────────────────────── Album-art backdrop ─────────────────────────
 
     private void UpdateAlbumBackdrop(bool animate)
@@ -120,7 +152,7 @@ public partial class IslandView
         }
 
         var art = _snapshot?.Artwork;
-        var show = _mode == PanelMode.Music &&
+        var show = (_mode == PanelMode.Music || _mode == PanelMode.Lyrics) &&
                    art is not null &&
                    _settings.Current.ResolveSurfaceTheme() != "PureOled";
 

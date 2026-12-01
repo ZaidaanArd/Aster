@@ -17,6 +17,7 @@ internal static class NativeMethods
     public const int WM_NCHITTEST = 0x0084;
     public const int WM_MOUSEACTIVATE = 0x0021;
     public const int WM_MOUSEWHEEL = 0x020A;
+    public const int WM_MOUSEHWHEEL = 0x020E;
     public const int WM_CLIPBOARDUPDATE = 0x031D;
 
     [DllImport("user32.dll", SetLastError = true)]

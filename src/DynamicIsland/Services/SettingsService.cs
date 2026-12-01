@@ -49,6 +49,22 @@ public sealed class AppSettings
     public bool SplitPill { get; set; } = true;
     public bool PillLyrics { get; set; } = true;
     public bool GlassSheen { get; set; } = true;
+    public bool AccentEverywhere { get; set; } = true;
+    public bool MascotDances { get; set; } = true;
+
+    // Named timers
+    public List<TimerPreset> TimerPresets { get; set; } = TimerPreset.Defaults();
+
+    // Location (city typed in Settings, geocoded once) for prayer times & weather
+    public string LocationName { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string TimeZone { get; set; } = string.Empty;
+    public bool PrayerTimes { get; set; } = true;
+    public bool PrayerChime { get; set; } = true;
+    public bool Weather { get; set; } = true;
+
+    public bool HasLocation => Latitude is not null && Longitude is not null;
 
     // Windows notifications mirrored into the island
     public bool NotificationsEnabled { get; set; } = true;

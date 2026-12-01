@@ -97,7 +97,9 @@ public partial class IslandView
             Text = glyph,
             FontFamily = _glyphFont,
             FontSize = 14,
-            Foreground = active ? (alert ? MutedAudioBrush : ToggleOnFg) : (Brush)FindResource("TextPrimary"),
+            Foreground = active
+                ? (alert ? MutedAudioBrush : AccentEverywhereActive ? _accentBrush : ToggleOnFg)
+                : (Brush)FindResource("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
             Width = 18,
             Margin = new Thickness(0, 0, 8, 0)
@@ -130,7 +132,9 @@ public partial class IslandView
         var button = new Button
         {
             Style = (Style)FindResource("PickerItemButton"),
-            Background = active ? (alert ? ToggleAlertBg : ToggleOnBg) : new SolidColorBrush(Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF)),
+            Background = active
+                ? (alert ? ToggleAlertBg : AccentEverywhereActive ? _accentTintBrush : ToggleOnBg)
+                : new SolidColorBrush(Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF)),
             Margin = new Thickness(0, 0, 4, 4),
             HorizontalContentAlignment = HorizontalAlignment.Left,
             IsEnabled = enabled,

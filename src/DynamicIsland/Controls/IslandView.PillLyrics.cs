@@ -216,10 +216,14 @@ public partial class IslandView
                 var title = string.IsNullOrEmpty(_snapshot.Title) ? " " : _snapshot.Title;
                 width = Math.Clamp(Math.Ceiling(MeasureText(title, 12, FontWeights.Medium) + MediaChromeWidth), 240, 340);
             }
-            else if (primary == ActivityKind.Focus)
+            else if (primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer)
             {
-                var timer = string.IsNullOrEmpty(ClockText.Text) ? "00:00" : ClockText.Text;
-                width = Math.Clamp(Math.Ceiling(MeasureText(timer, 15, FontWeights.SemiBold) + 96), 150, 220);
+                var text = string.IsNullOrEmpty(ClockText.Text) ? "00:00" : ClockText.Text;
+                width = Math.Clamp(Math.Ceiling(MeasureText(text, 15, FontWeights.SemiBold) + 96), 150, 300);
+            }
+            else if (WeatherSuffix is not null)
+            {
+                width = Math.Clamp(Math.Ceiling(MeasureText(ClockText.Text ?? "00:00", 15, FontWeights.SemiBold) + 96), IdlePillWidth, 240);
             }
             else
             {

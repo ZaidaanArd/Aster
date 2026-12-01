@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private readonly IslandView _island;
     private readonly NotificationService _notifications;
     private readonly ClipboardService _clipboard;
+    private readonly PrayerTimesService _prayers;
+    private readonly WeatherService _weather;
     private readonly BackdropBlurHost _backdropBlur = new();
 
     private HwndSource? _source;
@@ -41,8 +43,13 @@ public partial class MainWindow : Window
         PrivacyService privacy,
         BluetoothService bluetooth,
         ScreenshotService screenshots,
-        ClipboardService clipboard)
+        ClipboardService clipboard,
+        TimerService timers,
+        PrayerTimesService prayers,
+        WeatherService weather)
     {
+        _prayers = prayers;
+        _weather = weather;
         _clipboard = clipboard;
         _settings = settings;
         _fullscreen = fullscreen;
@@ -58,7 +65,7 @@ public partial class MainWindow : Window
         _notifications = notifications;
         _island = new IslandView(
             settings, media, audio, brightness, battery, network, focus, lyrics, water, camera,
-            notifications, privacy, bluetooth, screenshots, clipboard);
+            notifications, privacy, bluetooth, screenshots, clipboard, timers, prayers, weather);
         _island.SettingsRequested += ShowSettings;
         _island.BackdropGeometryChanged += OnBackdropGeometryChanged;
         _island.BubbleGeometryChanged += OnBubbleGeometryChanged;
@@ -274,6 +281,20 @@ public partial class MainWindow : Window
             return IntPtr.Zero;
         }
 
+        if (msg == NativeMethods.WM_MOUSEHWHEEL)
+        {
+            var hDelta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+            var hCoords = lParam.ToInt64();
+            if (_island.TryHandleHorizontalScroll(
+                    new Point((short)(hCoords & 0xFFFF), (short)((hCoords >> 16) & 0xFFFF)),
+                    hDelta))
+            {
+                handled = true;
+            }
+
+            return IntPtr.Zero;
+        }
+
         if (msg == NativeMethods.WM_MOUSEWHEEL)
         {
             var wheelDelta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
@@ -483,6 +504,14 @@ public partial class MainWindow : Window
 
     public void ApplyIslandSettings()
     {
+        _island.ApplySettings();
+    }
+
+    /// <summary>Location or prayer/weather toggles changed in Settings.</summary>
+    public void RefreshLocationServices()
+    {
+        _prayers.Recompute(force: true);
+        _weather.Refresh();
         _island.ApplySettings();
     }
 

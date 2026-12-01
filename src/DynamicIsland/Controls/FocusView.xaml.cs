@@ -11,13 +11,52 @@ public partial class FocusView : UserControl
     private const double RingCenter = 69;
     private const double RingRadius = 58.25;
 
-    private static readonly Brush ActiveChipBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xB8, 0x6B));
+    private static readonly Color FocusAmber = Color.FromRgb(0xFF, 0xB8, 0x6B);
+    private Brush ActiveChipBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xB8, 0x6B));
     private static readonly Brush InactiveChipBrush = Brushes.Transparent;
-    private static readonly Brush ActiveTextBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB8, 0x6B));
+    private Brush ActiveTextBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB8, 0x6B));
+    private Color? _accentOverride;
     private static readonly Brush InactiveTextBrush = new SolidColorBrush(Color.FromRgb(0x94, 0x94, 0x9C));
 
     private readonly FocusService _focus;
     private bool _initialized;
+
+    /// <summary>Tints the ring, glow, Start button and chips with the album accent; null restores amber.</summary>
+    public void SetAccent(Color? accent)
+    {
+        if (_accentOverride == accent)
+        {
+            return;
+        }
+
+        _accentOverride = accent;
+        var color = accent ?? FocusAmber;
+        var solid = new SolidColorBrush(color);
+        solid.Freeze();
+        ProgressRingFull.Stroke = solid;
+        ProgressArc.Stroke = solid;
+        FullRingGlow.Color = color;
+        ArcRingGlow.Color = color;
+        if (ProgressHeadDot.Effect is System.Windows.Media.Effects.DropShadowEffect headGlow)
+        {
+            headGlow.Color = color;
+        }
+
+        StartButton.Background = solid;
+        ActiveTextBrush = solid;
+        var chip = new SolidColorBrush(Color.FromArgb(0x1F, color.R, color.G, color.B));
+        chip.Freeze();
+        ActiveChipBrush = chip;
+        UpdateAll();
+    }
+
+    public event Action? TimersRequested;
+
+    private void OnTimersClick(object sender, RoutedEventArgs e) => TimersRequested?.Invoke();
+
+    /// <summary>Shows how many named timers are running on the Timers button.</summary>
+    public void SetTimerCount(int count) =>
+        TimersButtonText.Text = count > 0 ? $"Timers \u00B7 {count}" : "Timers";
 
     public FocusView(FocusService focus)
     {
@@ -186,7 +225,7 @@ public partial class FocusView : UserControl
         ProgressArc.Data = geometry;
     }
 
-    private static void SetChipActive(Button chip, bool active)
+    private void SetChipActive(Button chip, bool active)
     {
         chip.Background = active ? ActiveChipBrush : InactiveChipBrush;
         chip.Foreground = active ? ActiveTextBrush : InactiveTextBrush;

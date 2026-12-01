@@ -104,8 +104,20 @@
                            Foreground="{StaticResource TextSecondary}"
                            VerticalAlignment="Center" />
 
-                <Border HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="TimersButton"
+                        Style="{StaticResource HeaderIconButton}"
+                        Height="18"
+                        Padding="7,0"
+                        Margin="0,0,6,0"
+                        Click="OnTimersClick"
+                        ToolTip="Named timers (cooking, laundry, breaks)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE823;" FontFamily="{StaticResource GlyphFont}" FontSize="9.5" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TimersButtonText" Text="Timers" FontFamily="{StaticResource UiFont}" FontSize="9.5" Margin="5,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Border VerticalAlignment="Center"
                         CornerRadius="8"
                         Padding="7,2"
                         Background="#10FFFFFF">
@@ -117,6 +129,7 @@
                                Typography.NumeralAlignment="Tabular"
                                Typography.NumeralStyle="Lining" />
                 </Border>
+                </StackPanel>
             </Grid>
 
             <TextBlock x:Name="FocusTitleText"

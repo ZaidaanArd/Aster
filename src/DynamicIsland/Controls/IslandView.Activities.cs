@@ -21,7 +21,9 @@ public partial class IslandView
     {
         None,
         Media,
-        Focus
+        Focus,
+        Timer,
+        Prayer
     }
 
     private const double BubbleSize = 38;
@@ -76,25 +78,44 @@ public partial class IslandView
 
     // ───────────────────────── Activity resolution ─────────────────────────
 
+    /// <summary>
+    /// Ranks live activities: a running timer or focus session beats playing music, which beats
+    /// an upcoming prayer, which beats paused things. The top two become pill + bubble.
+    /// </summary>
     private (ActivityKind Primary, ActivityKind Secondary) ResolveActivities()
     {
-        var focusScore = _focus.ShowInPill ? (_focus.IsRunning ? 3.0 : 1.0) : 0.0;
-        var mediaScore = _snapshot is null ? 0.0 : (_snapshot.IsPlaying ? 2.0 : 0.5);
+        var candidates = new List<(ActivityKind Kind, double Score)>(4);
+        if (_focus.ShowInPill)
+        {
+            candidates.Add((ActivityKind.Focus, _focus.IsRunning ? 3.0 : 1.0));
+        }
 
-        if (focusScore <= 0 && mediaScore <= 0)
+        if (_timers.Soonest is { } timer)
+        {
+            candidates.Add((ActivityKind.Timer, timer.IsPaused ? 0.9 : 3.1));
+        }
+
+        if (_snapshot is not null)
+        {
+            candidates.Add((ActivityKind.Media, _snapshot.IsPlaying ? 2.0 : 0.5));
+        }
+
+        if (PrayerActivityActive)
+        {
+            candidates.Add((ActivityKind.Prayer, 1.5));
+        }
+
+        if (candidates.Count == 0)
         {
             return (ActivityKind.None, ActivityKind.None);
         }
 
-        var primary = focusScore >= mediaScore ? ActivityKind.Focus : ActivityKind.Media;
-        var secondaryScore = primary == ActivityKind.Focus ? mediaScore : focusScore;
-        var secondary = secondaryScore > 0
-            ? (primary == ActivityKind.Focus ? ActivityKind.Media : ActivityKind.Focus)
-            : ActivityKind.None;
-        return (primary, secondary);
+        candidates.Sort((a, b) => b.Score.CompareTo(a.Score));
+        return (candidates[0].Kind, candidates.Count > 1 ? candidates[1].Kind : ActivityKind.None);
     }
 
-    private bool FocusInPill => ResolveActivities().Primary == ActivityKind.Focus;
+    /// <summary>True when the pill shows a text activity (focus, timer, prayer) in the clock slot.</summary>
+    private bool FocusInPill => ResolveActivities().Primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer;
 
     // ───────────────────────── Split pill bubble ─────────────────────────
 
@@ -161,6 +182,27 @@ public partial class IslandView
             BubbleGlyph.Foreground = WhiteBrush;
             BubbleGlyph.Visibility = hasArt ? Visibility.Collapsed : Visibility.Visible;
             ActivityBubble.ToolTip = _snapshot.Title;
+        }
+        else if (_bubbleActivity == ActivityKind.Timer && _timers.Soonest is { } timer)
+        {
+            ratio = timer.Progress;
+            BubbleRing.Stroke = TimerBrush;
+            BubbleGlyph.Text = "\uE823";
+            BubbleGlyph.Foreground = TimerBrush;
+            BubbleGlyph.Visibility = Visibility.Visible;
+            BubbleArt.Visibility = Visibility.Collapsed;
+            ActivityBubble.ToolTip = $"{timer.Name} \u00B7 {TimersView.Format(timer.Remaining)} left";
+        }
+        else if (_bubbleActivity == ActivityKind.Prayer && _nextPrayer is { } prayer)
+        {
+            var window = TimeSpan.FromMinutes(PrayerCountdownMinutes).TotalSeconds;
+            ratio = Math.Clamp(1 - (prayer.Time - DateTime.Now).TotalSeconds / window, 0, 1);
+            BubbleRing.Stroke = PrayerBrush;
+            BubbleGlyph.Text = "\uE708";
+            BubbleGlyph.Foreground = PrayerBrush;
+            BubbleGlyph.Visibility = Visibility.Visible;
+            BubbleArt.Visibility = Visibility.Collapsed;
+            ActivityBubble.ToolTip = $"{prayer.Name} {prayer.Time:HH:mm}";
         }
         else
         {
@@ -287,7 +329,14 @@ public partial class IslandView
         _hoverSuppressed = false;
         _lastActivity = DateTime.Now;
         Wake();
-        _expandModeOverride = _bubbleActivity == ActivityKind.Focus ? PanelMode.Focus : PanelMode.Music;
+        _expandModeOverride = _bubbleActivity switch
+        {
+            ActivityKind.Focus => PanelMode.Focus,
+            ActivityKind.Timer => PanelMode.Focus,
+            ActivityKind.Media => PanelMode.Music,
+            _ => null
+        };
+        ShowTimersView(_bubbleActivity == ActivityKind.Timer);
         SetExpanded(true);
         e.Handled = true;
     }
@@ -434,7 +483,12 @@ public partial class IslandView
 
     private void EnqueueNotification(IslandNotification notification)
     {
-        if (!_initialized || !IsVisible || _settings.Current.Silenced)
+        if (!_initialized || !IsVisible)
+        {
+            return;
+        }
+
+        if (_settings.Current.Silenced && notification.Kind is NotificationKind.Windows or NotificationKind.Screenshot)
         {
             return;
         }
@@ -459,6 +513,8 @@ public partial class IslandView
             var app = AppIdentity.FromAumid(notification.AppId);
             _notifications.RememberApp(notification.AppId, app.Name);
         }
+
+        RecordNotificationHistory(notification);
 
         if (_currentNotification is null)
         {
@@ -569,6 +625,23 @@ public partial class IslandView
             NotificationAvatarGlyph.Visibility = NotificationAvatarImage.Source is null ? Visibility.Visible : Visibility.Collapsed;
             NotificationBadge.Visibility = Visibility.Collapsed;
             NotificationCard.ToolTip = "Click to open \u00B7 Drag to share";
+            return;
+        }
+
+        if (notification.Kind is NotificationKind.Timer or NotificationKind.Prayer)
+        {
+            var isTimer = notification.Kind == NotificationKind.Timer;
+            NotificationAppText.Text = isTimer ? "TIMER" : "PRAYER";
+            NotificationTimeText.Text = "now";
+            NotificationTitleText.Text = notification.Title;
+            NotificationBodyText.Text = notification.Body;
+            NotificationBodyText.Visibility = Visibility.Visible;
+            NotificationAvatar.CornerRadius = new CornerRadius(19);
+            NotificationAvatarImage.Source = null;
+            NotificationAvatarGlyph.Text = isTimer ? "\uE823" : "\uE708";
+            NotificationAvatarGlyph.Visibility = Visibility.Visible;
+            NotificationBadge.Visibility = Visibility.Collapsed;
+            NotificationCard.ToolTip = "Click to dismiss";
             return;
         }
 
@@ -816,7 +889,7 @@ public partial class IslandView
         {
             OpenFile(current.ImagePath);
         }
-        else
+        else if (current.Kind == NotificationKind.Windows)
         {
             OpenNotificationApp(current.AppId);
         }
@@ -839,7 +912,7 @@ public partial class IslandView
         }
 
         e.Handled = true;
-        if (current.Kind == NotificationKind.Screenshot)
+        if (current.Kind != NotificationKind.Windows)
         {
             DismissCurrentNotification();
             return;

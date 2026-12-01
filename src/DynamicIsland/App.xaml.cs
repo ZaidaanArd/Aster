@@ -24,6 +24,9 @@ public partial class App : Application
     private BluetoothService? _bluetooth;
     private ScreenshotService? _screenshots;
     private ClipboardService? _clipboard;
+    private TimerService? _timers;
+    private PrayerTimesService? _prayers;
+    private WeatherService? _weather;
     private TrayService? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -58,6 +61,12 @@ public partial class App : Application
         _bluetooth = new BluetoothService();
         _screenshots = new ScreenshotService();
         _clipboard = new ClipboardService(_settings);
+        _timers = new TimerService();
+        _prayers = new PrayerTimesService(_settings);
+        _weather = new WeatherService(_settings);
+        // Compute prayer times before the island loads so the header shows them immediately.
+        _prayers.Start();
+        _weather.Start();
 
         var window = new MainWindow(
             _settings,
@@ -75,7 +84,10 @@ public partial class App : Application
             _privacy,
             _bluetooth,
             _screenshots,
-            _clipboard);
+            _clipboard,
+            _timers,
+            _prayers,
+            _weather);
         MainWindow = window;
         window.Show();
 
@@ -106,6 +118,9 @@ public partial class App : Application
         _privacy?.Dispose();
         _bluetooth?.Dispose();
         _screenshots?.Dispose();
+        _timers?.Dispose();
+        _prayers?.Dispose();
+        _weather?.Dispose();
 
         if (_ownsMutex)
         {

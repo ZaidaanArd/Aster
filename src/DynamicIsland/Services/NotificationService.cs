@@ -8,7 +8,9 @@ namespace DynamicIsland.Services;
 public enum NotificationKind
 {
     Windows,
-    Screenshot
+    Screenshot,
+    Timer,
+    Prayer
 }
 
 public sealed record IslandNotification(

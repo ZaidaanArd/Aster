@@ -262,6 +262,16 @@ public partial class SettingsWindow : Window
         ChkBluetooth.IsChecked = settings.BluetoothToast;
         ChkSystemAlerts.IsChecked = settings.SystemAlerts;
         ChkScreenshotShelf.IsChecked = settings.ScreenshotToShelf;
+        ChkAccentEverywhere.IsChecked = settings.AccentEverywhere;
+        ChkMascotDance.IsChecked = settings.MascotDances;
+        ChkPrayer.IsChecked = settings.PrayerTimes;
+        ChkPrayerChime.IsChecked = settings.PrayerChime;
+        ChkWeather.IsChecked = settings.Weather;
+        TxtCity.Text = settings.LocationName.Split(',')[0].Trim();
+        UpdateLocationStatus();
+        TxtTimerPresets.Text = string.Join(Environment.NewLine,
+            (settings.TimerPresets.Count > 0 ? settings.TimerPresets : TimerPreset.Defaults())
+                .Select(p => $"{p.Name} = {p.Minutes}"));
         ChkClipboard.IsChecked = settings.ClipboardHistory;
 
         TxtScrollStep.Text = Math.Clamp(settings.ScrollVolumeStep, 1, 10).ToString();
@@ -315,6 +325,84 @@ public partial class SettingsWindow : Window
         }
 
         NotificationAppsEmpty.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateLocationStatus()
+    {
+        var current = _settings.Current;
+        LocationStatusText.Text = current.HasLocation
+            ? $"\u2713 {current.LocationName}"
+            : "No location set yet \u2014 type your city and press Find.";
+    }
+
+    private void OnCityKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            OnFindCityClick(sender, e);
+        }
+    }
+
+    private async void OnFindCityClick(object sender, RoutedEventArgs e)
+    {
+        var city = TxtCity.Text.Trim();
+        if (city.Length == 0)
+        {
+            return;
+        }
+
+        FindCityButton.IsEnabled = false;
+        LocationStatusText.Text = "Searching\u2026";
+        try
+        {
+            var result = await LocationService.FindAsync(city);
+            if (result is null)
+            {
+                LocationStatusText.Text = $"Couldn't find \"{city}\". Try a nearby larger city.";
+                return;
+            }
+
+            var current = _settings.Current;
+            current.LocationName = result.Name;
+            current.Latitude = result.Latitude;
+            current.Longitude = result.Longitude;
+            current.TimeZone = result.TimeZone;
+            _settings.Save();
+            UpdateLocationStatus();
+            _mainWindow.RefreshLocationServices();
+        }
+        catch
+        {
+            LocationStatusText.Text = "Couldn't reach Open-Meteo. Check your connection and try again.";
+        }
+        finally
+        {
+            FindCityButton.IsEnabled = true;
+        }
+    }
+
+    private void OnTimerPresetsLostFocus(object sender, RoutedEventArgs e)
+    {
+        var presets = new List<TimerPreset>();
+        foreach (var raw in TxtTimerPresets.Text.Split('\n'))
+        {
+            var line = raw.Trim();
+            var separator = line.LastIndexOf('=');
+            if (separator <= 0 || !int.TryParse(line[(separator + 1)..].Trim().TrimEnd('m', 'M'), out var minutes))
+            {
+                continue;
+            }
+
+            var name = line[..separator].Trim();
+            if (name.Length > 0 && minutes is > 0 and <= 600)
+            {
+                presets.Add(new TimerPreset { Name = name, Minutes = minutes });
+            }
+        }
+
+        _settings.Current.TimerPresets = presets.Count > 0 ? presets : TimerPreset.Defaults();
+        _settings.Save();
+        TxtTimerPresets.Text = string.Join(Environment.NewLine, _settings.Current.TimerPresets.Select(p => $"{p.Name} = {p.Minutes}"));
     }
 
     private UIElement CreateNotificationAppRow(string appId, string name)
@@ -464,6 +552,35 @@ public partial class SettingsWindow : Window
             _settings.Current.PrivacyIndicator = ChkPrivacy.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkAccentEverywhere))
+        {
+            _settings.Current.AccentEverywhere = ChkAccentEverywhere.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkMascotDance))
+        {
+            _settings.Current.MascotDances = ChkMascotDance.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkPrayer))
+        {
+            _settings.Current.PrayerTimes = ChkPrayer.IsChecked == true;
+            _settings.Save();
+            _mainWindow.RefreshLocationServices();
+        }
+        else if (ReferenceEquals(sender, ChkPrayerChime))
+        {
+            _settings.Current.PrayerChime = ChkPrayerChime.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkWeather))
+        {
+            _settings.Current.Weather = ChkWeather.IsChecked == true;
+            _settings.Save();
+            _mainWindow.RefreshLocationServices();
         }
         else if (ReferenceEquals(sender, ChkSystemAlerts))
         {
@@ -915,11 +1032,11 @@ public partial class SettingsWindow : Window
         {
             "Appearance" => ("Appearance", "Glass, motion, overlays, and island behavior."),
             "Lyrics" => ("Lyrics", "Source, highlight color, and local cache."),
-            "Focus" => ("Focus", "Session lengths and completion sound."),
+            "Focus" => ("Focus", "Session lengths, named timers, and completion sound."),
             "Water" => ("Water", "Reminders, active hours, and daily goal."),
             "Notifications" => ("Notifications", "Windows notifications, privacy indicator, and device alerts."),
             "About" => ("About", "Data, credits, and app information."),
-            _ => ("General", "Startup, fullscreen, and Shelf behavior.")
+            _ => ("General", "Startup, fullscreen, location, and Shelf behavior.")
         };
 
         var target = page switch

@@ -32,6 +32,7 @@ public partial class LyricsView : UserControl
     private Brush _highlightBorderBrush;
     private Brush _accentSolidBrush;
     private string _highlightKey;
+    private Color? _accentOverride;
     private int _currentLine = -1;
     private bool _initialized;
     private bool _rendering;
@@ -155,7 +156,7 @@ public partial class LyricsView : UserControl
         }
 
         _highlightKey = key;
-        _highlightColor = ResolveHighlightColor(key);
+        _highlightColor = EffectiveHighlight(key);
         _highlightBrush = CreateHighlightBrush(_highlightColor);
         _highlightBorderBrush = CreateHighlightBorderBrush(_highlightColor);
         _accentSolidBrush = CreateFrozenBrush(_highlightColor);
@@ -172,6 +173,25 @@ public partial class LyricsView : UserControl
             visual.AccentBar.Background = _accentSolidBrush;
         }
     }
+
+    /// <summary>Album accent tints the highlight while the user keeps the default lyric colour.</summary>
+    public void SetAccentOverride(Color? accent)
+    {
+        if (_accentOverride == accent)
+        {
+            return;
+        }
+
+        _accentOverride = accent;
+        _highlightKey = "__accent_refresh__";
+        OnSettingsChanged();
+    }
+
+    private Color EffectiveHighlight(string? key) =>
+        _accentOverride is Color accent &&
+        string.Equals(key, ColorHex.DefaultLyricsHighlight, StringComparison.OrdinalIgnoreCase)
+            ? accent
+            : ResolveHighlightColor(key);
 
     private static Color ResolveHighlightColor(string? text) =>
         ColorHex.TryParse(text, out var color)

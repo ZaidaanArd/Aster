@@ -1,0 +1,83 @@
+<UserControl x:Class="DynamicIsland.Controls.BigLyricsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False"
+             Background="Transparent">
+    <Grid Margin="8,4,8,2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Now playing caption -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center">
+            <Ellipse x:Name="SyncDot" Width="5" Height="5" Fill="#7C9CFF" Margin="0,0,7,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="CaptionText"
+                       FontFamily="{StaticResource UiFont}"
+                       FontSize="10"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource TextTertiary}"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="520"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Three-line karaoke stage -->
+        <Grid Grid.Row="1" ClipToBounds="True">
+            <StackPanel x:Name="LineStack" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="LineStackTranslate" />
+                </StackPanel.RenderTransform>
+                <TextBlock x:Name="PreviousLine"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="13"
+                           Foreground="#5CFFFFFF"
+                           TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="540"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="CurrentLine"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="23"
+                           FontWeight="SemiBold"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           MaxWidth="560"
+                           Margin="0,8,0,8"
+                           HorizontalAlignment="Center">
+                    <TextBlock.Foreground>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop x:Name="FillStop0" Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop x:Name="FillStop1" Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop x:Name="FillStop2" Color="#66FFFFFF" Offset="0" />
+                            <GradientStop x:Name="FillStop3" Color="#66FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </TextBlock.Foreground>
+                </TextBlock>
+                <TextBlock x:Name="NextLine"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="14"
+                           Foreground="#8CFFFFFF"
+                           TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="540"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel x:Name="MessagePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="MessageTitle"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextSecondary}"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="MessageText"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="10.5"
+                           Foreground="{StaticResource TextTertiary}"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

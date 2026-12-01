@@ -366,6 +366,69 @@
 
                                 <Border Style="{StaticResource SettingsCard}">
                                     <StackPanel>
+                                        <TextBlock Text="LOCATION" Style="{StaticResource SettingsCardTitle}" />
+                                        <TextBlock Text="Used for prayer times and weather. Only the city name is sent to Open-Meteo when you press Find; prayer times are calculated on this PC."
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,8" />
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="TxtCity"
+                                                     Width="Auto"
+                                                     HorizontalAlignment="Stretch"
+                                                     HorizontalContentAlignment="Left"
+                                                     TextAlignment="Left"
+                                                     Style="{StaticResource DarkTextBox}"
+                                                     KeyDown="OnCityKeyDown" />
+                                            <Button x:Name="FindCityButton"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource DarkButton}"
+                                                    Content="Find"
+                                                    Margin="8,0,0,0"
+                                                    Padding="14,4"
+                                                    Click="OnFindCityClick" />
+                                        </Grid>
+                                        <TextBlock x:Name="LocationStatusText"
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,12" />
+                                        <CheckBox x:Name="ChkPrayer"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Prayer times" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Next prayer in the header, a countdown in the pill 30 minutes before, and a reminder when it is time (Kemenag RI method)." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkPrayerChime"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Prayer chime" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Play a short sound when the reminder appears." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkWeather"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Weather" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Temperature next to the clock and a heads-up when rain is likely within the hour. Refreshes every 30 minutes." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
                                         <TextBlock Text="SHELF" Style="{StaticResource SettingsCardTitle}" />
                                         <CheckBox x:Name="ChkScreenshotShelf"
                                                   Style="{StaticResource ToggleSwitch}"
@@ -694,11 +757,31 @@
                                         </CheckBox>
                                         <CheckBox x:Name="ChkSheen"
                                                   Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Glass sheen" Style="{StaticResource SettingsLabel}" />
                                                 <TextBlock Text="A soft light that follows your cursor across the glass." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkAccentEverywhere"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Album color everywhere" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Tint the dock, quick toggles, focus ring and lyric highlight with the current cover color." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkMascotDance"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Mascot dances to music" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Replace the pill equalizer with tiny mascot eyes that bob along while music plays." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>
@@ -876,6 +959,27 @@
                                         <TextBlock Text="1–180 minutes. New durations apply after the timer is reset."
                                                    Style="{StaticResource SettingsDescription}"
                                                    Margin="0,12,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="TIMERS" Style="{StaticResource SettingsCardTitle}" />
+                                        <TextBlock Text="Presets for the Timers view (Focus tab &#x2192; Timers). One per line as  Name = minutes."
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,8" />
+                                        <TextBox x:Name="TxtTimerPresets"
+                                                     Width="Auto"
+                                                     HorizontalAlignment="Stretch"
+                                                     HorizontalContentAlignment="Left"
+                                                     TextAlignment="Left"
+                                                 Style="{StaticResource DarkTextBox}"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="NoWrap"
+                                                 MinHeight="92"
+                                                 VerticalContentAlignment="Top"
+                                                 LostFocus="OnTimerPresetsLostFocus" />
                                     </StackPanel>
                                 </Border>
 

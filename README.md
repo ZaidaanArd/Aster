@@ -70,6 +70,17 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Quick toggles** — tombol di kiri dock membuka 4 tile: mute mikrofon, mute speaker, mode gelap/terang Windows, dan **Silence Aster** (menahan notifikasi, screenshot peek, dan toast Bluetooth; ikon bulan di header).
 - **Toast mic & baterai** — toast saat mikrofon di-mute/unmute dan saat baterai turun ke 20% / 10% (sekali per siklus, lengkap dengan estimasi sisa waktu).
 
+### Sing-along, Timer & Info Harian
+- **Big lyrics mode** — tombol baru di panel Music (atau double-click album art) melebarkan island menjadi panggung karaoke `640×288`: baris sebelumnya, baris aktif besar dengan isian karaoke, dan baris berikutnya di atas cover ter-blur.
+- **Warna album di seluruh UI** — highlight dock, tile quick toggles, ring & tombol Focus, dan highlight lirik ikut warna cover (kembali ke amber saat tidak ada musik). Bisa dimatikan di **Settings → Appearance**.
+- **Mascot ikut musik** — equalizer di pill diganti mata mascot mini yang bergoyang mengikuti musik, berkedip, dan tersenyum `^ ^` saat lagu baru dimulai; di malam hari mascot idle lebih cepat mengantuk.
+- **Riwayat notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) membuka daftar 30 notifikasi/screenshot terakhir sesi ini; klik untuk membuka app/file.
+- **Timer bernama** — tombol **Timers** di tab Focus: preset seperti *Masak mie 3m*, *Laundry 40m* (atur di **Settings → Focus → Timers**), beberapa timer sekaligus dengan pause/cancel. Timer berjalan tampil di pill/bubble dengan ring hitung mundur, lalu peek + chime saat selesai.
+- **Jadwal sholat** — waktu sholat berikutnya di header, countdown di pill 30 menit sebelumnya, dan pengingat saat waktunya tiba. Dihitung **lokal** dengan metode Kemenag RI (Subuh 20°, Isya 18°, Ashar Syafi'i, ihtiyat 2 menit).
+- **Cuaca** — suhu di samping jam idle dan ikon cuaca di header, plus toast bila hujan kemungkinan turun dalam 1 jam (Open-Meteo, tanpa API key, refresh 30 menit).
+- **Kecepatan internet live** — saat panel terbuka dan trafik di atas ~300 KB/s, header menampilkan `↓ 4.2 MB/s ↑ 120 KB/s`.
+- **Gestur di pill** — swipe horizontal touchpad / tilt wheel di pill: next/previous lagu, atau ±1 menit untuk Focus/timer.
+
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
 - **Tray Menu** — *Hide/Show Aster*, *Start with Windows*, *Floating island*, *Minimal notch*, *Show mascot*, *Hide in fullscreen*, *Settings...*, *About Aster*, *Exit*.
@@ -248,6 +259,10 @@ src/DynamicIsland/
 - Aster adalah app Win32 *unpackaged*, sehingga API `UserNotificationListener` (butuh package identity) tidak tersedia. Sebagai gantinya Aster membaca riwayat notifikasi Windows milik user secara **read-only** dari `%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`. Tidak ada data yang dikirim ke mana pun.
 - Atur di **Settings → Notifications**: aktif/nonaktif, sembunyikan isi pesan (*message preview*), izinkan saat Focus berjalan, serta daftar app yang bisa di-*mute*/*unmute*.
 - Privacy indicator membaca `CapabilityAccessManager\ConsentStore` di registry (sumber yang sama dengan ikon privasi taskbar Windows); kamera Aster sendiri tidak dihitung.
+
+### Lokasi, Sholat & Cuaca
+- Isi kota di **Settings → General → Location** lalu tekan **Find**: hanya nama kota yang dikirim ke Open-Meteo Geocoding, sekali. Koordinat disimpan di `settings.json`.
+- Jadwal sholat dihitung di PC ini tanpa jaringan. Cuaca mengirim koordinat ke Open-Meteo tiap 30 menit (bisa dimatikan).
 
 ## Keterbatasan
 

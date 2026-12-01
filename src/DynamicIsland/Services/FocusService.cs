@@ -120,6 +120,31 @@ public sealed class FocusService : IDisposable
         Tick?.Invoke();
     }
 
+    /// <summary>Adds or removes time from the current phase (never below 10 seconds).</summary>
+    public void AdjustRemaining(TimeSpan delta)
+    {
+        var remaining = (IsRunning ? _endTime - DateTime.Now : Remaining) + delta;
+        if (remaining < TimeSpan.FromSeconds(10))
+        {
+            remaining = TimeSpan.FromSeconds(10);
+        }
+
+        if (IsRunning)
+        {
+            _endTime = DateTime.Now + remaining;
+        }
+
+        Remaining = remaining;
+        if (remaining > Duration)
+        {
+            Duration = remaining;
+        }
+
+        IsComplete = false;
+        StateChanged?.Invoke();
+        Tick?.Invoke();
+    }
+
     public void Toggle()
     {
         if (IsRunning)
