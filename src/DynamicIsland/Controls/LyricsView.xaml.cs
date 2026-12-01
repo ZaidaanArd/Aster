@@ -11,13 +11,14 @@ namespace DynamicIsland.Controls;
 
 public partial class LyricsView : UserControl
 {
-    private const int ScrollDurationMs = 220;
+    private const int ScrollDurationMs = 240;
 
-    private static readonly Brush InactiveLineBrush = CreateFrozenBrush(Color.FromRgb(0x8C, 0x8C, 0x96));
-    private static readonly Brush ActiveLineBrush = CreateFrozenBrush(Color.FromRgb(0xF5, 0xF5, 0xF7));
-    private static readonly Brush PlainLineBrush = CreateFrozenBrush(Color.FromRgb(0xA8, 0xA8, 0xB0));
-    private static readonly Brush LyricsAccentBrush = CreateFrozenBrush(Color.FromRgb(0x8F, 0xA8, 0xFF));
-    private static readonly Brush MutedDotBrush = CreateFrozenBrush(Color.FromRgb(0x5E, 0x5E, 0x66));
+    private static readonly Brush InactiveLineBrush = CreateFrozenBrush(Color.FromRgb(0xC8, 0xC8, 0xD2));
+    private static readonly Brush ActiveLineBrush = CreateFrozenBrush(Color.FromArgb(0xFA, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush PlainLineBrush = CreateFrozenBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush HoverLineBrush = CreateFrozenBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush MutedDotBrush = CreateFrozenBrush(Color.FromRgb(0x6E, 0x6E, 0x78));
+
     private readonly MediaService _media;
     private readonly LyricsService _lyrics;
     private readonly SettingsService _settings;
@@ -26,15 +27,20 @@ public partial class LyricsView : UserControl
     private readonly DispatcherTimer _scrollTimer;
     private readonly List<LyricsLineVisual> _lineVisuals = new();
 
+    private Color _highlightColor;
     private Brush _highlightBrush;
+    private Brush _highlightBorderBrush;
+    private Brush _accentSolidBrush;
     private string _highlightKey;
     private int _currentLine = -1;
     private bool _initialized;
     private bool _rendering;
     private bool _loadingVisuals;
+    private bool _statusActive;
     private double _scrollFrom;
     private double _scrollTo;
     private long _scrollStartTicks;
+    private DateTime _manualScrollUntil = DateTime.MinValue;
 
     public LyricsView(MediaService media, LyricsService lyrics, SettingsService settings)
     {
@@ -43,8 +49,10 @@ public partial class LyricsView : UserControl
         _settings = settings;
 
         _highlightKey = settings.Current.LyricsHighlightColor;
-        var highlightColor = ResolveHighlightColor(_highlightKey);
-        _highlightBrush = CreateHighlightBrush(highlightColor);
+        _highlightColor = ResolveHighlightColor(_highlightKey);
+        _highlightBrush = CreateHighlightBrush(_highlightColor);
+        _highlightBorderBrush = CreateHighlightBorderBrush(_highlightColor);
+        _accentSolidBrush = CreateFrozenBrush(_highlightColor);
 
         InitializeComponent();
         _uiFont = (FontFamily)FindResource("UiFont");
@@ -63,6 +71,7 @@ public partial class LyricsView : UserControl
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        IsVisibleChanged += OnVisibleChanged;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -76,7 +85,7 @@ public partial class LyricsView : UserControl
         _lyrics.Changed += OnLyricsChanged;
         _settings.Changed += OnSettingsChanged;
         RenderLyrics();
-        _timer.Start();
+        UpdatePlaybackTimer();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -87,6 +96,31 @@ public partial class LyricsView : UserControl
         _lyrics.Changed -= OnLyricsChanged;
         _settings.Changed -= OnSettingsChanged;
         _initialized = false;
+    }
+
+    private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        UpdatePlaybackTimer();
+        if (IsVisible && _initialized)
+        {
+            UpdatePlayback();
+        }
+    }
+
+    private void UpdatePlaybackTimer()
+    {
+        if (_initialized && IsVisible)
+        {
+            if (!_timer.IsEnabled)
+            {
+                _timer.Start();
+            }
+        }
+        else
+        {
+            _timer.Stop();
+            _scrollTimer.Stop();
+        }
     }
 
     private void OnLyricsChanged()
@@ -121,12 +155,21 @@ public partial class LyricsView : UserControl
         }
 
         _highlightKey = key;
-        var color = ResolveHighlightColor(key);
-        _highlightBrush = CreateHighlightBrush(color);
+        _highlightColor = ResolveHighlightColor(key);
+        _highlightBrush = CreateHighlightBrush(_highlightColor);
+        _highlightBorderBrush = CreateHighlightBorderBrush(_highlightColor);
+        _accentSolidBrush = CreateFrozenBrush(_highlightColor);
+
+        if (_statusActive)
+        {
+            StatusDot.Fill = _accentSolidBrush;
+        }
 
         foreach (var visual in _lineVisuals)
         {
             visual.Highlight.Background = _highlightBrush;
+            visual.Highlight.BorderBrush = _highlightBorderBrush;
+            visual.AccentBar.Background = _accentSolidBrush;
         }
     }
 
@@ -140,14 +183,21 @@ public partial class LyricsView : UserControl
         var brush = new LinearGradientBrush
         {
             StartPoint = new Point(0, 0),
-            EndPoint = new Point(0, 1),
+            EndPoint = new Point(1, 1),
             GradientStops = new GradientStopCollection
             {
-                new GradientStop(Color.FromArgb(0x34, color.R, color.G, color.B), 0),
-                new GradientStop(Color.FromArgb(0x18, color.R, color.G, color.B), 1)
+                new GradientStop(Color.FromArgb(0x20, color.R, color.G, color.B), 0),
+                new GradientStop(Color.FromArgb(0x0C, color.R, color.G, color.B), 1)
             }
         };
 
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Brush CreateHighlightBorderBrush(Color color)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(0x1E, color.R, color.G, color.B));
         brush.Freeze();
         return brush;
     }
@@ -174,6 +224,7 @@ public partial class LyricsView : UserControl
         try
         {
             _scrollTimer.Stop();
+            _manualScrollUntil = DateTime.MinValue;
             LyricsStack.Children.Clear();
             _lineVisuals.Clear();
             _currentLine = -1;
@@ -184,8 +235,8 @@ public partial class LyricsView : UserControl
             if (_lyrics.IsLoading)
             {
                 StartLoadingVisuals();
-                SetStatus("SEARCHING", LyricsAccentBrush, "Fetching lyrics from LRCLIB");
-                ShowMessage("Searching lyrics...");
+                SetStatus("SEARCHING", _accentSolidBrush, "Fetching lyrics from LRCLIB", active: true);
+                ShowMessage("Searching lyrics", "Looking up synced lines on LRCLIB...");
                 return;
             }
 
@@ -194,30 +245,34 @@ public partial class LyricsView : UserControl
             var document = _lyrics.Current;
             if (document is null)
             {
-                SetStatus("LRCLIB", MutedDotBrush, "Lyrics from LRCLIB");
-                ShowMessage(
-                    _media.Current is null
-                        ? "Play something to see lyrics"
-                        : _lyrics.StatusMessage ?? "Lyrics unavailable",
-                    "\uE8D6");
+                SetStatus("LRCLIB", MutedDotBrush, "Lyrics from LRCLIB", active: false);
+                if (_media.Current is null)
+                {
+                    ShowMessage("Nothing playing", "Start a track to follow lyrics live.");
+                }
+                else
+                {
+                    ShowMessage("Lyrics unavailable", _lyrics.StatusMessage ?? "No matching lyrics found for this track.");
+                }
+
                 return;
             }
 
             if (document.IsInstrumental)
             {
-                SetStatus("INSTRUMENTAL", MutedDotBrush, "Instrumental track");
-                ShowMessage("Instrumental track", "\uE8D6");
+                SetStatus("INSTRUMENTAL", MutedDotBrush, "Instrumental track", active: false);
+                ShowMessage("Instrumental", "Enjoy the music — no vocals on this track.");
                 return;
             }
 
             if (document.IsSynced && document.Lines.Count > 0)
             {
-                SetStatus("SYNCED", LyricsAccentBrush, "Synced lyrics \u00B7 LRCLIB");
+                SetStatus("SYNCED", _accentSolidBrush, "Synced lyrics \u00B7 Click any line to seek", active: true);
                 HideMessage();
 
                 for (var index = 0; index < document.Lines.Count; index++)
                 {
-                    var visual = CreateLineVisual(document.Lines[index]);
+                    var visual = CreateLineVisual(document.Lines[index], index);
                     _lineVisuals.Add(visual);
                     LyricsStack.Children.Add(visual.Border);
                 }
@@ -232,7 +287,7 @@ public partial class LyricsView : UserControl
 
             if (!string.IsNullOrWhiteSpace(document.PlainLyrics))
             {
-                SetStatus("PLAIN", MutedDotBrush, "Plain lyrics \u00B7 LRCLIB");
+                SetStatus("PLAIN", MutedDotBrush, "Plain lyrics \u00B7 LRCLIB", active: false);
                 HideMessage();
 
                 var text = new TextBlock
@@ -242,16 +297,16 @@ public partial class LyricsView : UserControl
                     FontFamily = _uiFont,
                     FontSize = 11.5,
                     Foreground = PlainLineBrush,
-                    LineHeight = 18,
+                    LineHeight = 18.5,
                     LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-                    Margin = new Thickness(7, 2, 5, 2)
+                    Margin = new Thickness(6, 2, 6, 4)
                 };
                 LyricsStack.Children.Add(text);
                 return;
             }
 
-            SetStatus("LRCLIB", MutedDotBrush, "Lyrics from LRCLIB");
-            ShowMessage("No lyrics found for this track", "\uE8D6");
+            SetStatus("LRCLIB", MutedDotBrush, "Lyrics from LRCLIB", active: false);
+            ShowMessage("No lyrics found", "Try refreshing or playing another track.");
         }
         finally
         {
@@ -259,7 +314,7 @@ public partial class LyricsView : UserControl
         }
     }
 
-    private LyricsLineVisual CreateLineVisual(LyricsLine line)
+    private LyricsLineVisual CreateLineVisual(LyricsLine line, int index)
     {
         var text = new TextBlock
         {
@@ -267,43 +322,98 @@ public partial class LyricsView : UserControl
             TextWrapping = TextWrapping.Wrap,
             FontFamily = _uiFont,
             FontSize = 11.5,
+            FontWeight = FontWeights.Medium,
             Foreground = InactiveLineBrush,
-            LineHeight = 18,
+            LineHeight = 17,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            Margin = new Thickness(8, 2, 8, 2),
-            Opacity = 0.7
+            Margin = new Thickness(12, 4.5, 10, 4.5),
+            Opacity = 0.62
         };
 
         var highlight = new Border
         {
             Background = _highlightBrush,
-            CornerRadius = new CornerRadius(7),
+            BorderBrush = _highlightBorderBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(9),
+            Opacity = 0,
+            IsHitTestVisible = false
+        };
+
+        var accentBar = new Border
+        {
+            Width = 2.5,
+            CornerRadius = new CornerRadius(1.25),
+            Background = _accentSolidBrush,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Margin = new Thickness(4.5, 5.5, 0, 5.5),
             Opacity = 0,
             IsHitTestVisible = false
         };
 
         var content = new Grid();
         content.Children.Add(highlight);
+        content.Children.Add(accentBar);
         content.Children.Add(text);
 
         var border = new Border
         {
             Background = Brushes.Transparent,
-            CornerRadius = new CornerRadius(7),
-            Margin = new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(9),
+            Margin = new Thickness(0, 0, 0, 2.5),
             Cursor = Cursors.Hand,
             Tag = line.Time,
+            ToolTip = $"Jump to {FormatTimestamp(line.Time)}",
             Child = content
+        };
+
+        border.MouseEnter += (_, _) =>
+        {
+            if (_currentLine != index)
+            {
+                border.Background = HoverLineBrush;
+                text.Opacity = 0.88;
+            }
+        };
+        border.MouseLeave += (_, _) =>
+        {
+            border.Background = Brushes.Transparent;
+            if (_currentLine != index)
+            {
+                text.Opacity = GetInactiveOpacity(index, _currentLine);
+            }
         };
         border.MouseLeftButtonDown += OnLyricLineClick;
 
-        return new LyricsLineVisual(border, highlight, text);
+        return new LyricsLineVisual(border, highlight, accentBar, text);
+    }
+
+    private static string FormatTimestamp(TimeSpan time) =>
+        time.TotalHours >= 1
+            ? time.ToString(@"h\:mm\:ss")
+            : time.ToString(@"m\:ss");
+
+    private static double GetInactiveOpacity(int index, int currentLine)
+    {
+        if (currentLine < 0)
+        {
+            return 0.64;
+        }
+
+        return Math.Abs(index - currentLine) switch
+        {
+            1 => 0.62,
+            2 => 0.38,
+            _ => 0.22
+        };
     }
 
     private void OnLyricLineClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { Tag: TimeSpan time })
         {
+            _manualScrollUntil = DateTime.MinValue;
             _ = _media.SeekAsync(time);
             e.Handled = true;
         }
@@ -342,48 +452,58 @@ public partial class LyricsView : UserControl
         {
             var visual = _lineVisuals[i];
             var active = i == index;
-            var distance = index < 0 ? 0 : Math.Abs(i - index);
-
-            visual.Text.Foreground = active ? ActiveLineBrush : InactiveLineBrush;
-            visual.Text.Opacity = active
-                ? 1.0
-                : index < 0
-                    ? 0.7
-                    : distance switch
-                    {
-                        1 => 0.8,
-                        2 => 0.56,
-                        _ => 0.36
-                    };
 
             if (active)
             {
-                AnimateHighlight(visual, 1);
+                visual.Border.Background = Brushes.Transparent;
+            }
+
+            visual.Text.Foreground = active ? ActiveLineBrush : InactiveLineBrush;
+            visual.Text.FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium;
+            visual.Text.Opacity = active
+                ? 1.0
+                : visual.Border.IsMouseOver
+                    ? 0.88
+                    : GetInactiveOpacity(i, index);
+
+            if (active)
+            {
+                AnimateActiveVisual(visual, 1);
             }
             else if (i == oldIndex)
             {
-                AnimateHighlight(visual, 0);
+                AnimateActiveVisual(visual, 0);
             }
             else
             {
                 visual.Highlight.BeginAnimation(OpacityProperty, null);
                 visual.Highlight.Opacity = 0;
+                visual.AccentBar.BeginAnimation(OpacityProperty, null);
+                visual.AccentBar.Opacity = 0;
             }
         }
     }
 
-    private static void AnimateHighlight(LyricsLineVisual visual, double target)
+    private static void AnimateActiveVisual(LyricsLineVisual visual, double target)
     {
         var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(180);
+        var duration = TimeSpan.FromMilliseconds(200);
 
         visual.Highlight.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(target, duration) { EasingFunction = ease });
+        visual.AccentBar.BeginAnimation(
             OpacityProperty,
             new DoubleAnimation(target, duration) { EasingFunction = ease });
     }
 
     private void ScrollToCurrentLine()
     {
+        if (DateTime.Now < _manualScrollUntil)
+        {
+            return;
+        }
+
         if (_currentLine < 0 || _currentLine >= _lineVisuals.Count || !LyricsScroll.IsVisible)
         {
             return;
@@ -450,6 +570,7 @@ public partial class LyricsView : UserControl
     private void OnLyricsWheel(object sender, MouseWheelEventArgs e)
     {
         _scrollTimer.Stop();
+        _manualScrollUntil = DateTime.Now.AddSeconds(5);
     }
 
     private static int FindLineIndex(IReadOnlyList<LyricsLine> lines, TimeSpan position)
@@ -476,10 +597,11 @@ public partial class LyricsView : UserControl
         return result;
     }
 
-    private void SetStatus(string text, Brush dotBrush, string tooltip)
+    private void SetStatus(string text, Brush dotBrush, string tooltip, bool active)
     {
+        _statusActive = active;
         LyricsStatus.Text = text;
-        LyricsStatus.ToolTip = tooltip;
+        StatusBadge.ToolTip = tooltip;
         StatusDot.Fill = dotBrush;
         StatusDot.Opacity = 1;
     }
@@ -522,8 +644,9 @@ public partial class LyricsView : UserControl
         RefreshRotate.Angle = 0;
     }
 
-    private void ShowMessage(string message, string glyph = "\uE8D6")
+    private void ShowMessage(string title, string message, string glyph = "\uE8D6")
     {
+        LyricsMessageTitle.Text = title;
         LyricsMessage.Text = message;
         LyricsMessageGlyph.Text = glyph;
         LyricsMessagePanel.Visibility = Visibility.Visible;
@@ -551,5 +674,6 @@ public partial class LyricsView : UserControl
     private sealed record LyricsLineVisual(
         Border Border,
         Border Highlight,
+        Border AccentBar,
         TextBlock Text);
 }

@@ -1,8 +1,10 @@
 ﻿using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using DynamicIsland.Controls;
 using DynamicIsland.Interop;
 using DynamicIsland.Services;
+using Microsoft.Win32;
 
 namespace DynamicIsland;
 
@@ -14,6 +16,8 @@ public partial class MainWindow : Window
     private readonly LyricsService _lyrics;
     private readonly WaterService _water;
     private readonly IslandView _island;
+    private readonly NotificationService _notifications;
+    private readonly BackdropBlurHost _backdropBlur = new();
 
     private HwndSource? _source;
     private SettingsWindow? _settingsWindow;
@@ -31,7 +35,10 @@ public partial class MainWindow : Window
         FocusService focus,
         LyricsService lyrics,
         WaterService water,
-        CameraService camera)
+        CameraService camera,
+        NotificationService notifications,
+        PrivacyService privacy,
+        BluetoothService bluetooth)
     {
         _settings = settings;
         _fullscreen = fullscreen;
@@ -44,14 +51,21 @@ public partial class MainWindow : Window
         _water.IsSuppressed = true;
         IsVisibleChanged += OnIslandVisibilityChanged;
 
-        _island = new IslandView(settings, media, audio, brightness, battery, network, focus, lyrics, water, camera);
+        _notifications = notifications;
+        _island = new IslandView(
+            settings, media, audio, brightness, battery, network, focus, lyrics, water, camera,
+            notifications, privacy, bluetooth);
         _island.SettingsRequested += ShowSettings;
+        _island.BackdropGeometryChanged += OnBackdropGeometryChanged;
+        _island.BubbleGeometryChanged += OnBubbleGeometryChanged;
+        _island.BackdropStyleChanged += OnBackdropStyleChanged;
         IslandHost.Children.Add(_island);
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         Closed += OnClosed;
         _fullscreen.Changed += OnFullscreenChanged;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
     public bool IslandVisible => IsVisible;
@@ -81,11 +95,23 @@ public partial class MainWindow : Window
         _source?.AddHook(WndProc);
 
         PositionWindow();
+
+        if (NativeMethods.GetWindowRect(hwnd, out var rect))
+        {
+            var ok = _backdropBlur.Initialize(hwnd, rect.Left, rect.Top, rect.Width, rect.Height, topmost: true);
+            _island.SetNativeBackdropAvailable(ok);
+            if (ok)
+            {
+                _island.RefreshBackdrop();
+                _backdropBlur.SetVisible(IsVisible);
+            }
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         PositionWindow();
+        _island.RefreshBackdrop();
 
         if (_fullscreen.IsFullscreen && _settings.Current.HideInFullscreen)
         {
@@ -97,14 +123,103 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _island.SettingsRequested -= ShowSettings;
+        _island.BackdropGeometryChanged -= OnBackdropGeometryChanged;
+        _island.BubbleGeometryChanged -= OnBubbleGeometryChanged;
+        _island.BackdropStyleChanged -= OnBackdropStyleChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         IsVisibleChanged -= OnIslandVisibilityChanged;
         _source?.RemoveHook(WndProc);
+        _backdropBlur.Dispose();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            PositionWindow();
+            _island.RefreshBackdrop();
+        }));
     }
 
     private void OnIslandVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         _water.IsSuppressed = !IsVisible;
+        _backdropBlur.SetVisible(IsVisible);
+    }
+
+    private void OnBackdropStyleChanged(bool enabled, float blurRadius, float saturation)
+    {
+        _backdropBlur.SetBlurStyle(enabled, blurRadius, saturation);
+    }
+
+    private void OnBackdropGeometryChanged(
+        double topDip,
+        double widthDip,
+        double heightDip,
+        double topRadiusDip,
+        double bottomRadiusDip)
+    {
+        if (!_backdropBlur.IsActive)
+        {
+            return;
+        }
+
+        var windowWidth = ActualWidth > 0 ? ActualWidth : Width;
+        var leftDip = (windowWidth - widthDip) / 2.0;
+        var dpi = VisualTreeHelper.GetDpi(this);
+
+        var floating = topRadiusDip > 0.5;
+        if (floating)
+        {
+            _backdropBlur.UpdateCapsule(
+                leftDip + 1.0,
+                topDip + 1.0,
+                Math.Max(0, widthDip - 2.0),
+                Math.Max(0, heightDip - 2.0),
+                Math.Max(0, topRadiusDip - 1.0),
+                Math.Max(0, bottomRadiusDip - 1.0),
+                dpi.DpiScaleX,
+                dpi.DpiScaleY);
+        }
+        else
+        {
+            _backdropBlur.UpdateCapsule(
+                leftDip + 1.0,
+                0,
+                Math.Max(0, widthDip - 2.0),
+                Math.Max(0, heightDip - 1.0),
+                0,
+                Math.Max(0, bottomRadiusDip - 1.0),
+                dpi.DpiScaleX,
+                dpi.DpiScaleY);
+        }
+    }
+
+    private void OnBubbleGeometryChanged(
+        double islandWidthDip,
+        double leftDip,
+        double topDip,
+        double widthDip,
+        double heightDip,
+        bool visible)
+    {
+        if (!_backdropBlur.IsActive)
+        {
+            return;
+        }
+
+        var windowWidth = ActualWidth > 0 ? ActualWidth : Width;
+        var islandLeft = (windowWidth - islandWidthDip) / 2.0;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        _backdropBlur.UpdateBubble(
+            islandLeft + leftDip + 1.0,
+            topDip + 1.0,
+            Math.Max(0, widthDip - 2.0),
+            Math.Max(0, heightDip - 2.0),
+            visible,
+            dpi.DpiScaleX,
+            dpi.DpiScaleY);
     }
 
     private void PositionWindow()
@@ -131,6 +246,8 @@ public partial class MainWindow : Window
             0,
             0,
             NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+
+        _backdropBlur.SyncPosition(x, monitor.Top, rect.Width, rect.Height, hwnd);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -139,6 +256,36 @@ public partial class MainWindow : Window
         {
             handled = true;
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
+        }
+
+        if (msg == NativeMethods.WM_MOUSEWHEEL)
+        {
+            var wheelDelta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+            var coords = lParam.ToInt64();
+            var wheelX = (short)(coords & 0xFFFF);
+            var wheelY = (short)((coords >> 16) & 0xFFFF);
+            if (_island.TryHandleVolumeScroll(new Point(wheelX, wheelY), wheelDelta))
+            {
+                handled = true;
+            }
+
+            return IntPtr.Zero;
+        }
+
+        if (msg == NativeMethods.WM_DPICHANGED)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                PositionWindow();
+                _island.RefreshBackdrop();
+            }));
+            return IntPtr.Zero;
+        }
+
+        if (msg == DCompGlassInterop.WM_WINDOWPOSCHANGED)
+        {
+            _backdropBlur.SyncZOrder(hwnd);
+            return IntPtr.Zero;
         }
 
         if (msg != NativeMethods.WM_NCHITTEST)
@@ -156,8 +303,15 @@ public partial class MainWindow : Window
             var origin = _island.TranslatePoint(new Point(0, 0), this);
             var islandRect = new Rect(origin, new Size(_island.ActualWidth, _island.ActualHeight));
 
+            var inside = islandRect.Contains(point);
+            if (!inside && _island.BubbleHitRect is Rect bubble)
+            {
+                bubble.Offset(origin.X, origin.Y);
+                inside = bubble.Contains(point);
+            }
+
             handled = true;
-            return islandRect.Contains(point)
+            return inside
                 ? new IntPtr(NativeMethods.HTCLIENT)
                 : new IntPtr(NativeMethods.HTTRANSPARENT);
         }
@@ -210,6 +364,9 @@ public partial class MainWindow : Window
             0,
             0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        _backdropBlur.SetVisible(true);
+        _backdropBlur.SyncZOrder(hwnd);
+        _island.RefreshBackdrop();
     }
 
     private void OnFullscreenChanged(bool fullscreen)
@@ -255,6 +412,30 @@ public partial class MainWindow : Window
         _island.ApplySettings();
     }
 
+    public void SetFloatingIsland(bool enabled)
+    {
+        _settings.Current.FloatingIsland = enabled;
+        _settings.Save();
+        _island.ApplySettings();
+    }
+
+    public void SetSurfaceTheme(string theme)
+    {
+        _settings.Current.SurfaceTheme = theme;
+        _settings.Current.GlassBackground = !string.Equals(theme, "PureOled", StringComparison.OrdinalIgnoreCase);
+        _settings.Save();
+        _island.ApplySettings();
+        _settingsWindow?.ApplyBackdropTheme();
+    }
+
+    public void SetGlassBlurStrength(int strength)
+    {
+        _settings.Current.GlassBlurStrength = Math.Clamp(strength, 0, 100);
+        _settings.Save();
+        _island.ApplySettings();
+        _settingsWindow?.ApplyBackdropTheme();
+    }
+
     public void SetShowMascot(bool enabled)
     {
         _settings.Current.ShowMascot = enabled;
@@ -284,6 +465,11 @@ public partial class MainWindow : Window
         _island.ApplySettings();
     }
 
+    public void ApplyIslandSettings()
+    {
+        _island.ApplySettings();
+    }
+
     public void SetBouncySpring(bool enabled)
     {
         _settings.Current.BouncySpring = enabled;
@@ -291,31 +477,28 @@ public partial class MainWindow : Window
         _island.ApplySettings();
     }
 
-    public void ShowSettings()
+    public void ShowSettings() => ShowSettingsPage("General");
+
+    public void ShowAbout() => ShowSettingsPage("About");
+
+    private void ShowSettingsPage(string page)
     {
+        _island.SetSettingsOpen(true);
+
         if (_settingsWindow is { IsLoaded: true })
         {
+            _settingsWindow.SelectPage(page);
             _settingsWindow.Activate();
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settings, _lyrics, _water, this, _island.CurrentPanelHeight);
-        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow = new SettingsWindow(_settings, _lyrics, _water, this, _island.CurrentPanelHeight, page, _notifications);
+        _settingsWindow.Closed += (_, _) =>
+        {
+            _settingsWindow = null;
+            _island.SetSettingsOpen(false);
+        };
         _settingsWindow.Show();
         _settingsWindow.Activate();
-    }
-
-    public void ShowAbout()
-    {
-        var version = typeof(MainWindow).Assembly.GetName().Version;
-        var versionText = version is null ? "0.10.0" : version.ToString(3);
-
-        MessageBox.Show(
-            $"Aster for Windows\nVersion {versionText}\n\n" +
-            "A tiny island for your desktop.\n" +
-            "Media, focus, water, camera, files, and status at the top of your screen.",
-            "About Aster",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
     }
 }

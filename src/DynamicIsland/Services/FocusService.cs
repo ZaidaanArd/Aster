@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Threading;
 
 namespace DynamicIsland.Services;
@@ -11,6 +12,8 @@ public enum FocusPhase
 
 public sealed class FocusService : IDisposable
 {
+    private const string DateFormat = "yyyy-MM-dd";
+
     private readonly SettingsService _settings;
     private readonly DispatcherTimer _timer;
 
@@ -47,7 +50,24 @@ public sealed class FocusService : IDisposable
 
         Duration = GetDuration(Phase);
         Remaining = Duration;
+        LoadTodaySessions();
         _settings.Changed += OnSettingsChanged;
+    }
+
+    private void LoadTodaySessions()
+    {
+        var today = DateTime.Today.ToString(DateFormat, CultureInfo.InvariantCulture);
+        if (string.Equals(_settings.Current.FocusDate, today, StringComparison.Ordinal))
+        {
+            CompletedSessionsToday = Math.Max(0, _settings.Current.FocusSessionsToday);
+        }
+        else
+        {
+            CompletedSessionsToday = 0;
+            _settings.Current.FocusDate = today;
+            _settings.Current.FocusSessionsToday = 0;
+            _settings.Save();
+        }
     }
 
     public TimeSpan DurationFor(FocusPhase phase) => GetDuration(phase);
@@ -184,6 +204,9 @@ public sealed class FocusService : IDisposable
         if (Phase == FocusPhase.Focus)
         {
             CompletedSessionsToday++;
+            _settings.Current.FocusDate = DateTime.Today.ToString(DateFormat, CultureInfo.InvariantCulture);
+            _settings.Current.FocusSessionsToday = CompletedSessionsToday;
+            _settings.Save();
         }
 
         Completed?.Invoke(Phase);
@@ -200,6 +223,9 @@ public sealed class FocusService : IDisposable
 
         _sessionDate = DateTime.Today;
         CompletedSessionsToday = 0;
+        _settings.Current.FocusDate = DateTime.Today.ToString(DateFormat, CultureInfo.InvariantCulture);
+        _settings.Current.FocusSessionsToday = 0;
+        _settings.Save();
         StateChanged?.Invoke();
     }
 

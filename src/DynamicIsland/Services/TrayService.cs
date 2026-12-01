@@ -11,6 +11,7 @@ public sealed class TrayService : IDisposable
     private readonly Forms.NotifyIcon _notifyIcon;
     private readonly Forms.ToolStripMenuItem _showHideItem;
     private readonly Forms.ToolStripMenuItem _startWithWindowsItem;
+    private readonly Forms.ToolStripMenuItem _floatingItem;
     private readonly Forms.ToolStripMenuItem _minimalItem;
     private readonly Forms.ToolStripMenuItem _mascotItem;
     private readonly Forms.ToolStripMenuItem _fullscreenItem;
@@ -41,6 +42,13 @@ public sealed class TrayService : IDisposable
         _startWithWindowsItem.Click += (_, _) =>
             _window.SetStartWithWindows(_startWithWindowsItem.Checked);
         menu.Items.Add(_startWithWindowsItem);
+
+        _floatingItem = new Forms.ToolStripMenuItem("Floating island")
+        {
+            CheckOnClick = true
+        };
+        _floatingItem.Click += (_, _) => _window.SetFloatingIsland(_floatingItem.Checked);
+        menu.Items.Add(_floatingItem);
 
         _minimalItem = new Forms.ToolStripMenuItem("Minimal notch")
         {
@@ -117,6 +125,7 @@ public sealed class TrayService : IDisposable
     {
         _showHideItem.Text = _window.IslandVisible ? "Hide Aster" : "Show Aster";
         _startWithWindowsItem.Checked = _settings.Current.StartWithWindows;
+        _floatingItem.Checked = _settings.Current.FloatingIsland;
         _minimalItem.Checked = _settings.Current.MinimalNotch;
         _mascotItem.Checked = _settings.Current.ShowMascot;
         _fullscreenItem.Checked = _settings.Current.HideInFullscreen;

@@ -16,6 +16,8 @@ internal static class NativeMethods
 
     public const int WM_NCHITTEST = 0x0084;
     public const int WM_MOUSEACTIVATE = 0x0021;
+    public const int WM_MOUSEWHEEL = 0x020A;
+    public const int WM_DPICHANGED = 0x02E0;
     public const int MA_NOACTIVATE = 3;
 
     public const int HTTRANSPARENT = -1;

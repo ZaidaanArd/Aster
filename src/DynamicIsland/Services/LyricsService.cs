@@ -68,8 +68,9 @@ public sealed class LyricsService : IDisposable
             "lyrics");
         Directory.CreateDirectory(_cacheDirectory);
 
+        var version = typeof(LyricsService).Assembly.GetName().Version?.ToString(3) ?? "0.11.0";
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Aster/0.10.0 (Windows; WPF)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"Aster/{version} (Windows; WPF)");
 
         _lastEnabled = settings.Current.LyricsEnabled;
         _settings.Changed += OnSettingsChanged;
@@ -178,6 +179,7 @@ public sealed class LyricsService : IDisposable
 
     public void ClearCache()
     {
+        _currentKey = string.Empty;
         try
         {
             foreach (var file in Directory.EnumerateFiles(_cacheDirectory, "*.json"))

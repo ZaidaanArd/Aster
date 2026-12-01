@@ -19,6 +19,9 @@ public partial class App : Application
     private LyricsService? _lyrics;
     private WaterService? _water;
     private CameraService? _camera;
+    private NotificationService? _notifications;
+    private PrivacyService? _privacy;
+    private BluetoothService? _bluetooth;
     private TrayService? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -48,6 +51,9 @@ public partial class App : Application
         _lyrics = new LyricsService(_settings);
         _water = new WaterService(_settings);
         _camera = new CameraService();
+        _notifications = new NotificationService();
+        _privacy = new PrivacyService();
+        _bluetooth = new BluetoothService();
 
         var window = new MainWindow(
             _settings,
@@ -60,9 +66,16 @@ public partial class App : Application
             _focus,
             _lyrics,
             _water,
-            _camera);
+            _camera,
+            _notifications,
+            _privacy,
+            _bluetooth);
         MainWindow = window;
         window.Show();
+
+        _notifications.Start();
+        _privacy.Start();
+        _bluetooth.Start();
 
         _tray = new TrayService(window, _settings, () => Shutdown());
 
@@ -82,6 +95,9 @@ public partial class App : Application
         _lyrics?.Dispose();
         _water?.Dispose();
         _camera?.Dispose();
+        _notifications?.Dispose();
+        _privacy?.Dispose();
+        _bluetooth?.Dispose();
 
         if (_ownsMutex)
         {

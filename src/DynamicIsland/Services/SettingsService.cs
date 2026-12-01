@@ -22,11 +22,42 @@ public sealed class AppSettings
     public string WaterDate { get; set; } = string.Empty;
     public bool CameraMirror { get; set; } = true;
     public bool GlassBackground { get; set; } = true;
+    public string SurfaceTheme { get; set; } = string.Empty;
+    public int GlassBlurStrength { get; set; } = 75;
+    public bool FloatingIsland { get; set; }
     public bool BouncySpring { get; set; } = true;
+
+    public string ResolveSurfaceTheme()
+    {
+        if (SurfaceTheme is "Obsidian" or "Frosted" or "AlbumWash" or "PureOled")
+        {
+            return SurfaceTheme;
+        }
+
+        return GlassBackground ? "Obsidian" : "PureOled";
+    }
     public int FocusMinutes { get; set; } = 25;
     public int ShortBreakMinutes { get; set; } = 5;
     public int LongBreakMinutes { get; set; } = 15;
     public bool FocusChime { get; set; } = true;
+    public int FocusSessionsToday { get; set; }
+    public string FocusDate { get; set; } = string.Empty;
+    public bool ScrollVolumeEnabled { get; set; } = true;
+    public int ScrollVolumeStep { get; set; } = 4;
+
+    // Live activities & glass polish
+    public bool SplitPill { get; set; } = true;
+    public bool GlassSheen { get; set; } = true;
+
+    // Windows notifications mirrored into the island
+    public bool NotificationsEnabled { get; set; } = true;
+    public bool NotificationPreview { get; set; } = true;
+    public bool NotificationsDuringFocus { get; set; }
+    public List<string> NotificationMutedApps { get; set; } = new();
+
+    // Hardware & privacy
+    public bool PrivacyIndicator { get; set; } = true;
+    public bool BluetoothToast { get; set; } = true;
 }
 
 public sealed class SettingsService

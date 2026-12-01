@@ -150,7 +150,21 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Margin="8,10,8,0">
+                        <Grid Margin="8,10,8,0">
+                            <Border x:Name="NavHighlight"
+                                    Height="38"
+                                    VerticalAlignment="Top"
+                                    CornerRadius="10"
+                                    Background="#18FFFFFF"
+                                    BorderBrush="#1AFFFFFF"
+                                    BorderThickness="1"
+                                    IsHitTestVisible="False">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="NavHighlightTransform" Y="0" />
+                                </Border.RenderTransform>
+                            </Border>
+
+                            <StackPanel x:Name="NavStack">
                             <RadioButton x:Name="NavGeneral"
                                          Style="{StaticResource SettingsNavItem}"
                                          GroupName="SettingsNav"
@@ -247,6 +261,24 @@
 
                             <RadioButton Style="{StaticResource SettingsNavItem}"
                                          GroupName="SettingsNav"
+                                         Tag="Notifications"
+                                         Checked="OnNavChecked"
+                                         Margin="0,0,0,3">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEA8F;"
+                                               FontFamily="{StaticResource GlyphFont}"
+                                               FontSize="13"
+                                               Width="18"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="Notifications"
+                                               Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton Style="{StaticResource SettingsNavItem}"
+                                         GroupName="SettingsNav"
                                          Tag="About"
                                          Checked="OnNavChecked">
                                 <StackPanel Orientation="Horizontal">
@@ -261,7 +293,8 @@
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                        </StackPanel>
+                            </StackPanel>
+                        </Grid>
 
                         <StackPanel Grid.Row="1" Margin="16,0,16,16">
                             <TextBlock x:Name="VersionText"
@@ -340,9 +373,117 @@
                                       HorizontalScrollBarVisibility="Disabled"
                                       Padding="0,0,8,16">
                             <StackPanel>
+                                <!-- Live Island Preview -->
+                                <Border Style="{StaticResource SettingsCard}" Padding="0" ClipToBounds="True">
+                                    <Grid Height="116">
+                                        <Border CornerRadius="13">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#FF331B3E" Offset="0" />
+                                                    <GradientStop Color="#FF1A1E3D" Offset="0.52" />
+                                                    <GradientStop Color="#FF143147" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Ellipse Width="160"
+                                                 Height="100"
+                                                 HorizontalAlignment="Left"
+                                                 VerticalAlignment="Bottom"
+                                                 Margin="-30,0,0,-35"
+                                                 Fill="#44F6A6C8"
+                                                 IsHitTestVisible="False">
+                                            <Ellipse.Effect>
+                                                <BlurEffect Radius="28" />
+                                            </Ellipse.Effect>
+                                        </Ellipse>
+                                        <Ellipse Width="150"
+                                                 Height="95"
+                                                 HorizontalAlignment="Right"
+                                                 VerticalAlignment="Top"
+                                                 Margin="0,-30,-25,0"
+                                                 Fill="#3854B4FF"
+                                                 IsHitTestVisible="False">
+                                            <Ellipse.Effect>
+                                                <BlurEffect Radius="28" />
+                                            </Ellipse.Effect>
+                                        </Ellipse>
+
+                                        <Border x:Name="PreviewIsland"
+                                                Width="248"
+                                                Height="84"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Margin="0,0,0,0"
+                                                CornerRadius="0,0,18,18"
+                                                Background="{StaticResource IslandGlassBackground}"
+                                                BorderBrush="{StaticResource IslandRimBrush}"
+                                                BorderThickness="0,0,1,1">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000" />
+                                            </Border.Effect>
+                                            <Grid Margin="12,9,12,8">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="12" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0">
+                                                    <TextBlock Text="Tue, 24 Nov"
+                                                               FontSize="7.5"
+                                                               Foreground="{StaticResource TextSecondary}"
+                                                               VerticalAlignment="Center" />
+                                                    <Ellipse Width="5"
+                                                             Height="5"
+                                                             Fill="#242A3E"
+                                                             Stroke="#33FFFFFF"
+                                                             StrokeThickness="0.6"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center" />
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <Border Width="13" Height="6" CornerRadius="1.5" BorderBrush="#66FFFFFF" BorderThickness="0.8">
+                                                            <Border Width="9" Margin="1" CornerRadius="0.8" HorizontalAlignment="Left" Background="{StaticResource AccentGreen}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="38" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="34" Height="34" CornerRadius="9" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                <GradientStop Color="#FF7A56B8" Offset="0" />
+                                                                <GradientStop Color="#FFF6A6C8" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,6,0">
+                                                        <TextBlock Text="Aster Preview" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                                                        <TextBlock x:Name="PreviewThemeLabel" Text="Obsidian · Attached" FontSize="8" Foreground="{StaticResource TextSecondary}" Margin="0,1,0,0" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="2" Width="22" Height="22" CornerRadius="11" Background="#F6A6C8" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#xE769;" FontFamily="{StaticResource GlyphFont}" FontSize="8" Foreground="#08080A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
                                 <Border Style="{StaticResource SettingsCard}">
                                     <StackPanel>
                                         <TextBlock Text="ISLAND" Style="{StaticResource SettingsCardTitle}" />
+                                        <CheckBox x:Name="ChkFloating"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Floating island" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Float 10px below the top edge with full capsule corners instead of attaching to the bezel." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
                                         <CheckBox x:Name="ChkMascot"
                                                   Style="{StaticResource ToggleSwitch}"
                                                   Margin="0,0,0,14"
@@ -350,7 +491,7 @@
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Show mascot when idle" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="The clock fades into a pair of eyes when the island is idle." Style="{StaticResource SettingsDescription}" />
+                                                <TextBlock Text="The clock fades into a pair of expressive eyes when the island is idle." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="ChkMinimal"
@@ -380,6 +521,7 @@
                                         </CheckBox>
                                         <CheckBox x:Name="ChkBrightness"
                                                   Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
@@ -387,29 +529,151 @@
                                                 <TextBlock Text="Show a small toast when screen brightness changes." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
+                                        <CheckBox x:Name="ChkScrollVolume"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,12"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Scroll to adjust volume" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Use the mouse wheel over the island to raise or lower system volume." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="Volume scroll step" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="1–10% per wheel notch." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBox x:Name="TxtScrollStep"
+                                                         Style="{StaticResource DarkTextBox}"
+                                                         Width="52"
+                                                         LostFocus="OnAudioLostFocus"
+                                                         KeyDown="OnAudioKeyDown"
+                                                         PreviewTextInput="OnNumericPreview" />
+                                                <TextBlock Text="%" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
                                 <Border Style="{StaticResource SettingsCard}">
                                     <StackPanel>
-                                        <TextBlock Text="GLASS &amp; MOTION" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkGlass"
+                                        <TextBlock Text="SURFACE &amp; MOTION" Style="{StaticResource SettingsCardTitle}" />
+                                        <TextBlock Text="Surface theme" Style="{StaticResource SettingsLabel}" />
+                                        <TextBlock Text="Choose how the island glass reflects ambient light and album colors." Style="{StaticResource SettingsDescription}" Margin="0,2,0,10" />
+
+                                        <UniformGrid x:Name="SurfaceThemeGrid" Columns="4" Margin="0,0,0,14">
+                                            <Button x:Name="ThemeObsidian"
+                                                    Style="{StaticResource DarkButton}"
+                                                    Tag="Obsidian"
+                                                    Margin="0,0,6,0"
+                                                    Padding="8,8"
+                                                    Click="OnSurfaceThemeClick">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <Border Width="22" Height="12" CornerRadius="6" Background="#E014141B" BorderBrush="#40FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                    <TextBlock Text="Obsidian" FontSize="10" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="ThemeFrosted"
+                                                    Style="{StaticResource DarkButton}"
+                                                    Tag="Frosted"
+                                                    Margin="0,0,6,0"
+                                                    Padding="8,8"
+                                                    Click="OnSurfaceThemeClick">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <Border Width="22" Height="12" CornerRadius="6" Background="#88363E5E" BorderBrush="#90FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                    <TextBlock Text="Frosted" FontSize="10" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="ThemeAlbumWash"
+                                                    Style="{StaticResource DarkButton}"
+                                                    Tag="AlbumWash"
+                                                    Margin="0,0,6,0"
+                                                    Padding="8,8"
+                                                    Click="OnSurfaceThemeClick">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <Border Width="22" Height="12" CornerRadius="6" BorderBrush="#66F6A6C8" BorderThickness="1" Margin="0,0,0,5">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                <GradientStop Color="#FF5A3752" Offset="0" />
+                                                                <GradientStop Color="#FF21172A" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <TextBlock Text="Album Wash" FontSize="10" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="ThemePureOled"
+                                                    Style="{StaticResource DarkButton}"
+                                                    Tag="PureOled"
+                                                    Padding="8,8"
+                                                    Click="OnSurfaceThemeClick">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <Border Width="22" Height="12" CornerRadius="6" Background="#FF000000" BorderBrush="#26FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                    <TextBlock Text="Pure OLED" FontSize="10" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </UniformGrid>
+
+                                        <Grid Margin="0,2,0,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="Glass blur" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock x:Name="GlassBlurHint"
+                                                           Text="Real-time GPU desktop blur behind the island and settings."
+                                                           Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1"
+                                                    CornerRadius="10"
+                                                    Background="#10FFFFFF"
+                                                    BorderBrush="#1AFFFFFF"
+                                                    BorderThickness="1"
+                                                    Padding="2"
+                                                    VerticalAlignment="Center">
+                                                <UniformGrid x:Name="GlassBlurGrid" Columns="4">
+                                                    <Button Style="{StaticResource DarkButton}" Tag="0" Content="Off" FontSize="10" Padding="9,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="45" Content="Subtle" FontSize="10" Padding="9,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="75" Content="Frosted" FontSize="10" Padding="9,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="100" Content="Ultra" FontSize="10" Padding="9,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                </UniformGrid>
+                                            </Border>
+                                        </Grid>
+
+                                        <CheckBox x:Name="ChkBouncy"
                                                   Style="{StaticResource ToggleSwitch}"
                                                   Margin="0,0,0,14"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
-                                                <TextBlock Text="Glass background" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Frosted glass instead of solid black. No backdrop blur, just layered glass." Style="{StaticResource SettingsDescription}" />
+                                                <TextBlock Text="Bouncy open/close" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Adds a spring overshoot when the panel opens or closes." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
-                                        <CheckBox x:Name="ChkBouncy"
+                                        <CheckBox x:Name="ChkSplitPill"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Split pill for two activities" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="When music and a focus timer run together, the second one drips out into its own bubble." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkSheen"
                                                   Style="{StaticResource ToggleSwitch}"
                                                   Checked="OnToggleChanged"
                                                   Unchecked="OnToggleChanged">
                                             <StackPanel>
-                                                <TextBlock Text="Bouncy open/close" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Adds a spring overshoot when the panel opens or closes." Style="{StaticResource SettingsDescription}" />
+                                                <TextBlock Text="Glass sheen" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="A soft light that follows your cursor across the glass." Style="{StaticResource SettingsDescription}" />
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>
@@ -739,6 +1003,95 @@
                             </StackPanel>
                         </ScrollViewer>
 
+                        <!-- Notifications -->
+                        <ScrollViewer x:Name="NotificationsPage"
+                                      Visibility="Collapsed"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,0,8,16">
+                            <StackPanel>
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="WINDOWS NOTIFICATIONS" Style="{StaticResource SettingsCardTitle}" />
+                                        <CheckBox x:Name="ChkNotifications"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Show notifications in the island" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="New Windows notifications morph the pill into a peek. Hover to hold, click to open, right-click to mute the app." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkNotificationPreview"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Show message preview" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Display the sender and message text. Turn off to only show the app name." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkNotificationsFocus"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Allow during Focus" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Let notifications through while a focus session is running." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <TextBlock x:Name="NotificationStatusText"
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   Margin="0,6,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="APPS" Style="{StaticResource SettingsCardTitle}" />
+                                        <TextBlock Text="Apps that sent a notification this session, and apps you muted."
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   Margin="0,0,0,8"
+                                                   TextWrapping="Wrap" />
+                                        <StackPanel x:Name="NotificationAppsList" />
+                                        <TextBlock x:Name="NotificationAppsEmpty"
+                                                   Text="No apps yet. They appear here after their first notification."
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingsCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="PRIVACY &amp; DEVICES" Style="{StaticResource SettingsCardTitle}" />
+                                        <CheckBox x:Name="ChkPrivacy"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Margin="0,0,0,14"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Camera &amp; microphone indicator" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="A green (camera) or orange (microphone) dot on the pill while another app uses them." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="ChkBluetooth"
+                                                  Style="{StaticResource ToggleSwitch}"
+                                                  Checked="OnToggleChanged"
+                                                  Unchecked="OnToggleChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Bluetooth connect toast" Style="{StaticResource SettingsLabel}" />
+                                                <TextBlock Text="Show a toast when headphones, keyboards or mice connect or disconnect, with battery level when available." Style="{StaticResource SettingsDescription}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
                         <!-- About -->
                         <ScrollViewer x:Name="AboutPage"
                                       Visibility="Collapsed"
@@ -779,7 +1132,7 @@
                                                    FontSize="10.5"
                                                    LineHeight="17"
                                                    Margin="0,6,0,0"
-                                                   Text="A tiny island for your desktop.&#10;&#10;Notch, media, camera, file shelf, lyrics, focus timer, water reminder, battery, Wi-Fi, volume, and brightness. Built with C# / WPF (.NET 8)." />
+                                                   Text="A tiny island for your desktop.&#10;&#10;Notch, media &amp; session switcher, audio output switcher, scroll volume, camera, file shelf, lyrics, focus timer, water reminder, battery, Wi-Fi, volume, and brightness. Built with C# / WPF (.NET 8)." />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
