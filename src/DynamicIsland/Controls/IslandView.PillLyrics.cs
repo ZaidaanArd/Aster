@@ -72,7 +72,7 @@ public partial class IslandView
         }
 
         var lines = document!.Lines;
-        var position = _media.EstimatedPosition.TotalSeconds;
+        var position = _media.EstimatedPosition.TotalSeconds + _lyrics.CurrentOffsetSeconds;
         var index = FindPillLyricIndex(lines, position);
         var text = index >= 0 ? lines[index].Text.Trim() : string.Empty;
 

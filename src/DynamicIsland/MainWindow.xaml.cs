@@ -46,7 +46,8 @@ public partial class MainWindow : Window
         ClipboardService clipboard,
         TimerService timers,
         PrayerTimesService prayers,
-        WeatherService weather)
+        WeatherService weather,
+        AudioVisualizerService visualizer)
     {
         _prayers = prayers;
         _weather = weather;
@@ -65,7 +66,7 @@ public partial class MainWindow : Window
         _notifications = notifications;
         _island = new IslandView(
             settings, media, audio, brightness, battery, network, focus, lyrics, water, camera,
-            notifications, privacy, bluetooth, screenshots, clipboard, timers, prayers, weather);
+            notifications, privacy, bluetooth, screenshots, clipboard, timers, prayers, weather, visualizer);
         _island.SettingsRequested += ShowSettings;
         _island.BackdropGeometryChanged += OnBackdropGeometryChanged;
         _island.BubbleGeometryChanged += OnBubbleGeometryChanged;

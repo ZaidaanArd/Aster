@@ -32,6 +32,16 @@ public static class AppIdentity
         });
     }
 
+    /// <summary>Icon for an executable path (UI thread; cached).</summary>
+    public static ImageSource? IconForExecutable(string path)
+    {
+        return Cache.GetOrAdd("exe:" + path, _ =>
+        {
+            var (_, icon) = ShellItemInterop.Resolve(path, 32);
+            return new AppInfo(NameFromExecutable(path), icon);
+        }).Icon;
+    }
+
     /// <summary>Friendly name for an executable path. Safe on any thread.</summary>
     public static string NameFromExecutable(string path)
     {

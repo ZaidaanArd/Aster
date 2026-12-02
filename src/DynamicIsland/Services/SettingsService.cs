@@ -51,6 +51,10 @@ public sealed class AppSettings
     public bool GlassSheen { get; set; } = true;
     public bool AccentEverywhere { get; set; } = true;
     public bool MascotDances { get; set; } = true;
+    public bool AudioVisualizer { get; set; } = true;
+
+    /// <summary>Per-song lyric timing correction in seconds (key = track key used by the lyrics cache).</summary>
+    public Dictionary<string, double> LyricsOffsets { get; set; } = new();
 
     // Named timers
     public List<TimerPreset> TimerPresets { get; set; } = TimerPreset.Defaults();
@@ -74,6 +78,7 @@ public sealed class AppSettings
 
     // Hardware & privacy
     public bool PrivacyIndicator { get; set; } = true;
+    public bool MeetingMode { get; set; } = true;
     public bool BluetoothToast { get; set; } = true;
 
     // Shelf extras & system controls

@@ -72,6 +72,18 @@ public partial class BigLyricsView : UserControl
         return brush;
     }
 
+    private void OnOffsetMinusClick(object sender, RoutedEventArgs e)
+    {
+        _lyrics.AdjustOffset(-0.5);
+        e.Handled = true;
+    }
+
+    private void OnOffsetPlusClick(object sender, RoutedEventArgs e)
+    {
+        _lyrics.AdjustOffset(0.5);
+        e.Handled = true;
+    }
+
     private void OnLyricsChanged() => Dispatcher.BeginInvoke(new Action(() =>
     {
         _renderedDocument = null;
@@ -130,7 +142,8 @@ public partial class BigLyricsView : UserControl
         }
 
         var lines = document.Lines;
-        var position = _media.EstimatedPosition.TotalSeconds;
+        var position = _media.EstimatedPosition.TotalSeconds + _lyrics.CurrentOffsetSeconds;
+        BigOffsetText.Text = LyricsService.FormatOffset(_lyrics.CurrentOffsetSeconds);
         var index = FindIndex(lines, position);
 
         if (index != _index)

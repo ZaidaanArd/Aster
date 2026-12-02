@@ -84,6 +84,8 @@ public partial class LyricsView : UserControl
 
         _initialized = true;
         _lyrics.Changed += OnLyricsChanged;
+        _lyrics.OffsetChanged += OnOffsetChanged;
+        UpdateOffsetText();
         _settings.Changed += OnSettingsChanged;
         RenderLyrics();
         UpdatePlaybackTimer();
@@ -129,10 +131,15 @@ public partial class LyricsView : UserControl
         if (Dispatcher.CheckAccess())
         {
             RenderLyrics();
+            UpdateOffsetText();
         }
         else
         {
-            Dispatcher.BeginInvoke(new Action(RenderLyrics));
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                RenderLyrics();
+                UpdateOffsetText();
+            }));
         }
     }
 
@@ -429,12 +436,35 @@ public partial class LyricsView : UserControl
         };
     }
 
+    private void OnOffsetChanged() => Dispatcher.BeginInvoke(new Action(UpdateOffsetText));
+
+    private void UpdateOffsetText()
+    {
+        var offset = _lyrics.CurrentOffsetSeconds;
+        OffsetText.Text = LyricsService.FormatOffset(offset);
+        OffsetText.Opacity = Math.Abs(offset) < 0.01 ? 0.6 : 1;
+    }
+
+    private void OnOffsetMinusClick(object sender, RoutedEventArgs e)
+    {
+        _lyrics.AdjustOffset(-0.5);
+        e.Handled = true;
+    }
+
+    private void OnOffsetPlusClick(object sender, RoutedEventArgs e)
+    {
+        _lyrics.AdjustOffset(0.5);
+        e.Handled = true;
+    }
+
     private void OnLyricLineClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { Tag: TimeSpan time })
         {
             _manualScrollUntil = DateTime.MinValue;
-            _ = _media.SeekAsync(time);
+            // Seek to where the line is sung, accounting for the per-song offset.
+            var target = time - TimeSpan.FromSeconds(_lyrics.CurrentOffsetSeconds);
+            _ = _media.SeekAsync(target < TimeSpan.Zero ? TimeSpan.Zero : target);
             e.Handled = true;
         }
     }
@@ -447,7 +477,7 @@ public partial class LyricsView : UserControl
             return;
         }
 
-        var position = _media.EstimatedPosition;
+        var position = _media.EstimatedPosition + TimeSpan.FromSeconds(_lyrics.CurrentOffsetSeconds);
         var index = FindLineIndex(document.Lines, position);
         if (index == _currentLine)
         {

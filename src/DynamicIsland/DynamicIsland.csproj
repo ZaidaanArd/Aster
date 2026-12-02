@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
+    <Resource Include="Assets\icon.png" />
     <Resource Include="Assets\glass-noise.png" />
     <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>

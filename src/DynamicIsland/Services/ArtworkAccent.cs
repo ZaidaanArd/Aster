@@ -5,13 +5,26 @@ namespace DynamicIsland.Services;
 
 public static class ArtworkAccent
 {
+    /// <summary>Used only when there is no artwork at all.</summary>
     public static readonly Color Fallback = Color.FromRgb(0xF6, 0xA6, 0xC8);
 
-    private static BitmapImage? _cachedArtwork;
+    /// <summary>Base silver for black-and-white / washed-out covers.</summary>
+    public static readonly Color Neutral = Color.FromRgb(0xD7, 0xDB, 0xE3);
+
+    /// <summary>Share of opaque pixels that must be colourful before we trust a hue.</summary>
+    private const double MinColorfulShare = 0.06;
+
+    private static BitmapSource? _cachedArtwork;
     private static Color _cachedColor = Fallback;
     private static bool _hasCache;
 
-    public static Color Extract(BitmapImage? artwork)
+    /// <summary>Perceived luminance (0..1) — used to pick dark or light glyphs on top of the accent.</summary>
+    public static double Luminance(Color color) =>
+        (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255.0;
+
+    public static bool IsLight(Color color) => Luminance(color) > 0.55;
+
+    public static Color Extract(BitmapSource? artwork)
     {
         if (artwork is null)
         {
@@ -30,7 +43,7 @@ public static class ArtworkAccent
         return color;
     }
 
-    private static Color Sample(BitmapImage artwork)
+    private static Color Sample(BitmapSource artwork)
     {
         try
         {
@@ -63,6 +76,10 @@ public static class ArtworkAccent
             var greens = new double[bucketCount];
             var blues = new double[bucketCount];
 
+            var opaque = 0;
+            var colorful = 0;
+            var lightnessSum = 0.0;
+
             for (var i = 0; i < pixels.Length; i += 4)
             {
                 var b = pixels[i];
@@ -80,6 +97,8 @@ public static class ArtworkAccent
                 var max = Math.Max(rf, Math.Max(gf, bf));
                 var min = Math.Min(rf, Math.Min(gf, bf));
                 var l = (max + min) / 2;
+                opaque++;
+                lightnessSum += l;
                 if (l < 0.10 || l > 0.93)
                 {
                     continue;
@@ -90,6 +109,8 @@ public static class ArtworkAccent
                 {
                     continue;
                 }
+
+                colorful++;
 
                 var weight = (0.03 + s * s) * (0.35 + l);
                 var bucket = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
@@ -110,9 +131,12 @@ public static class ArtworkAccent
                 }
             }
 
-            if (best < 0 || bestWeight <= 0)
+            var averageLightness = opaque > 0 ? lightnessSum / opaque : 0.5;
+
+            // Black-and-white or nearly colourless covers get a matching silver instead of a stray hue.
+            if (best < 0 || bestWeight <= 0 || opaque == 0 || colorful / (double)opaque < MinColorfulShare)
             {
-                return Fallback;
+                return NeutralFor(averageLightness);
             }
 
             var rAvg = reds[best] / bestWeight;
@@ -124,7 +148,7 @@ public static class ArtworkAccent
 
             if (saturation < 0.10)
             {
-                return Fallback;
+                return NeutralFor(averageLightness);
             }
 
             saturation = Math.Clamp(Math.Max(saturation, 0.48) * 1.08, 0.44, 0.84);
@@ -140,6 +164,17 @@ public static class ArtworkAccent
         {
             return Fallback;
         }
+    }
+
+    /// <summary>Cool silver whose brightness follows the cover (darker covers → slightly deeper silver).</summary>
+    internal static Color NeutralFor(double averageLightness)
+    {
+        var lightness = Math.Clamp(0.76 + (averageLightness - 0.5) * 0.18, 0.68, 0.86);
+        var (r, g, b) = HslToRgb(220, 0.12, lightness);
+        return Color.FromRgb(
+            (byte)Math.Clamp(r, 0, 255),
+            (byte)Math.Clamp(g, 0, 255),
+            (byte)Math.Clamp(b, 0, 255));
     }
 
     private static void RgbToHsl(Color color, out double hue, out double saturation, out double lightness)

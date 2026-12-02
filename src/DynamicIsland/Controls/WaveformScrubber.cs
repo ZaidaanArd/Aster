@@ -42,6 +42,19 @@ public sealed class WaveformScrubber : FrameworkElement
             new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)),
             FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Live audio energy (0..1): bars around the playhead pulse with the music.</summary>
+    public static readonly DependencyProperty LiveLevelProperty = DependencyProperty.Register(
+        nameof(LiveLevel),
+        typeof(double),
+        typeof(WaveformScrubber),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double LiveLevel
+    {
+        get => (double)GetValue(LiveLevelProperty);
+        set => SetValue(LiveLevelProperty, value);
+    }
+
     private bool _isHovering;
     private bool _isDragging;
     private double _hoverRatio;
@@ -148,6 +161,19 @@ public sealed class WaveformScrubber : FrameworkElement
             if (activeProgress > 0.001 && i == playedIndex)
             {
                 scale = Math.Max(scale, 1.15);
+            }
+
+            var live = LiveLevel;
+            if (live > 0.01)
+            {
+                var dist = Math.Abs(i - playedIndex);
+                if (dist <= 9)
+                {
+                    // Each bar reacts a little differently so the pulse reads as music, not a block.
+                    var falloff = Math.Cos(dist / 9.0 * (Math.PI / 2));
+                    var jitter = 0.55 + 0.45 * noise;
+                    scale = Math.Max(scale, 1.0 + live * 0.9 * falloff * jitter);
+                }
             }
 
             if (hoverIndex >= 0)

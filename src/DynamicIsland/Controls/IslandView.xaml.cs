@@ -29,7 +29,8 @@ public partial class IslandView : UserControl
         AudioOutput,
         MediaSessions,
         QuickToggles,
-        NotificationHistory
+        NotificationHistory,
+        Share
     }
 
     private const double PanelWidth = 500;
@@ -67,6 +68,7 @@ public partial class IslandView : UserControl
     private static readonly Brush MutedAudioBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x7A));
     private static readonly Brush PickerActiveBg = new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
     private static readonly Brush PlayGlyphBrush = new SolidColorBrush(Color.FromRgb(0x08, 0x08, 0x0A));
+    private static readonly Brush PlayGlyphLightBrush = new SolidColorBrush(Color.FromRgb(0xFA, 0xFA, 0xFC));
     private static readonly Brush NormalScleraBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
     private static readonly Brush TiredScleraBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xE6, 0xC6));
     private static readonly Brush CameraDotIdleBrush = new SolidColorBrush(Color.FromRgb(0x24, 0x2A, 0x3E));
@@ -215,8 +217,10 @@ public partial class IslandView : UserControl
         ClipboardService clipboard,
         TimerService timers,
         PrayerTimesService prayers,
-        WeatherService weather)
+        WeatherService weather,
+        AudioVisualizerService visualizer)
     {
+        _visualizer = visualizer;
         _screenshots = screenshots;
         _timers = timers;
         _prayers = prayers;
@@ -352,6 +356,10 @@ public partial class IslandView : UserControl
         _notificationTimer.Tick += (_, _) => OnNotificationTimerTick();
 
         MouseMove += OnSheenMouseMove;
+        ArtBorder.MouseMove += OnArtMouseMove;
+        ArtBorder.MouseLeave += OnArtMouseLeave;
+        ArtBorder.MouseLeftButtonUp += OnArtMouseUp;
+        ArtBorder.LostMouseCapture += (_, _) => EndArtDrag(commit: false);
         NotificationCard.PreviewMouseLeftButtonDown += OnNotificationMouseDown;
         NotificationCard.PreviewMouseMove += OnNotificationMouseMove;
         MouseLeave += OnSheenMouseLeave;
@@ -445,6 +453,8 @@ public partial class IslandView : UserControl
         _modeAnimationTimer?.Stop();
         StopBreathingGlow();
         StopBubbleSpring();
+        _visualizer.SetActive(false);
+        _vizPanelTimer?.Stop();
         CompositionTarget.Rendering -= OnRendering;
         _springRunning = false;
         _notifications.Received -= OnNotificationReceived;
@@ -629,6 +639,7 @@ public partial class IslandView : UserControl
         UpdateDancingMascotVisibility();
         _shelfView.SetClipboardEnabled(_settings.Current.ClipboardHistory);
         SilencedGlyph.Visibility = _settings.Current.Silenced ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMeetingVisual();
         if (!SheenAllowed && _sheenShown)
         {
             HideSheen();
@@ -762,7 +773,7 @@ public partial class IslandView : UserControl
 
     private void CheckHover()
     {
-        if (_settingsOpen || _shelfDragOutActive || Waveform.IsScrubbing)
+        if (_settingsOpen || _shelfDragOutActive || Waveform.IsScrubbing || _artDragging)
         {
             return;
         }
@@ -871,7 +882,7 @@ public partial class IslandView : UserControl
             return;
         }
 
-        if (!expanded && (_settingsOpen || _shelfDragOutActive || Waveform.IsScrubbing))
+        if (!expanded && (_settingsOpen || _shelfDragOutActive || Waveform.IsScrubbing || _artDragging))
         {
             return;
         }
@@ -966,6 +977,7 @@ public partial class IslandView : UserControl
         UpdateBubble();
         BeginHero(expanded);
         UpdateAlbumBackdrop(animate: false);
+        UpdateVisualizer();
         if (expanded)
         {
             PlayStaggeredEntrance();
@@ -1547,6 +1559,7 @@ public partial class IslandView : UserControl
         UpdateTabVisuals();
         UpdateCameraActivation();
         UpdateAlbumBackdrop(animate: true);
+        UpdateVisualizer();
 
         var canAnimate = animate && _expanded && IsVisible;
         if (_expanded)
@@ -2539,12 +2552,14 @@ public partial class IslandView : UserControl
                 _equalizerTimer.Start();
             }
 
+            UpdateVisualizer();
             return;
         }
 
         _equalizerTimer.Stop();
         FreezeEqualizer();
         HidePillLyric();
+        UpdateVisualizer();
     }
 
     private void FreezeEqualizer()
@@ -2569,14 +2584,19 @@ public partial class IslandView : UserControl
 
         UpdatePillLyric();
 
+        var live = ReadVisualizer();
         for (var i = 0; i < _eqBars.Length; i++)
         {
-            if (_random.NextDouble() < 0.2)
+            if (live)
+            {
+                _eqTargets[i] = 0.22 + 0.78 * _vizBands[i];
+            }
+            else if (_random.NextDouble() < 0.2)
             {
                 _eqTargets[i] = 0.3 + _random.NextDouble() * 0.7;
             }
 
-            _eqLevels[i] += (_eqTargets[i] - _eqLevels[i]) * 0.55;
+            _eqLevels[i] += (_eqTargets[i] - _eqLevels[i]) * (live ? 0.75 : 0.55);
             _eqBars[i].ScaleY = _eqLevels[i];
         }
 
@@ -2676,7 +2696,8 @@ public partial class IslandView : UserControl
         _accentColor = color;
 
         PlayButton.Background = _accentBrush;
-        PlayButton.Foreground = PlayGlyphBrush;
+        // Dark glyph on light accents, white glyph on deep ones, so play/pause always reads.
+        PlayButton.Foreground = ArtworkAccent.IsLight(color) ? PlayGlyphBrush : PlayGlyphLightBrush;
         VinylLabel.Fill = _accentBrush;
         Waveform.PlayedBrush = _accentBrush;
         CompactEqBar1.Background = _accentBrush;
@@ -2938,6 +2959,7 @@ public partial class IslandView : UserControl
 
     private void OnAudioDevicesChanged()
     {
+        _visualizer.Restart();
         Dispatcher.BeginInvoke(new Action(() =>
         {
             UpdateAudioWidget();
@@ -3140,9 +3162,10 @@ public partial class IslandView : UserControl
         _activePicker = kind;
         QuickPickerTitle.Text = kind switch
         {
-            PickerKind.AudioOutput => "AUDIO OUTPUT",
+            PickerKind.AudioOutput => "SOUND",
             PickerKind.QuickToggles => "QUICK TOGGLES",
             PickerKind.NotificationHistory => "RECENT NOTIFICATIONS",
+            PickerKind.Share => "SHARE THIS SONG",
             _ => "MEDIA SESSIONS"
         };
         RenderQuickPicker();
@@ -3152,6 +3175,7 @@ public partial class IslandView : UserControl
 
     private void CloseQuickPicker()
     {
+        _mixerTimer?.Stop();
         _activePicker = PickerKind.None;
         QuickPickerOverlay.Visibility = Visibility.Collapsed;
         QuickPickerList.Children.Clear();
@@ -3167,6 +3191,19 @@ public partial class IslandView : UserControl
             QuickPickerEmpty.Text = "No audio output devices found";
             QuickPickerEmpty.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+            // App volumes first (used most), then output devices.
+            QuickPickerEmpty.Visibility = Visibility.Collapsed;
+            RenderMixerSection();
+            QuickPickerList.Children.Add(new TextBlock
+            {
+                Text = "OUTPUT",
+                FontFamily = _uiFont,
+                FontSize = 9,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("TextSecondary"),
+                Margin = new Thickness(4, 10, 0, 4)
+            });
+
             foreach (var device in devices)
             {
                 QuickPickerList.Children.Add(CreateAudioDeviceRow(device));
@@ -3175,6 +3212,10 @@ public partial class IslandView : UserControl
         else if (_activePicker == PickerKind.NotificationHistory)
         {
             RenderNotificationHistory();
+        }
+        else if (_activePicker == PickerKind.Share)
+        {
+            RenderSharePicker();
         }
         else if (_activePicker == PickerKind.QuickToggles)
         {

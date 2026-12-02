@@ -140,6 +140,7 @@ public partial class IslandView
             if (weather is not null &&
                 _settings.Current.Weather &&
                 weather.RainChanceNextHour >= 60 &&
+                !MeetingActive &&
                 !WeatherService.IsRainy(weather.Code) &&
                 DateTime.Now - _lastRainAlert > TimeSpan.FromHours(3))
             {

@@ -647,7 +647,7 @@ public partial class IslandView
 
         NotificationAvatarGlyph.Text = "\uEA8F";
         var app = AppIdentity.FromAumid(notification.AppId);
-        var preview = _settings.Current.NotificationPreview;
+        var preview = _settings.Current.NotificationPreview && !MeetingActive;
 
         NotificationAppText.Text = app.Name.ToUpperInvariant();
         NotificationTimeText.Text = DescribeAge(notification.Arrival);
@@ -985,6 +985,12 @@ public partial class IslandView
                 _shelfView.AddPaths(new[] { path });
             }
 
+            if (MeetingActive)
+            {
+                // Someone may be watching your screen: keep the screenshot quietly on the Shelf.
+                return;
+            }
+
             EnqueueNotification(new IslandNotification(
                 -1,
                 "Aster.Screenshot",
@@ -1054,6 +1060,17 @@ public partial class IslandView
             _privacyUsage = usage;
             UpdatePrivacyIndicator();
 
+            var meetingNow = MeetingActive;
+            var meetingStarted = meetingNow && !_meetingWasActive;
+            _meetingWasActive = meetingNow;
+            UpdateMeetingVisual();
+            if (meetingStarted && _initialized)
+            {
+                var app = usage.CameraApps.Concat(usage.MicApps).FirstOrDefault()?.Name ?? "Call";
+                ShowToast(usage.CameraInUse ? "\uE714" : "\uE720", $"{app} \u00B7 meeting mode on", null, 2800);
+                return;
+            }
+
             if (!_settings.Current.PrivacyIndicator || !_initialized)
             {
                 return;
@@ -1121,7 +1138,7 @@ public partial class IslandView
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (!_initialized || !_settings.Current.BluetoothToast || _settings.Current.Silenced)
+            if (!_initialized || !_settings.Current.BluetoothToast || _settings.Current.Silenced || MeetingActive)
             {
                 return;
             }

@@ -7,7 +7,7 @@ namespace DynamicIsland.Services;
 
 public sealed record AudioOutputDevice(string Id, string Name, bool IsDefault);
 
-public sealed class AudioService : IMMNotificationClient, IDisposable
+public sealed partial class AudioService : IMMNotificationClient, IDisposable
 {
     private readonly object _sync = new();
     private MMDeviceEnumerator? _enumerator;

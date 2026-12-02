@@ -27,6 +27,7 @@ public partial class App : Application
     private TimerService? _timers;
     private PrayerTimesService? _prayers;
     private WeatherService? _weather;
+    private AudioVisualizerService? _visualizer;
     private TrayService? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -64,6 +65,7 @@ public partial class App : Application
         _timers = new TimerService();
         _prayers = new PrayerTimesService(_settings);
         _weather = new WeatherService(_settings);
+        _visualizer = new AudioVisualizerService();
         // Compute prayer times before the island loads so the header shows them immediately.
         _prayers.Start();
         _weather.Start();
@@ -87,7 +89,8 @@ public partial class App : Application
             _clipboard,
             _timers,
             _prayers,
-            _weather);
+            _weather,
+            _visualizer);
         MainWindow = window;
         window.Show();
 
@@ -121,6 +124,7 @@ public partial class App : Application
         _timers?.Dispose();
         _prayers?.Dispose();
         _weather?.Dispose();
+        _visualizer?.Dispose();
 
         if (_ownsMutex)
         {

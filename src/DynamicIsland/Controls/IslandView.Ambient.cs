@@ -93,7 +93,8 @@ public partial class IslandView
 
         energy /= _eqLevels.Length;
         _dancePhase += 0.12 * Math.PI * 2 * 1.9;
-        var bounce = Math.Abs(Math.Sin(_dancePhase));
+        // With real audio the hop follows the bass; otherwise a steady two-step.
+        var bounce = _vizLive ? Math.Clamp(_vizBass * 1.15, 0, 1) : Math.Abs(Math.Sin(_dancePhase));
 
         CompactMascotTranslate.Y = -bounce * (1.5 + energy * 2.5);
         CompactMascotRotate.Angle = Math.Sin(_dancePhase / 2) * 9;

@@ -66,6 +66,7 @@ public partial class SettingsWindow : Window
 
         var version = typeof(SettingsWindow).Assembly.GetName().Version;
         VersionText.Text = $"v{version?.ToString(3) ?? "0.11.0"}";
+        AboutVersionText.Text = $"Version {version?.ToString(3) ?? "0.11.0"} \u00B7 for Windows 10 & 11";
         DataPathText.Text = _settings.FilePath;
     }
 
@@ -261,6 +262,8 @@ public partial class SettingsWindow : Window
         ChkPrivacy.IsChecked = settings.PrivacyIndicator;
         ChkBluetooth.IsChecked = settings.BluetoothToast;
         ChkSystemAlerts.IsChecked = settings.SystemAlerts;
+        ChkVisualizer.IsChecked = settings.AudioVisualizer;
+        ChkMeetingMode.IsChecked = settings.MeetingMode;
         ChkScreenshotShelf.IsChecked = settings.ScreenshotToShelf;
         ChkAccentEverywhere.IsChecked = settings.AccentEverywhere;
         ChkMascotDance.IsChecked = settings.MascotDances;
@@ -582,6 +585,18 @@ public partial class SettingsWindow : Window
             _settings.Save();
             _mainWindow.RefreshLocationServices();
         }
+        else if (ReferenceEquals(sender, ChkVisualizer))
+        {
+            _settings.Current.AudioVisualizer = ChkVisualizer.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkMeetingMode))
+        {
+            _settings.Current.MeetingMode = ChkMeetingMode.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
         else if (ReferenceEquals(sender, ChkSystemAlerts))
         {
             _settings.Current.SystemAlerts = ChkSystemAlerts.IsChecked == true;
@@ -670,9 +685,8 @@ public partial class SettingsWindow : Window
 
         GlassBlurGrid.IsEnabled = !isOled;
         GlassBlurGrid.Opacity = isOled ? 0.4 : 1.0;
-        GlassBlurHint.Text = isOled
-            ? "Blur is disabled while Pure OLED is selected."
-            : "Real-time GPU desktop blur behind the island and settings.";
+        GlassBlurHint.Text = "Blur is disabled while Pure OLED is selected.";
+        GlassBlurHint.Visibility = isOled ? Visibility.Visible : Visibility.Collapsed;
 
         PreviewIsland.Margin = new Thickness(0, floating ? 12 : 0, 0, 0);
         PreviewIsland.CornerRadius = floating ? new CornerRadius(18) : new CornerRadius(0, 0, 18, 18);
@@ -1018,8 +1032,35 @@ public partial class SettingsWindow : Window
         NavHighlightTransform.BeginAnimation(TranslateTransform.YProperty, animation);
     }
 
+    private void OnAudioStepperChanged(object? sender, EventArgs e) => ApplyAudioSettings();
+
+    private void OnDurationStepperChanged(object? sender, EventArgs e) => ApplyDurations();
+
+    private void OnWaterStepperChanged(object? sender, EventArgs e) => ApplyWaterSettings();
+
+    /// <summary>Large coloured icon tile next to the page title (matches the sidebar).</summary>
+    private void UpdatePageIcon(string page)
+    {
+        var (glyph, tint) = page switch
+        {
+            "Appearance" => ("\uE790", "TintPurple"),
+            "Lyrics" => ("\uE8BD", "TintPink"),
+            "Focus" => ("\uE916", "TintOrange"),
+            "Water" => (string.Empty, "TintTeal"),
+            "Notifications" => ("\uEA8F", "TintRed"),
+            "About" => ("\uE946", "TintBlue"),
+            _ => ("\uE713", "TintGray")
+        };
+
+        PageIconTile.Background = (Brush)FindResource(tint);
+        PageIconGlyph.Text = glyph;
+        PageIconGlyph.Visibility = glyph.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PageIconPath.Visibility = glyph.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void ShowPage(string page)
     {
+        UpdatePageIcon(page);
         GeneralPage.Visibility = page == "General" ? Visibility.Visible : Visibility.Collapsed;
         AppearancePage.Visibility = page == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
         LyricsPage.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
@@ -1033,7 +1074,7 @@ public partial class SettingsWindow : Window
             "Appearance" => ("Appearance", "Glass, motion, overlays, and island behavior."),
             "Lyrics" => ("Lyrics", "Source, highlight color, and local cache."),
             "Focus" => ("Focus", "Session lengths, named timers, and completion sound."),
-            "Water" => ("Water", "Reminders, active hours, and daily goal."),
+            "Water" => ("Water", "Reminders, active hours and your daily goal."),
             "Notifications" => ("Notifications", "Windows notifications, privacy indicator, and device alerts."),
             "About" => ("About", "Data, credits, and app information."),
             _ => ("General", "Startup, fullscreen, location, and Shelf behavior.")

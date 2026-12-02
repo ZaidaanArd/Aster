@@ -52,6 +52,29 @@
                 </Border>
             </StackPanel>
 
+            <StackPanel x:Name="OffsetPanel"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Margin="0,0,26,0"
+                        ToolTip="Lyrics out of sync? Late → press +, early → press − (saved per song)">
+                <Button Style="{StaticResource MiniIconButton}" Width="18" Height="18" Click="OnOffsetMinusClick">
+                    <TextBlock Text="−" FontFamily="{StaticResource UiFont}" FontSize="11" Margin="0,-1,0,0" />
+                </Button>
+                <TextBlock x:Name="OffsetText"
+                           Text="0.0s"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="8.5"
+                           Foreground="{StaticResource TextTertiary}"
+                           Width="30"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular" />
+                <Button Style="{StaticResource MiniIconButton}" Width="18" Height="18" Click="OnOffsetPlusClick">
+                    <TextBlock Text="+" FontFamily="{StaticResource UiFont}" FontSize="11" Margin="0,-1,0,0" />
+                </Button>
+            </StackPanel>
+
             <Button x:Name="RefreshButton"
                     Style="{StaticResource MiniIconButton}"
                     Width="22"

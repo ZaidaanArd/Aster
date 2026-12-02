@@ -122,9 +122,13 @@ public partial class IslandView
     {
         if (e.ClickCount == 2)
         {
+            _artPress = null;
             OpenBigLyrics();
             e.Handled = true;
+            return;
         }
+
+        _artPress = e.GetPosition(MusicArtGroup);
     }
 
     private void OpenBigLyrics()

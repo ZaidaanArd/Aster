@@ -81,7 +81,7 @@ public partial class IslandView
     {
         var screenshot = notification.Kind == NotificationKind.Screenshot;
         var app = notification.Kind == NotificationKind.Windows ? AppIdentity.FromAumid(notification.AppId) : null;
-        var preview = _settings.Current.NotificationPreview || screenshot;
+        var preview = (_settings.Current.NotificationPreview && !MeetingActive) || screenshot;
 
         FrameworkElement icon;
         var image = screenshot ? LoadImage(notification.ImagePath) : app?.Icon;

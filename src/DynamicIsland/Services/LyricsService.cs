@@ -59,6 +59,40 @@ public sealed class LyricsService : IDisposable
     public string CacheDirectory => _cacheDirectory;
     public event Action? Changed;
 
+    /// <summary>Raised when the current song's timing offset changes.</summary>
+    public event Action? OffsetChanged;
+
+    /// <summary>
+    /// Seconds added to the playback position before matching lines for the current song
+    /// (positive = lyrics appear earlier). Stored per song in settings.
+    /// </summary>
+    public double CurrentOffsetSeconds =>
+        _currentKey.Length > 0 && _settings.Current.LyricsOffsets.TryGetValue(_currentKey, out var offset) ? offset : 0;
+
+    public void AdjustOffset(double deltaSeconds)
+    {
+        if (_currentKey.Length == 0)
+        {
+            return;
+        }
+
+        var value = Math.Clamp(Math.Round((CurrentOffsetSeconds + deltaSeconds) * 4) / 4, -10, 10);
+        if (Math.Abs(value) < 0.01)
+        {
+            _settings.Current.LyricsOffsets.Remove(_currentKey);
+        }
+        else
+        {
+            _settings.Current.LyricsOffsets[_currentKey] = value;
+        }
+
+        _settings.Save();
+        OffsetChanged?.Invoke();
+    }
+
+    public static string FormatOffset(double seconds) =>
+        Math.Abs(seconds) < 0.01 ? "0.0s" : seconds.ToString("+0.0#;-0.0#", System.Globalization.CultureInfo.InvariantCulture) + "s";
+
     public LyricsService(SettingsService settings)
     {
         _settings = settings;
@@ -423,7 +457,7 @@ public sealed class LyricsService : IDisposable
         return null;
     }
 
-    private static List<LyricsLine> ParseLrc(string lrc)
+    internal static List<LyricsLine> ParseLrc(string lrc)
     {
         var lines = new List<LyricsLine>();
         var offset = TimeSpan.Zero;

@@ -691,6 +691,14 @@
                                        VerticalAlignment="Center"
                                        Visibility="Collapsed"
                                        ToolTip="Aster is silenced" />
+                            <TextBlock x:Name="MeetingGlyph"
+                                       Style="{StaticResource Glyph}"
+                                       Text="&#xE714;"
+                                       FontSize="10.5"
+                                       Foreground="#FF9F0A"
+                                       Margin="0,0,9,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed" />
                             <Button x:Name="NotificationHistoryButton"
                                     Style="{StaticResource HeaderIconButton}"
                                     Height="18"
@@ -911,7 +919,11 @@
                                                 VerticalAlignment="Center"
                                                 RenderTransformOrigin="0.5,0.5">
                                             <Border.RenderTransform>
-                                                <ScaleTransform x:Name="ArtScale" ScaleX="1" ScaleY="1" />
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="ArtScale" ScaleX="1" ScaleY="1" />
+                                                    <SkewTransform x:Name="ArtSkew" />
+                                                    <TranslateTransform x:Name="ArtSwipe" />
+                                                </TransformGroup>
                                             </Border.RenderTransform>
                                             <Border.Effect>
                                                 <DropShadowEffect x:Name="ArtShadow"
@@ -940,6 +952,15 @@
                                                            Foreground="#66FFFFFF"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
+                                                <!-- Specular highlight that follows the cursor (3D tilt) -->
+                                                <Border x:Name="ArtSheen" Opacity="0" IsHitTestVisible="False">
+                                                    <Border.Background>
+                                                        <RadialGradientBrush x:Name="ArtSheenBrush" RadiusX="0.75" RadiusY="0.75" Center="0.3,0.25" GradientOrigin="0.3,0.25">
+                                                            <GradientStop Color="#40FFFFFF" Offset="0" />
+                                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                        </RadialGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
                                             </Grid>
                                         </Border>
                                     </Grid>
@@ -1014,6 +1035,18 @@
                                                 </Button>
                                             </StackPanel>
 
+                                            <Button x:Name="ShareButton"
+                                                    Style="{StaticResource GlyphButton}"
+                                                    Width="30"
+                                                    Height="30"
+                                                    Margin="0,0,64,0"
+                                                    HorizontalAlignment="Right"
+                                                    Click="OnShareClick"
+                                                    ToolTip="Share this song">
+                                                <TextBlock Text="&#xE72D;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="12" />
+                                            </Button>
                                             <Button x:Name="BigLyricsButton"
                                                     Style="{StaticResource GlyphButton}"
                                                     Width="30"
@@ -1175,8 +1208,8 @@
                                     MouseLeftButtonDown="OnQuickPickerBackdropClick" />
 
                             <Border x:Name="QuickPickerCard"
-                                    Width="320"
-                                    MaxHeight="154"
+                                    Width="340"
+                                    MaxHeight="164"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     CornerRadius="14"
