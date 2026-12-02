@@ -81,6 +81,16 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Kecepatan internet live** — saat panel terbuka dan trafik di atas ~300 KB/s, header menampilkan `↓ 4.2 MB/s ↑ 120 KB/s`.
 - **Gestur di pill** — swipe horizontal touchpad / tilt wheel di pill: next/previous lagu, atau ±1 menit untuk Focus/timer.
 
+### Musik yang Lebih Hidup & Kontrol Audio
+- **Accent pintar** — cover hitam-putih/pudar kini mendapat aksen perak yang serasi (bukan pink cadangan), dan ikon play otomatis gelap/terang mengikuti kecerahan aksen.
+- **Visualizer audio asli** — equalizer pill, mascot yang menari, dan waveform di panel bereaksi pada audio sungguhan (WASAPI loopback + FFT 5 band). Audio hanya dianalisis di memori, tidak direkam atau dikirim; capture hanya aktif saat musik diputar dan island terlihat.
+- **Album art 3D + swipe** — cover miring mengikuti kursor dengan kilau specular; drag ke kiri/kanan (dengan efek karet) untuk lagu berikutnya/sebelumnya.
+- **Volume per aplikasi** — picker **SOUND** (klik ikon speaker) berisi slider volume + mute untuk tiap app yang sedang bersuara (Spotify, browser, Discord, game…), di atas daftar perangkat output.
+- **Offset lirik** — tombol `−` / `+` (0,5 detik) di kartu lirik dan Big lyrics untuk lirik yang meleset; tersimpan per lagu.
+- **Mode meeting** — saat kamera/mikrofon dipakai app lain, isi notifikasi otomatis disembunyikan, peek screenshot ditahan (tetap masuk Shelf), dan toast Bluetooth/hujan diredam.
+- **Share lagu** — tombol share di panel Music: copy "Judul – Artis", link pencarian Spotify, atau link YouTube Music.
+- **Settings gaya iOS** — semua halaman dirombak: baris dengan tile ikon berwarna, grup ber-divider, header halaman besar, dan stepper `− 25 +` menggantikan kotak angka.
+
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
 - **Tray Menu** — *Hide/Show Aster*, *Start with Windows*, *Floating island*, *Minimal notch*, *Show mascot*, *Hide in fullscreen*, *Settings...*, *About Aster*, *Exit*.
@@ -186,9 +196,17 @@ Prasyarat: Windows 10 (1809+) / Windows 11, [.NET 8 SDK](https://dotnet.microsof
 # Build Release
 .\build.ps1 -Release
 
-# Publish single-file self-contained exe ke dist\Aster.exe
+# Jalankan unit test (xUnit: jadwal sholat, parser lirik & notifikasi, accent, timer)
+.\build.ps1 -Test
+
+# Publish single-file self-contained exe ke dist\Aster.exe (terkompresi, ~71 MB)
 .\build.ps1 -Publish
+
+# Buat installer dist\Aster-Setup-<versi>.exe (butuh Inno Setup 6: winget install JRSoftware.InnoSetup)
+.\build.ps1 -Installer
 ```
+
+Installer memasang Aster per-user tanpa admin ke `%LOCALAPPDATA%\Programs\Aster`, membuat shortcut Start Menu, opsi "Start with Windows", dan uninstall bersih (pengaturan di `%LOCALAPPDATA%\DynamicIsland` tidak dihapus). Exe di dalam installer sengaja tidak dikompresi: unduhan ~49 MB (LZMA), dan app yang terpasang start lebih cepat serta memakai RAM ~45% lebih sedikit dibanding exe portable terkompresi.
 
 Atau langsung dengan `dotnet`:
 
@@ -266,7 +284,7 @@ src/DynamicIsland/
 
 ## Keterbatasan
 
-- **Memori**: sekitar 250–320 MB untuk build *self-contained* (WPF + WinRT + runtime .NET).
+- **Memori**: sekitar 200–220 MB untuk versi installer, dan ~370 MB untuk exe portable terkompresi (assembly didekompresi ke memori saat start).
 - **GPU Glassmorphism**: memerlukan dukungan `Windows.UI.Composition` `HostBackdropBrush` (Windows 10 1809+ / Windows 11 dengan GPU aktif). Pada sesi RDP/VM tertentu yang tidak mendukung, Aster otomatis *fallback* ke mode kaca transparan biasa.
 - **Brightness**: hanya untuk layar internal laptop. Monitor eksternal membutuhkan DDC/CI (belum diimplementasikan).
 - **Metadata media**: bergantung pada aplikasi pemutar (Spotify, YouTube, Apple Music berjalan baik; app DRM tertentu mungkin tidak mengekspos metadata).
