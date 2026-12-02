@@ -2,18 +2,33 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using DynamicIsland.Services;
 
 namespace DynamicIsland.Controls;
 
-/// <summary>Immersive karaoke view: previous, current (filling) and next synced line, centered.</summary>
+/// <summary>
+/// Immersive karaoke view. Every synced line lives in one column; when the active line changes
+/// the column glides upward so the new line settles in the middle, while the others dim by distance.
+/// The active line fills left-to-right as it is sung.
+/// </summary>
 public partial class BigLyricsView : UserControl
 {
+    private const double LineFontSize = 21;
+    private const double ActiveScale = 1.06;
+    private static readonly TimeSpan GlideDuration = TimeSpan.FromMilliseconds(720);
+    private static readonly TimeSpan JumpDuration = TimeSpan.FromMilliseconds(380);
+    private static readonly Brush InactiveBrush = Frozen(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+
     private readonly MediaService _media;
     private readonly LyricsService _lyrics;
     private readonly DispatcherTimer _timer;
+    private readonly List<TextBlock> _lineBlocks = new();
+    private readonly LinearGradientBrush _fillBrush;
+    private readonly GradientStop _fillEdge;
+    private readonly GradientStop _fillFade;
+
+    private LyricsDocument? _renderedDocument;
     private int _index = int.MinValue;
 
     public BigLyricsView(MediaService media, LyricsService lyrics)
@@ -22,9 +37,26 @@ public partial class BigLyricsView : UserControl
         _lyrics = lyrics;
         InitializeComponent();
 
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(90) };
+        // One karaoke brush that moves to whichever line is active.
+        _fillEdge = new GradientStop(Colors.White, 0);
+        _fillFade = new GradientStop(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF), 0);
+        _fillBrush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0),
+            GradientStops = new GradientStopCollection
+            {
+                new GradientStop(Colors.White, 0),
+                _fillEdge,
+                _fillFade,
+                new GradientStop(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF), 1)
+            }
+        };
+
+        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(80) };
         _timer.Tick += (_, _) => Update();
         IsVisibleChanged += (_, _) => SyncTimer();
+        Viewport.SizeChanged += (_, _) => CenterOn(_index, animate: false);
         Loaded += (_, _) => _lyrics.Changed += OnLyricsChanged;
         Unloaded += (_, _) =>
         {
@@ -33,9 +65,16 @@ public partial class BigLyricsView : UserControl
         };
     }
 
+    private static Brush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
     private void OnLyricsChanged() => Dispatcher.BeginInvoke(new Action(() =>
     {
-        _index = int.MinValue;
+        _renderedDocument = null;
         Update();
     }));
 
@@ -43,7 +82,7 @@ public partial class BigLyricsView : UserControl
     {
         if (IsVisible)
         {
-            _index = int.MinValue;
+            _renderedDocument = null;
             Update();
             _timer.Start();
         }
@@ -82,8 +121,13 @@ public partial class BigLyricsView : UserControl
         }
 
         MessagePanel.Visibility = Visibility.Collapsed;
-        LineStack.Visibility = Visibility.Visible;
+        LinesPanel.Visibility = Visibility.Visible;
         SyncDot.Visibility = Visibility.Visible;
+
+        if (!ReferenceEquals(document, _renderedDocument))
+        {
+            BuildLines(document);
+        }
 
         var lines = document.Lines;
         var position = _media.EstimatedPosition.TotalSeconds;
@@ -91,68 +135,147 @@ public partial class BigLyricsView : UserControl
 
         if (index != _index)
         {
-            var advanced = _index != int.MinValue && index == _index + 1;
+            var previous = _index;
             _index = index;
-            PreviousLine.Text = index > 0 ? Clean(lines[index - 1].Text) : string.Empty;
-            CurrentLine.Text = index >= 0 ? DisplayText(lines[index].Text) : "♪";
-            NextLine.Text = index + 1 < lines.Count ? Clean(lines[index + 1].Text) : string.Empty;
-            AnimateLineChange(advanced);
+            ApplyLineStates(previous, index);
+
+            // A natural advance glides slowly; seeks and skips move faster.
+            var natural = previous != int.MinValue && index == previous + 1;
+            CenterOn(index, animate: previous != int.MinValue, duration: natural ? GlideDuration : JumpDuration);
         }
 
-        if (index < 0)
+        if (index >= 0)
         {
-            SetFill(0);
+            var start = lines[index].TimeSeconds;
+            var end = index + 1 < lines.Count ? lines[index + 1].TimeSeconds : start + 4;
+            SetFill(Math.Clamp((position - start) / Math.Max(0.6, (end - start) * 0.9), 0, 1));
+        }
+    }
+
+    private void BuildLines(LyricsDocument document)
+    {
+        _renderedDocument = document;
+        _index = int.MinValue;
+        LinesPanel.Children.Clear();
+        _lineBlocks.Clear();
+
+        var font = (FontFamily)FindResource("UiFont");
+        foreach (var line in document.Lines)
+        {
+            var text = line.Text.Trim();
+            var block = new TextBlock
+            {
+                Text = text.Length == 0 ? "♪" : text,
+                FontFamily = font,
+                FontSize = LineFontSize,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = InactiveBrush,
+                Opacity = 0.28,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 540,
+                Margin = new Thickness(0, 6, 0, 6),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
+            };
+            _lineBlocks.Add(block);
+            LinesPanel.Children.Add(block);
+        }
+
+        // Start with the first line resting in the middle.
+        LinesPanel.UpdateLayout();
+        CenterOn(0, animate: false);
+    }
+
+    /// <summary>Active line: full white with the karaoke fill and a slight lift; others fade with distance.</summary>
+    private void ApplyLineStates(int previous, int active)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        for (var i = 0; i < _lineBlocks.Count; i++)
+        {
+            var block = _lineBlocks[i];
+            var distance = active < 0 ? i + 1 : Math.Abs(i - active);
+            var opacity = distance switch
+            {
+                0 => 1.0,
+                1 => 0.5,
+                2 => 0.32,
+                _ => 0.2
+            };
+
+            if (Math.Abs(block.Opacity - opacity) > 0.01)
+            {
+                block.BeginAnimation(OpacityProperty, new DoubleAnimation(opacity, GlideDuration) { EasingFunction = ease });
+            }
+
+            var isActive = i == active;
+            block.Foreground = isActive ? _fillBrush : InactiveBrush;
+
+            if (block.RenderTransform is ScaleTransform scale && (isActive || i == previous))
+            {
+                var target = isActive ? ActiveScale : 1.0;
+                var grow = new DoubleAnimation(target, GlideDuration) { EasingFunction = ease };
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            }
+        }
+
+        SetFill(0);
+    }
+
+    /// <summary>Glide the column so the given line's center sits in the middle of the viewport.</summary>
+    private void CenterOn(int index, bool animate, TimeSpan? duration = null)
+    {
+        if (_lineBlocks.Count == 0 || Viewport.ActualHeight <= 0)
+        {
             return;
         }
 
-        var start = lines[index].TimeSeconds;
-        var end = index + 1 < lines.Count ? lines[index + 1].TimeSeconds : start + 4;
-        SetFill(Math.Clamp((position - start) / Math.Max(0.6, (end - start) * 0.9), 0, 1));
+        var block = _lineBlocks[Math.Clamp(index, 0, _lineBlocks.Count - 1)];
+        double lineCenter;
+        try
+        {
+            lineCenter = block.TranslatePoint(new Point(0, 0), LinesPanel).Y + block.ActualHeight / 2;
+        }
+        catch
+        {
+            return;
+        }
+
+        var target = Viewport.ActualHeight / 2 - lineCenter;
+        if (!animate)
+        {
+            LinesTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            LinesTranslate.Y = target;
+            return;
+        }
+
+        LinesTranslate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(target, duration ?? GlideDuration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            });
     }
 
     private void ShowMessage(string title, string text)
     {
+        _renderedDocument = null;
         _index = int.MinValue;
-        LineStack.Visibility = Visibility.Collapsed;
+        LinesPanel.Children.Clear();
+        _lineBlocks.Clear();
+        LinesPanel.Visibility = Visibility.Collapsed;
         SyncDot.Visibility = Visibility.Collapsed;
         MessagePanel.Visibility = Visibility.Visible;
         MessageTitle.Text = title;
         MessageText.Text = text;
     }
 
-    private void AnimateLineChange(bool advanced)
-    {
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(advanced ? 360 : 200);
-        LineStackTranslate.BeginAnimation(
-            TranslateTransform.YProperty,
-            new DoubleAnimation(advanced ? 22 : 0, 0, duration) { EasingFunction = ease });
-
-        var blur = new BlurEffect { Radius = 6, RenderingBias = RenderingBias.Performance };
-        CurrentLine.Effect = blur;
-        var fade = new DoubleAnimation(6, 0, duration) { EasingFunction = ease };
-        fade.Completed += (_, _) =>
-        {
-            if (ReferenceEquals(CurrentLine.Effect, blur))
-            {
-                CurrentLine.Effect = null;
-            }
-        };
-        blur.BeginAnimation(BlurEffect.RadiusProperty, fade);
-    }
-
     private void SetFill(double progress)
     {
-        FillStop1.Offset = progress;
-        FillStop2.Offset = Math.Min(1, progress + 0.03);
-    }
-
-    private static string Clean(string text) => text.Trim();
-
-    private static string DisplayText(string text)
-    {
-        var value = text.Trim();
-        return value.Length == 0 ? "♪" : value;
+        _fillEdge.Offset = progress;
+        _fillFade.Offset = Math.Min(1, progress + 0.03);
     }
 
     private static int FindIndex(IReadOnlyList<LyricsLine> lines, double seconds)

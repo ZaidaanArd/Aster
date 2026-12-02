@@ -22,47 +22,26 @@
                        VerticalAlignment="Center" />
         </StackPanel>
 
-        <!-- Three-line karaoke stage -->
-        <Grid Grid.Row="1" ClipToBounds="True">
-            <StackPanel x:Name="LineStack" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <StackPanel.RenderTransform>
-                    <TranslateTransform x:Name="LineStackTranslate" />
-                </StackPanel.RenderTransform>
-                <TextBlock x:Name="PreviousLine"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="13"
-                           Foreground="#5CFFFFFF"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           MaxWidth="540"
-                           HorizontalAlignment="Center" />
-                <TextBlock x:Name="CurrentLine"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="23"
-                           FontWeight="SemiBold"
-                           TextAlignment="Center"
-                           TextWrapping="Wrap"
-                           MaxWidth="560"
-                           Margin="0,8,0,8"
-                           HorizontalAlignment="Center">
-                    <TextBlock.Foreground>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop x:Name="FillStop0" Color="#FFFFFFFF" Offset="0" />
-                            <GradientStop x:Name="FillStop1" Color="#FFFFFFFF" Offset="0" />
-                            <GradientStop x:Name="FillStop2" Color="#66FFFFFF" Offset="0" />
-                            <GradientStop x:Name="FillStop3" Color="#66FFFFFF" Offset="1" />
-                        </LinearGradientBrush>
-                    </TextBlock.Foreground>
-                </TextBlock>
-                <TextBlock x:Name="NextLine"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="14"
-                           Foreground="#8CFFFFFF"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           MaxWidth="540"
-                           HorizontalAlignment="Center" />
-            </StackPanel>
+        <!-- Scrolling lyric column: the whole song, gliding up so the active line stays centered -->
+        <Grid x:Name="Viewport" Grid.Row="1" ClipToBounds="True" Margin="0,4,0,0">
+            <Grid.OpacityMask>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00000000" Offset="0" />
+                    <GradientStop Color="#FF000000" Offset="0.22" />
+                    <GradientStop Color="#FF000000" Offset="0.78" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.OpacityMask>
+
+            <!-- Canvas: children are never layout-clipped, so the tall column can glide freely (the Grid clips to the viewport) -->
+            <Canvas x:Name="LinesCanvas">
+                <StackPanel x:Name="LinesPanel"
+                            Width="{Binding ActualWidth, ElementName=LinesCanvas}">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform x:Name="LinesTranslate" />
+                    </StackPanel.RenderTransform>
+                </StackPanel>
+            </Canvas>
 
             <StackPanel x:Name="MessagePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                 <TextBlock x:Name="MessageTitle"
