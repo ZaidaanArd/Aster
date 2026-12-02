@@ -69,8 +69,6 @@ public partial class IslandView : UserControl
     private static readonly Brush PickerActiveBg = new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
     private static readonly Brush PlayGlyphBrush = new SolidColorBrush(Color.FromRgb(0x08, 0x08, 0x0A));
     private static readonly Brush PlayGlyphLightBrush = new SolidColorBrush(Color.FromRgb(0xFA, 0xFA, 0xFC));
-    private static readonly Brush NormalScleraBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush TiredScleraBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xE6, 0xC6));
     private static readonly Brush CameraDotIdleBrush = new SolidColorBrush(Color.FromRgb(0x24, 0x2A, 0x3E));
     private readonly GradientStop _washStop0 = new(Color.FromArgb(0xDC, 0x22, 0x1A, 0x28), 0);
     private readonly GradientStop _washStop1 = new(Color.FromArgb(0xEE, 0x0B, 0x09, 0x10), 1);
@@ -118,8 +116,8 @@ public partial class IslandView : UserControl
     private bool _dozing;
     private bool _happyShown;
     private bool _tiredShown;
-    private double _pupilX = 1.5;
-    private double _pupilY;
+    private double _lookX;
+    private double _lookY;
     private DateTime _happyUntil = DateTime.MinValue;
     private DispatcherTimer? _doubleBlinkTimer;
     private bool _springRunning;
@@ -2093,7 +2091,7 @@ public partial class IslandView : UserControl
         if (_compactMediaVisible)
         {
             _eyesShown = false;
-            _dozing = false;
+            ClearDoze();
             ClockText.Opacity = 0;
             EyesCanvas.Opacity = 0;
             return;
@@ -2107,7 +2105,7 @@ public partial class IslandView : UserControl
         if (FocusInPill)
         {
             _eyesShown = false;
-            _dozing = false;
+            ClearDoze();
             ClockText.BeginAnimation(OpacityProperty, null);
             EyesCanvas.BeginAnimation(OpacityProperty, null);
             ClockText.Opacity = 1;
@@ -2176,9 +2174,8 @@ public partial class IslandView : UserControl
         _happyShown = happy;
         if (happy)
         {
-            _dozing = false;
-            EyeLeft.Opacity = 0;
-            EyeRight.Opacity = 0;
+            ClearDoze();
+            SetEyeShapesOpacity(0);
             HappyEyesGroup.Visibility = Visibility.Visible;
             Animate(HappyEyesGroup, OpacityProperty, 1, 180);
             Animate(EyesCanvas, OpacityProperty, 1, 180);
@@ -2188,8 +2185,7 @@ public partial class IslandView : UserControl
             HappyEyesGroup.BeginAnimation(OpacityProperty, null);
             HappyEyesGroup.Opacity = 0;
             HappyEyesGroup.Visibility = Visibility.Collapsed;
-            EyeLeft.Opacity = 1;
-            EyeRight.Opacity = 1;
+            SetEyeShapesOpacity(_dozing ? 0 : 1);
             UpdateMascotTiredState();
         }
     }
@@ -2203,10 +2199,8 @@ public partial class IslandView : UserControl
         }
 
         _tiredShown = tired;
-        EyeLeftSclera.Fill = tired ? TiredScleraBrush : NormalScleraBrush;
-        EyeRightSclera.Fill = tired ? TiredScleraBrush : NormalScleraBrush;
-        Animate(EyeLeftLid, OpacityProperty, tired ? 0.9 : 0, 260);
-        Animate(EyeRightLid, OpacityProperty, tired ? 0.9 : 0, 260);
+        AnimateTiredLid(EyeLeftTiredClip, tired);
+        AnimateTiredLid(EyeRightTiredClip, tired);
     }
 
     private void UpdateMascotGaze(NativeMethods.POINT cursor, Point origin, DpiScale dpi)
@@ -2217,19 +2211,15 @@ public partial class IslandView : UserControl
         var dy = cursor.Y - centerY;
         var dist = Math.Sqrt(dx * dx + dy * dy);
 
-        const double maxOffsetX = 3.2;
-        const double maxOffsetY = 2.6;
+        const double maxOffsetX = 3.0;
+        const double maxOffsetY = 2.0;
         var strength = Math.Min(1.0, dist / 240.0);
         var targetX = dist > 1 ? (dx / dist) * maxOffsetX * strength : 0;
         var targetY = dist > 1 ? (dy / dist) * maxOffsetY * strength : 0;
 
-        _pupilX += (targetX - _pupilX) * 0.35;
-        _pupilY += (targetY - _pupilY) * 0.35;
-
-        EyeLeftPupilTranslate.X = _pupilX;
-        EyeLeftPupilTranslate.Y = _pupilY;
-        EyeRightPupilTranslate.X = _pupilX;
-        EyeRightPupilTranslate.Y = _pupilY;
+        _lookX += (targetX - _lookX) * 0.35;
+        _lookY += (targetY - _lookY) * 0.35;
+        ApplyEyeLook(_lookX / maxOffsetX);
     }
 
     private void ShowEyes()
@@ -2242,7 +2232,7 @@ public partial class IslandView : UserControl
         _eyesShown = true;
         UpdateMascotTiredState();
         Animate(ClockText, OpacityProperty, 0, 240);
-        Animate(EyesCanvas, OpacityProperty, _dozing ? 0.55 : 1, 240);
+        Animate(EyesCanvas, OpacityProperty, _dozing ? 0.9 : 1, 240);
     }
 
     private void ShowClock()
@@ -2255,17 +2245,14 @@ public partial class IslandView : UserControl
         }
 
         _eyesShown = false;
-        _dozing = false;
+        ClearDoze();
         SetHappyVisual(false);
-        EyeLeftScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        EyeRightScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        EyeLeftScale.ScaleY = 1;
-        EyeRightScale.ScaleY = 1;
 
         Animate(ClockText, OpacityProperty, 1, 220);
         Animate(EyesCanvas, OpacityProperty, 0, 180);
     }
 
+    /// <summary>Capsules squash shut and cross-fade into curved closed lids, then little z's drift up.</summary>
     private void Doze()
     {
         if (_dozing || _happyShown)
@@ -2274,20 +2261,29 @@ public partial class IslandView : UserControl
         }
 
         _dozing = true;
-        _pupilX = 0;
-        _pupilY = 1.5;
-        EyeLeftPupilTranslate.X = 0;
-        EyeLeftPupilTranslate.Y = 1.5;
-        EyeRightPupilTranslate.X = 0;
-        EyeRightPupilTranslate.Y = 1.5;
+        _lookX = 0;
+        _lookY = 0;
+        ApplyEyeLook(0);
 
-        var doze = new DoubleAnimation(1, 0.28, TimeSpan.FromMilliseconds(420))
+        var close = new DoubleAnimation(1, 0.12, TimeSpan.FromMilliseconds(240))
         {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
         };
-        EyeLeftScale.BeginAnimation(ScaleTransform.ScaleYProperty, doze);
-        EyeRightScale.BeginAnimation(ScaleTransform.ScaleYProperty, doze);
-        Animate(EyesCanvas, OpacityProperty, 0.55, 420);
+        EyeLeftScale.BeginAnimation(ScaleTransform.ScaleYProperty, close);
+        EyeRightScale.BeginAnimation(ScaleTransform.ScaleYProperty, close);
+        Animate(EyeLeft, OpacityProperty, 0, 260);
+        Animate(EyeRight, OpacityProperty, 0, 260);
+
+        SleepEyesGroup.BeginAnimation(OpacityProperty, null);
+        SleepEyesGroup.Opacity = 0;
+        SleepEyesGroup.Visibility = Visibility.Visible;
+        SleepEyesGroup.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(140),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
+        Animate(EyesCanvas, OpacityProperty, 0.9, 320);
+        StartSleepZ();
     }
 
     private void Wake()
@@ -2298,7 +2294,10 @@ public partial class IslandView : UserControl
         }
 
         _dozing = false;
-        var wake = new DoubleAnimation(0.28, 1, TimeSpan.FromMilliseconds(320))
+        StopSleepZ();
+        Animate(SleepEyesGroup, OpacityProperty, 0, 140);
+        SetEyeShapesOpacity(_happyShown ? 0 : 1);
+        var wake = new DoubleAnimation(0.12, 1, TimeSpan.FromMilliseconds(320))
         {
             EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 }
         };
@@ -3479,14 +3478,10 @@ public partial class IslandView : UserControl
         _toastToken++;
         _toastVisible = true;
         _eyesShown = false;
-        _dozing = false;
+        ClearDoze();
         SetHappyVisual(false);
         ClockText.BeginAnimation(OpacityProperty, null);
         EyesCanvas.BeginAnimation(OpacityProperty, null);
-        EyeLeftScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        EyeRightScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        EyeLeftScale.ScaleY = 1;
-        EyeRightScale.ScaleY = 1;
         ClockText.Opacity = 0;
         EyesCanvas.Opacity = 0;
 

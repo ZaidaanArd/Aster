@@ -1,12 +1,13 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace DynamicIsland.Controls;
 
 /// <summary>
-/// Album accent across the whole island (dock, toggles, focus ring, lyrics) and the
-/// mini mascot that dances in the media pill while music plays.
+/// Album accent across the whole island (dock, toggles, focus ring, lyrics), the
+/// mini mascot that dances in the media pill while music plays, and the idle capsule eyes.
 /// </summary>
 public partial class IslandView
 {
@@ -109,10 +110,10 @@ public partial class IslandView
             _nextBlinkTick = _danceTicks + _random.Next(22, 48);
         }
 
-        // Pupils glance left/right with the sway.
+        // The capsule eyes glance left/right with the sway.
         var look = Math.Sin(_dancePhase / 2) * 1.2;
-        CompactPupilLeft.Margin = new Thickness(3 + look, 1, 0, 0);
-        CompactPupilRight.Margin = new Thickness(0, 1, 2 - look, 0);
+        CompactEyeLeftLook.X = look;
+        CompactEyeRightLook.X = look;
     }
 
     private void RestDancingMascot()
@@ -121,6 +122,124 @@ public partial class IslandView
         CompactMascotRotate.Angle = 0;
         CompactMascotScale.ScaleY = 1;
         CompactMascotEyes.RenderTransform = Transform.Identity;
+        CompactEyeLeftLook.X = 0;
+        CompactEyeRightLook.X = 0;
+    }
+
+    // ───────────────────────── Capsule eyes (idle mascot) ─────────────────────────
+
+    private static readonly Rect EyeOpenClip = new(-10, -10, 30, 40);
+    private static readonly Rect EyeTiredClip = new(-10, 6.5, 30, 40);
+    private DispatcherTimer? _sleepZTimer;
+
+    /// <summary>Glances both capsules; the eye on the far side of the gaze shrinks a touch for depth.</summary>
+    private void ApplyEyeLook(double turn)
+    {
+        EyeLeftLook.X = _lookX;
+        EyeLeftLook.Y = _lookY;
+        EyeRightLook.X = _lookX;
+        EyeRightLook.Y = _lookY;
+
+        var left = 1 + turn * 0.05;
+        var right = 1 - turn * 0.05;
+        EyeLeftDepth.ScaleX = left;
+        EyeLeftDepth.ScaleY = left;
+        EyeRightDepth.ScaleX = right;
+        EyeRightDepth.ScaleY = right;
+    }
+
+    private void SetEyeShapesOpacity(double opacity)
+    {
+        EyeLeft.BeginAnimation(OpacityProperty, null);
+        EyeRight.BeginAnimation(OpacityProperty, null);
+        EyeLeft.Opacity = opacity;
+        EyeRight.Opacity = opacity;
+    }
+
+    /// <summary>Low battery: a slanted lid slides down over the top of each capsule.</summary>
+    private static void AnimateTiredLid(RectangleGeometry clip, bool tired)
+    {
+        clip.BeginAnimation(
+            RectangleGeometry.RectProperty,
+            new RectAnimation(tired ? EyeTiredClip : EyeOpenClip, TimeSpan.FromMilliseconds(320))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    /// <summary>Back to open capsules immediately (no animation) and stop the z's.</summary>
+    private void ClearDoze()
+    {
+        _dozing = false;
+        StopSleepZ();
+        if (SleepEyesGroup.Visibility == Visibility.Visible)
+        {
+            SleepEyesGroup.BeginAnimation(OpacityProperty, null);
+            SleepEyesGroup.Opacity = 0;
+            SleepEyesGroup.Visibility = Visibility.Collapsed;
+        }
+
+        EyeLeftScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        EyeRightScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        EyeLeftScale.ScaleY = 1;
+        EyeRightScale.ScaleY = 1;
+        SetEyeShapesOpacity(_happyShown ? 0 : 1);
+    }
+
+    private void StartSleepZ()
+    {
+        _sleepZTimer ??= CreateSleepZTimer();
+        if (_sleepZTimer.IsEnabled)
+        {
+            return;
+        }
+
+        _sleepZTimer.Start();
+        PuffSleepZ();
+    }
+
+    private DispatcherTimer CreateSleepZTimer()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        timer.Tick += (_, _) => PuffSleepZ();
+        return timer;
+    }
+
+    /// <summary>One short drift at 30 fps every few seconds; nothing renders in between, so dozing stays cheap.</summary>
+    private void PuffSleepZ()
+    {
+        if (!_dozing)
+        {
+            StopSleepZ();
+            return;
+        }
+
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(1800);
+        var lift = new DoubleAnimation(3, -5, duration)
+        {
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut }
+        };
+        var fade = new DoubleAnimationUsingKeyFrames { Duration = duration };
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.9, KeyTime.FromPercent(0.3)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
+        Timeline.SetDesiredFrameRate(lift, 30);
+        Timeline.SetDesiredFrameRate(fade, 30);
+        SleepZLift.BeginAnimation(TranslateTransform.YProperty, lift);
+        SleepZ.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void StopSleepZ()
+    {
+        _sleepZTimer?.Stop();
+        SleepZ.BeginAnimation(OpacityProperty, null);
+        SleepZLift.BeginAnimation(TranslateTransform.YProperty, null);
+        SleepZ.Opacity = 0;
     }
 
     /// <summary>A happy ^ ^ for a couple of seconds when a new song starts.</summary>

@@ -171,83 +171,99 @@
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Opacity="0">
-                                <!-- Left Eye (Normal / Tired) -->
+                                <!-- Capsule eyes: solid, no pupils; the whole eye glances toward the cursor -->
                                 <Grid x:Name="EyeLeft"
-                                      Canvas.Left="6"
-                                      Canvas.Top="3"
-                                      Width="18"
-                                      Height="18"
+                                      Canvas.Left="15"
+                                      Canvas.Top="4"
+                                      Width="10"
+                                      Height="16"
                                       RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform>
-                                        <ScaleTransform x:Name="EyeLeftScale" />
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="EyeLeftDepth" />
+                                            <ScaleTransform x:Name="EyeLeftScale" />
+                                            <TranslateTransform x:Name="EyeLeftLook" />
+                                        </TransformGroup>
                                     </Grid.RenderTransform>
-                                    <Ellipse x:Name="EyeLeftSclera" Fill="#F2FFFFFF" />
-                                    <Grid Width="7"
-                                          Height="7"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center">
-                                        <Grid.RenderTransform>
-                                            <TranslateTransform x:Name="EyeLeftPupilTranslate" X="1.5" Y="0" />
-                                        </Grid.RenderTransform>
-                                        <Ellipse Fill="#08080A" />
-                                        <Ellipse Width="2.2"
-                                                 Height="2.2"
-                                                 Fill="#D9FFFFFF"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Top"
-                                                 Margin="1.2,1.1,0,0" />
-                                    </Grid>
-                                    <Border x:Name="EyeLeftLid"
-                                            Height="7"
-                                            VerticalAlignment="Top"
-                                            Background="#EE0B0B10"
-                                            CornerRadius="9,9,2,2"
-                                            Opacity="0"
-                                            RenderTransformOrigin="0.5,0">
-                                        <Border.RenderTransform>
-                                            <RotateTransform Angle="10" />
-                                        </Border.RenderTransform>
+                                    <Border Background="#F2FFFFFF" CornerRadius="5">
+                                        <Border.Clip>
+                                            <!-- Slides down when the battery is low: a droopy, tired lid -->
+                                            <RectangleGeometry x:Name="EyeLeftTiredClip" Rect="-10,-10,30,40">
+                                                <RectangleGeometry.Transform>
+                                                    <RotateTransform Angle="-20" CenterX="5" CenterY="8" />
+                                                </RectangleGeometry.Transform>
+                                            </RectangleGeometry>
+                                        </Border.Clip>
                                     </Border>
                                 </Grid>
 
-                                <!-- Right Eye (Normal / Tired) -->
                                 <Grid x:Name="EyeRight"
-                                      Canvas.Left="38"
-                                      Canvas.Top="3"
-                                      Width="18"
-                                      Height="18"
+                                      Canvas.Left="37"
+                                      Canvas.Top="4"
+                                      Width="10"
+                                      Height="16"
                                       RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform>
-                                        <ScaleTransform x:Name="EyeRightScale" />
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="EyeRightDepth" />
+                                            <ScaleTransform x:Name="EyeRightScale" />
+                                            <TranslateTransform x:Name="EyeRightLook" />
+                                        </TransformGroup>
                                     </Grid.RenderTransform>
-                                    <Ellipse x:Name="EyeRightSclera" Fill="#F2FFFFFF" />
-                                    <Grid Width="7"
-                                          Height="7"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center">
-                                        <Grid.RenderTransform>
-                                            <TranslateTransform x:Name="EyeRightPupilTranslate" X="1.5" Y="0" />
-                                        </Grid.RenderTransform>
-                                        <Ellipse Fill="#08080A" />
-                                        <Ellipse Width="2.2"
-                                                 Height="2.2"
-                                                 Fill="#D9FFFFFF"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Top"
-                                                 Margin="1.2,1.1,0,0" />
-                                    </Grid>
-                                    <Border x:Name="EyeRightLid"
-                                            Height="7"
-                                            VerticalAlignment="Top"
-                                            Background="#EE0B0B10"
-                                            CornerRadius="9,9,2,2"
-                                            Opacity="0"
-                                            RenderTransformOrigin="0.5,0">
-                                        <Border.RenderTransform>
-                                            <RotateTransform Angle="-10" />
-                                        </Border.RenderTransform>
+                                    <Border Background="#F2FFFFFF" CornerRadius="5">
+                                        <Border.Clip>
+                                            <RectangleGeometry x:Name="EyeRightTiredClip" Rect="-10,-10,30,40">
+                                                <RectangleGeometry.Transform>
+                                                    <RotateTransform Angle="20" CenterX="5" CenterY="8" />
+                                                </RectangleGeometry.Transform>
+                                            </RectangleGeometry>
+                                        </Border.Clip>
                                     </Border>
                                 </Grid>
+
+                                <!-- Asleep: closed, curved lids -->
+                                <Grid x:Name="SleepEyesGroup"
+                                      Width="62"
+                                      Height="24"
+                                      Opacity="0"
+                                      Visibility="Collapsed">
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 15,12 Q 20,17.5 25,12" />
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 37,12 Q 42,17.5 47,12" />
+                                </Grid>
+
+                                <!-- Little z's drifting up while asleep -->
+                                <Canvas x:Name="SleepZ"
+                                        Canvas.Left="50"
+                                        Canvas.Top="-1"
+                                        Width="12"
+                                        Height="14"
+                                        Opacity="0">
+                                    <Canvas.RenderTransform>
+                                        <TranslateTransform x:Name="SleepZLift" />
+                                    </Canvas.RenderTransform>
+                                    <TextBlock Canvas.Left="0"
+                                               Canvas.Top="5"
+                                               Text="z"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="6.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#E6FFFFFF" />
+                                    <TextBlock Canvas.Left="4.5"
+                                               Canvas.Top="-1"
+                                               Text="z"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="8.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#E6FFFFFF" />
+                                </Canvas>
 
                                 <!-- Happy Smiling Eyes (^ ^) -->
                                 <Grid x:Name="HappyEyesGroup"
@@ -259,26 +275,26 @@
                                           StrokeThickness="2.4"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
-                                          Data="M 8,14 Q 15,6 22,14" />
+                                          Data="M 15,15 Q 20,7 25,15" />
                                     <Path Stroke="#F5FFFFFF"
                                           StrokeThickness="2.4"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
-                                          Data="M 40,14 Q 47,6 54,14" />
+                                          Data="M 37,15 Q 42,7 47,15" />
                                     <Ellipse x:Name="BlushLeft"
                                              Width="7"
                                              Height="3.5"
                                              Fill="#66F6A6C8"
                                              HorizontalAlignment="Left"
                                              VerticalAlignment="Bottom"
-                                             Margin="6,0,0,3" />
+                                             Margin="11.5,0,0,2" />
                                     <Ellipse x:Name="BlushRight"
                                              Width="7"
                                              Height="3.5"
                                              Fill="#66F6A6C8"
                                              HorizontalAlignment="Right"
                                              VerticalAlignment="Bottom"
-                                             Margin="0,0,6,3" />
+                                             Margin="0,0,11.5,2" />
                                 </Grid>
                             </Canvas>
 
@@ -431,14 +447,20 @@
                                     </TransformGroup>
                                 </Grid.RenderTransform>
                                 <Grid x:Name="CompactMascotEyes">
-                                    <Ellipse Width="9" Height="11" Fill="#F2FFFFFF" HorizontalAlignment="Left" />
-                                    <Ellipse Width="9" Height="11" Fill="#F2FFFFFF" HorizontalAlignment="Right" />
-                                    <Ellipse x:Name="CompactPupilLeft" Width="4" Height="4" Fill="#08080A" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,1,0,0" />
-                                    <Ellipse x:Name="CompactPupilRight" Width="4" Height="4" Fill="#08080A" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,2,0" />
+                                    <Border Width="6" Height="10" CornerRadius="3" Background="#F2FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="CompactEyeLeftLook" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                    <Border Width="6" Height="10" CornerRadius="3" Background="#F2FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="CompactEyeRightLook" />
+                                        </Border.RenderTransform>
+                                    </Border>
                                 </Grid>
                                 <Grid x:Name="CompactMascotHappy" Visibility="Collapsed">
-                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 1,9 Q 4.5,3 8,9" />
-                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 16,9 Q 19.5,3 23,9" />
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 3.5,9 Q 7,4 10.5,9" />
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 13.5,9 Q 17,4 20.5,9" />
                                 </Grid>
                             </Grid>
                         </Grid>
