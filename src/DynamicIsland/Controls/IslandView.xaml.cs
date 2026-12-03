@@ -1830,6 +1830,26 @@ public partial class IslandView : UserControl
         AnimateLyricsPane(_lyricsOpen);
     }
 
+    // Prev 32 + Play 36 (8 px each side) + Next 32, three 28 px actions, and a 12 px gap.
+    private const double FullControlsMinWidth = 116 + 3 * 28 + 12;
+
+    /// <summary>
+    /// The lyrics card squeezes the Music column to ~168 px; below the full width Share steps
+    /// aside and the transport tightens so nothing overlaps (also mid-animation).
+    /// </summary>
+    private void OnControlsRowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var compact = e.NewSize.Width < FullControlsMinWidth;
+        var shareVisibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        if (ShareButton.Visibility == shareVisibility)
+        {
+            return;
+        }
+
+        ShareButton.Visibility = shareVisibility;
+        PlayButton.Margin = compact ? new Thickness(4, 0, 4, 0) : new Thickness(8, 0, 8, 0);
+    }
+
     private void SetLyricsButtonState()
     {
         LyricsButton.Foreground = _lyricsOpen ? Brushes.White : LyricsButtonInactiveBrush;
