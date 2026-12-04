@@ -114,6 +114,28 @@ export const IClose = (p: P) => (
   </svg>
 )
 
+export const IDownload = (p: P) => (
+  <svg {...base} {...p}>
+    <path
+      d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"
+      {...stroke}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+export const IRuler = (p: P) => (
+  <svg {...base} {...p}>
+    <path
+      d="M3.5 15.5 15.5 3.5l5 5-12 12zM7 12l2 2m1-5 2 2m1-5 2 2"
+      {...stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export function Ring({ className, r }: { className: string; r: number }) {
   return (
     <svg viewBox="0 0 30 30" className={className} aria-hidden="true">

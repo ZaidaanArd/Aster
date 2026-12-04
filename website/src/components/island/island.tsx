@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 import "./island.css"
@@ -17,6 +18,7 @@ import {
   IBolt,
   ICamera,
   IClose,
+  IDownload,
   IFolder,
   IMusic,
   INext,
@@ -28,9 +30,19 @@ import {
   IWifi,
   Ring,
 } from "./island-icons"
-import { currentLayer, useIsland } from "./island-store"
+import { collapsedLayer, currentLayer, useIsland } from "./island-store"
 
 export type TourTab = "music" | "camera" | "shelf" | "focus"
+
+/** What the docked island shows for the part of the page in view. */
+export type Activity = {
+  key: string
+  icon: React.ReactNode
+  label: string
+  detail?: string
+}
+
+const INSTALLER = `Aster-Setup-${SITE.version}.exe`
 
 let measureCtx: CanvasRenderingContext2D | null = null
 function measure(text: string) {
@@ -61,10 +73,27 @@ const DOCK: {
 export function Island({
   onTour,
   bootDelay = 0,
+  docked = false,
+  visible = true,
+  activity = null,
+  sleepy = false,
+  onDockedClick,
 }: {
   onTour?: (tab: TourTab) => void
   /** Wait this long (ms) before the island drops in from the top edge. */
   bootDelay?: number
+  /**
+   * The copy that hangs from the top of the window while the page scrolls.
+   * It mirrors the demo's state but never opens into the panel.
+   */
+  docked?: boolean
+  /** Docked only: false tucks it into the top edge. */
+  visible?: boolean
+  /** Docked only: shown instead of the idle mascot, the music or the timer. */
+  activity?: Activity | null
+  /** Docked only: the mascot sleeps (at the bottom of the page). */
+  sleepy?: boolean
+  onDockedClick?: () => void
 }) {
   const isl = useIsland()
   const {
@@ -95,10 +124,14 @@ export function Island({
   )
 
   // ── What to show, and how big ──
-  const layer = currentLayer(s)
+  const base = docked ? collapsedLayer(s) : currentLayer(s)
+  const layer =
+    activity && (base === "idle" || base === "pill" || base === "timer")
+      ? "activity"
+      : base
   // Before it boots the island is a zero-height slit at the top edge; anything
   // the visitor does early brings it in straight away.
-  const shown = booted || layer !== "idle"
+  const shown = docked ? visible : booted || layer !== "idle"
   const track = TRACKS[s.track]
   const pill = pillContent(s.track, s.pos)
   const cap = Math.min(pill.lyric ? 440 : 300, fit.room - (s.timer ? 44 : 0))
@@ -107,11 +140,27 @@ export function Island({
     150,
     Math.max(150, cap)
   )
+  // Keep the last activity, so its text stays put while it fades out
+  const [act, setAct] = React.useState(activity)
+  if (activity && activity.key !== act?.key) setAct(activity)
+  const actW = act
+    ? clamp(
+        Math.ceil(
+          measure(act.label) * 0.94 +
+            (act.detail ? measure(act.detail) * 0.87 + 10 : 0) +
+            66
+        ),
+        184,
+        Math.max(184, fit.room)
+      )
+    : SIZES.activity[0]
   const [w, h, r] = !shown
     ? [64, 0, 0]
     : layer === "pill"
       ? [pillW, 38, 19]
-      : SIZES[layer]
+      : layer === "activity"
+        ? [actW, 38, 19]
+        : SIZES[layer]
 
   // Grow and shrink use different springs, so remember which way we went.
   const [geom, setGeom] = React.useState({
@@ -192,7 +241,7 @@ export function Island({
     // Scroll over the island to change the volume, as in the app.
     const onWheel = (e: WheelEvent) => {
       const st = current()
-      if (st.open || st.peek) return
+      if (docked || st.open || st.peek || st.download) return
       e.preventDefault()
       wheel(e.deltaY < 0)
     }
@@ -206,7 +255,7 @@ export function Island({
       window.clearTimeout(openTimer.current)
       window.clearTimeout(closeTimer.current)
     }
-  }, [close, current, wheel])
+  }, [close, current, docked, wheel])
 
   // ── The mascot: looks at the cursor, blinks, dozes off, wakes up ──
   React.useEffect(() => {
@@ -260,14 +309,14 @@ export function Island({
 
     schedule()
     later(() => blink(true), bootDelay + 800)
-    registerBlink(() => blink(true))
+    const unregister = registerBlink(() => blink(true))
     window.addEventListener("pointermove", onMove, { passive: true })
     for (const type of ["keydown", "scroll", "touchstart"])
       window.addEventListener(type, wake, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       timers.forEach((id) => window.clearTimeout(id))
-      registerBlink(null)
+      unregister()
       window.removeEventListener("pointermove", onMove)
       for (const type of ["keydown", "scroll", "touchstart"])
         window.removeEventListener(type, wake)
@@ -278,20 +327,24 @@ export function Island({
   const onPointerEnter = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") return
     window.clearTimeout(closeTimer.current)
+    if (s.download) return isl.holdDownload(true)
     if (s.peek) return isl.holdPeek(true)
-    if (s.open || !hoverAllowed()) return
+    if (docked || s.open || !hoverAllowed()) return
     openTimer.current = window.setTimeout(() => setOpen(true, "pointer"), 110)
   }
   const onPointerLeave = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") return
     window.clearTimeout(openTimer.current)
+    if (s.download) return isl.holdDownload(false)
     if (s.peek) return isl.holdPeek(false)
     if (s.open && s.openedBy !== "key")
       closeTimer.current = window.setTimeout(close, 380)
   }
   const onZoneClick = (e: React.MouseEvent) => {
     const byKey = e.detail === 0
+    if (s.download) return isl.dismissDownload()
     if (s.peek) return isl.dismissPeek()
+    if (docked) return onDockedClick?.()
     if (!s.open) {
       setOpen(true, byKey ? "key" : "pointer")
       if (byKey)
@@ -335,6 +388,7 @@ export function Island({
     "--r": px(r),
     "--k": fit.k,
     "--vol": s.vol / 100,
+    "--batt": s.battery.level / 100,
     "--prog": (s.pos / track.dur).toFixed(4),
     "--tpct": s.timer ? ((timerLeft / s.timer.total) * 100).toFixed(2) : 100,
   }
@@ -345,7 +399,8 @@ export function Island({
         ref={rootRef}
         className={cn(
           "ai",
-          s.open && "is-open",
+          s.open && !docked && "is-open",
+          docked && "is-docked",
           s.playing && "is-playing",
           s.plugged && "is-charging",
           !s.open && layer === "pill" && s.timer && "is-split"
@@ -353,7 +408,9 @@ export function Island({
         data-dir={geom.dir}
         style={rootStyle}
         role="region"
-        aria-label="Aster island demo"
+        aria-label={
+          docked ? "Aster island, following the page" : "Aster island demo"
+        }
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         onBlur={onBlur}
@@ -369,9 +426,15 @@ export function Island({
           ref={zoneRef}
           className="ai-zone"
           type="button"
-          aria-expanded={s.open}
-          aria-controls="ai-panel"
-          aria-label={s.open ? "Close the island" : "Open the island"}
+          aria-expanded={docked ? undefined : s.open}
+          aria-controls={docked ? undefined : "ai-panel"}
+          aria-label={
+            docked
+              ? "Back to the island demo"
+              : s.open
+                ? "Close the island"
+                : "Open the island"
+          }
           onClick={onZoneClick}
         />
 
@@ -381,7 +444,7 @@ export function Island({
             className={cn(
               "ai-mascot",
               happy && "is-happy",
-              s.asleep && !happy && "is-asleep"
+              (s.asleep || sleepy) && !happy && "is-asleep"
             )}
           >
             <i className="ai-eye ai-eye--l" />
@@ -451,7 +514,7 @@ export function Island({
             <IBolt className="ai-batt-bolt" />
           </span>
           <span className="ai-charge-label">Charging</span>
-          <span className="ai-charge-pct">64%</span>
+          <span className="ai-charge-pct">{s.battery.level}%</span>
         </div>
 
         <div {...layerProps("volume", 236, 38)}>
@@ -479,125 +542,178 @@ export function Island({
           </button>
         </div>
 
-        <div ref={panelRef} id="ai-panel" {...layerProps("panel", 500, 252)}>
-          <div className="ai-status">
-            <span>{date}</span>
-            <span className="ai-status-time">{clock}</span>
-            <i className="ai-lens" aria-hidden="true" />
-            <span className="ai-status-end">
-              <span
-                className="ai-water"
-                role="img"
-                aria-label="Water, 5 of 8 glasses"
-              >
-                {Array.from({ length: 8 }, (_, i) => (
-                  <i key={i} />
-                ))}
-              </span>
-              <span className="ai-water-num" aria-hidden="true">
-                5/8
-              </span>
-              <ISpeaker className="ai-ico" />
-              <IWifi className="ai-ico" />
-              <span className="ai-batt" aria-hidden="true">
-                <i className="ai-batt-fill" />
-                <IBolt className="ai-batt-bolt" />
-              </span>
-              <span className="ai-status-pct">64%</span>
-            </span>
-          </div>
-
-          <div className="ai-music">
-            <div className="ai-art">
-              <i className="ai-vinyl" aria-hidden="true" />
-              <img src={track.art} alt="" width={96} height={96} />
-            </div>
-            <p className="ai-title">{track.title}</p>
-            <p className="ai-sub">{track.sub}</p>
-            <div className="ai-wave">
-              <span className="ai-bars" aria-hidden="true">
-                {WAVE.map((hh, i) => (
-                  <i key={i} style={{ height: hh }} />
-                ))}
-              </span>
-              <span className="ai-bars ai-bars--lit" aria-hidden="true">
-                {WAVE.map((hh, i) => (
-                  <i key={i} style={{ height: hh }} />
-                ))}
-              </span>
-              <input
-                className="ai-seek ai-tap"
-                type="range"
-                min={0}
-                max={track.dur}
-                step={1}
-                value={Math.floor(s.pos)}
-                aria-label="Seek"
-                aria-valuetext={`${fmt(s.pos)} of ${fmt(track.dur)}`}
-                onChange={(e) => isl.seek(Number(e.currentTarget.value))}
-              />
-            </div>
-            <div className="ai-ctrl">
-              <button
-                className="ai-btn ai-tap"
-                type="button"
-                aria-label="Previous track"
-                onClick={isl.prev}
-              >
-                <IPrev />
-              </button>
-              <button
-                ref={playRef}
-                className="ai-btn ai-btn--play ai-tap"
-                type="button"
-                aria-label={s.playing ? "Pause" : "Play"}
-                onClick={isl.togglePlay}
-              >
-                {s.playing ? <IPause /> : <IPlay />}
-              </button>
-              <button
-                className="ai-btn ai-tap"
-                type="button"
-                aria-label="Next track"
-                onClick={isl.next}
-              >
-                <INext />
-              </button>
-            </div>
-          </div>
-
-          <div className="ai-foot">
-            <span className="ai-time">
-              {fmt(s.pos)} / {fmt(track.dur)}
-            </span>
-            <nav className="ai-dock" aria-label="Island tabs">
-              <button
-                className="ai-tab is-active ai-tap"
-                type="button"
-                aria-current="true"
-              >
-                <IMusic />
-                Music
-              </button>
-              {DOCK.map(({ tab, label, Icon }) => (
-                <button
-                  key={tab}
-                  className="ai-tab ai-tap"
-                  type="button"
-                  aria-label={`${label}, see it in the tour`}
-                  onClick={() => goTour(tab)}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              ))}
-            </nav>
-          </div>
+        <div {...layerProps("download", 384, 64)}>
+          <span className="ai-dl-icon" aria-hidden="true">
+            <svg viewBox="0 0 44 44" className="ai-dl-ring">
+              <circle cx="22" cy="22" r="20" pathLength={100} />
+            </svg>
+            <IDownload />
+          </span>
+          <span className="ai-peek-title">{INSTALLER}</span>
+          <span className="ai-peek-when">{SITE.installerSize}</span>
+          <span className="ai-peek-body">Download started</span>
+          <button
+            className="ai-peek-close ai-tap"
+            type="button"
+            aria-label="Dismiss"
+            onClick={isl.dismissDownload}
+          >
+            <IClose />
+          </button>
         </div>
+
+        <div {...layerProps("steps", 384, 116)}>
+          <p className="ai-steps-title">Next, install it</p>
+          <ol className="ai-steps">
+            <li>
+              Open <b>{INSTALLER}</b> from Downloads
+            </li>
+            <li>
+              SmartScreen? <b>More info</b> → <b>Run anyway</b>
+            </li>
+            <li>Then hover the top of your screen</li>
+          </ol>
+          <button
+            className="ai-peek-close ai-steps-close ai-tap"
+            type="button"
+            aria-label="Dismiss the install steps"
+            onClick={isl.dismissDownload}
+          >
+            <IClose />
+          </button>
+        </div>
+
+        <div {...layerProps("activity", layer === "activity" ? w : actW, 38)}>
+          <span className="ai-act-ico" aria-hidden="true">
+            {act?.icon}
+          </span>
+          <span className="ai-act-label">{act?.label}</span>
+          {act?.detail && <span className="ai-act-detail">{act.detail}</span>}
+        </div>
+
+        {!docked && (
+          <div ref={panelRef} id="ai-panel" {...layerProps("panel", 500, 252)}>
+            <div className="ai-status">
+              <span>{date}</span>
+              <span className="ai-status-time">{clock}</span>
+              <i className="ai-lens" aria-hidden="true" />
+              <span className="ai-status-end">
+                <span
+                  className="ai-water"
+                  role="img"
+                  aria-label="Water, 5 of 8 glasses"
+                >
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <i key={i} />
+                  ))}
+                </span>
+                <span className="ai-water-num" aria-hidden="true">
+                  5/8
+                </span>
+                <ISpeaker className="ai-ico" />
+                <IWifi className="ai-ico" />
+                <span className="ai-batt" aria-hidden="true">
+                  <i className="ai-batt-fill" />
+                  <IBolt className="ai-batt-bolt" />
+                </span>
+                <span className="ai-status-pct">{s.battery.level}%</span>
+              </span>
+            </div>
+
+            <div className="ai-music">
+              <div className="ai-art">
+                <i className="ai-vinyl" aria-hidden="true" />
+                <img src={track.art} alt="" width={96} height={96} />
+              </div>
+              <p className="ai-title">{track.title}</p>
+              <p className="ai-sub">{track.sub}</p>
+              <div className="ai-wave">
+                <span className="ai-bars" aria-hidden="true">
+                  {WAVE.map((hh, i) => (
+                    <i key={i} style={{ height: hh }} />
+                  ))}
+                </span>
+                <span className="ai-bars ai-bars--lit" aria-hidden="true">
+                  {WAVE.map((hh, i) => (
+                    <i key={i} style={{ height: hh }} />
+                  ))}
+                </span>
+                <input
+                  className="ai-seek ai-tap"
+                  type="range"
+                  min={0}
+                  max={track.dur}
+                  step={1}
+                  value={Math.floor(s.pos)}
+                  aria-label="Seek"
+                  aria-valuetext={`${fmt(s.pos)} of ${fmt(track.dur)}`}
+                  onChange={(e) => isl.seek(Number(e.currentTarget.value))}
+                />
+              </div>
+              <div className="ai-ctrl">
+                <button
+                  className="ai-btn ai-tap"
+                  type="button"
+                  aria-label="Previous track"
+                  onClick={isl.prev}
+                >
+                  <IPrev />
+                </button>
+                <button
+                  ref={playRef}
+                  className="ai-btn ai-btn--play ai-tap"
+                  type="button"
+                  aria-label={s.playing ? "Pause" : "Play"}
+                  onClick={isl.togglePlay}
+                >
+                  {s.playing ? <IPause /> : <IPlay />}
+                </button>
+                <button
+                  className="ai-btn ai-tap"
+                  type="button"
+                  aria-label="Next track"
+                  onClick={isl.next}
+                >
+                  <INext />
+                </button>
+              </div>
+            </div>
+
+            <div className="ai-foot">
+              <span className="ai-time">
+                {fmt(s.pos)} / {fmt(track.dur)}
+              </span>
+              <nav className="ai-dock" aria-label="Island tabs">
+                <button
+                  className="ai-tab is-active ai-tap"
+                  type="button"
+                  aria-current="true"
+                >
+                  <IMusic />
+                  Music
+                </button>
+                {DOCK.map(({ tab, label, Icon }) => (
+                  <button
+                    key={tab}
+                    className="ai-tab ai-tap"
+                    type="button"
+                    aria-label={`${label}, see it in the tour`}
+                    onClick={() => goTour(tab)}
+                  >
+                    <Icon />
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+        )}
       </div>
-      <p className="sr-only" aria-live="polite">
-        <span key={s.msgId}>{s.msg}</span>
-      </p>
+      {!docked && (
+        <p className="sr-only" aria-live="polite">
+          <span key={s.msgId}>{s.msg}</span>
+        </p>
+      )}
     </>
   )
 }

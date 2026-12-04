@@ -23,6 +23,10 @@ export type IslandState = {
   vol: number
   volUntil: number
   asleep: boolean
+  /** The visitor's own battery, when the browser shares it (Chromium). */
+  battery: { level: number; real: boolean }
+  /** After a Download click: "start" for a moment, then the install steps. */
+  download: { step: "start" | "steps"; until: number; hold: boolean } | null
   msg: string
   msgId: number
 }
@@ -41,8 +45,19 @@ type Action =
   | { type: "holdPeek"; now: number; hold: boolean }
   | { type: "togglePlug"; now: number }
   | { type: "wheel"; now: number; up: boolean }
+  | {
+      type: "battery"
+      now: number
+      level: number
+      charging: boolean
+      announce: boolean
+    }
+  | { type: "startDownload"; now: number }
+  | { type: "dismissDownload"; now: number }
+  | { type: "holdDownload"; now: number; hold: boolean }
 
 export function collapsedLayer(s: IslandState): Layer {
+  if (s.download) return s.download.step === "start" ? "download" : "steps"
   if (s.peek) return "peek"
   if (s.now < s.chargeUntil) return "charge"
   if (s.now < s.volUntil) return "volume"
@@ -76,6 +91,15 @@ function reducer(state: IslandState, a: Action): IslandState {
       }
       if (next.peek && !next.peek.hold && a.now > next.peek.until)
         next = { ...next, peek: null }
+      const dl = next.download
+      if (dl && a.now > dl.until) {
+        if (dl.step === "start")
+          next = {
+            ...next,
+            download: { step: "steps", until: a.now + 12000, hold: dl.hold },
+          }
+        else if (!dl.hold) next = { ...next, download: null }
+      }
       if (next.timer && a.now >= next.timer.end) {
         next = say(
           { ...next, timer: null, happyUntil: a.now + 2600 },
@@ -171,7 +195,7 @@ function reducer(state: IslandState, a: Action): IslandState {
           open: false,
           asleep: false,
         },
-        "Charger connected, 64 percent."
+        `Charger connected, ${s.battery.level} percent.`
       )
     case "wheel":
       return {
@@ -179,6 +203,57 @@ function reducer(state: IslandState, a: Action): IslandState {
         vol: clamp(s.vol + (a.up ? 4 : -4), 0, 100),
         volUntil: a.now + 1400,
         asleep: false,
+      }
+    case "battery": {
+      const level = Math.round(clamp(a.level, 0, 100))
+      const base = { ...s, battery: { level, real: true } }
+      // Quietly take the starting state; only a change gets a toast
+      if (!a.announce || a.charging === s.plugged)
+        return {
+          ...base,
+          plugged: a.charging,
+          chargeUntil: a.charging ? s.chargeUntil : 0,
+        }
+      if (!a.charging)
+        return say(
+          { ...base, plugged: false, chargeUntil: 0, asleep: false },
+          "Charger disconnected."
+        )
+      return say(
+        {
+          ...base,
+          plugged: true,
+          chargeUntil: a.now + 3200,
+          happyUntil: a.now + 3200 + 2600,
+          open: false,
+          asleep: false,
+        },
+        `Charger connected, ${level} percent.`
+      )
+    }
+    case "startDownload":
+      return say(
+        {
+          ...s,
+          download: { step: "start", until: a.now + 2600, hold: false },
+          open: false,
+          asleep: false,
+        },
+        "Download started. Open the installer from your Downloads folder."
+      )
+    case "dismissDownload":
+      return s.download ? { ...s, download: null } : s
+    case "holdDownload":
+      if (!s.download) return s
+      return {
+        ...s,
+        download: {
+          ...s.download,
+          hold: a.hold,
+          until: a.hold
+            ? s.download.until
+            : Math.max(s.download.until, a.now + 1500),
+        },
       }
   }
 }
@@ -201,6 +276,8 @@ function init(): IslandState {
     vol: 62,
     volUntil: 0,
     asleep: false,
+    battery: { level: 64, real: false },
+    download: null,
     msg: "",
     msgId: 0,
   }
@@ -215,7 +292,8 @@ function createIslandApi(dispatch: React.Dispatch<Action>) {
     state: init(),
     lastInput: Date.now(),
     noHoverUntil: 0,
-    blink: null as (() => void) | null,
+    // One per island on the page (the hero's and the one docked at the top)
+    blinks: new Set<() => void>(),
     peekTimer: 0,
   }
   const send = (make: (now: number) => Action) => dispatch(make(Date.now()))
@@ -223,7 +301,7 @@ function createIslandApi(dispatch: React.Dispatch<Action>) {
     live.lastInput = Date.now()
     if (live.state.asleep) {
       send((now) => ({ type: "wake", now }))
-      window.setTimeout(() => live.blink?.(), 200)
+      window.setTimeout(() => live.blinks.forEach((blink) => blink()), 200)
     }
   }
   const act = (make: (now: number) => Action) => () => {
@@ -246,9 +324,12 @@ function createIslandApi(dispatch: React.Dispatch<Action>) {
       }, 250)
       return () => window.clearInterval(id)
     },
-    /** The island hands over its blink so waking up can blink twice. */
-    registerBlink: (fn: (() => void) | null) => {
-      live.blink = fn
+    /** Each island hands over its blink so waking up can blink twice. */
+    registerBlink: (fn: () => void) => {
+      live.blinks.add(fn)
+      return () => {
+        live.blinks.delete(fn)
+      }
     },
     /** After jumping to the tour, don't reopen just because the cursor is still there. */
     pauseHover: (ms: number) => {
@@ -287,6 +368,15 @@ function createIslandApi(dispatch: React.Dispatch<Action>) {
       wake()
       send((now) => ({ type: "wheel", now, up }))
     },
+    /** From the Battery API: `announce` is false for the first reading. */
+    setBattery: (level: number, charging: boolean, announce: boolean) => {
+      if (announce) wake()
+      send((now) => ({ type: "battery", now, level, charging, announce }))
+    },
+    startDownload: act((now) => ({ type: "startDownload", now })),
+    dismissDownload: () => send((now) => ({ type: "dismissDownload", now })),
+    holdDownload: (hold: boolean) =>
+      send((now) => ({ type: "holdDownload", now, hold })),
   }
 }
 
