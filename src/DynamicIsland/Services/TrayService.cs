@@ -110,7 +110,9 @@ public sealed class TrayService : IDisposable
                 new Uri("pack://application:,,,/Assets/icon.ico"))?.Stream;
             if (stream is not null)
             {
-                return new Icon(stream);
+                // Ask for the tray's own size so Windows picks the pixel-tuned
+                // 16/20/24 px frame instead of shrinking the 32 px one.
+                return new Icon(stream, Forms.SystemInformation.SmallIconSize);
             }
         }
         catch
