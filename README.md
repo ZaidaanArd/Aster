@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/DynamicIsland/Assets/icon.png" alt="Logo Aster: pill hitam dengan dua mata kapsul putih dan bintang kecil merah muda" width="112" />
+</p>
+
 # Aster
 
 A tiny island for your desktop. Notch interaktif di tengah atas layar Windows dengan **real-time GPU glassmorphism**, animasi spring morphing, kontrol media + lirik sinkron, kamera studio mini, file shelf, dan focus timer.  
@@ -234,11 +238,45 @@ Lalu buka alamat yang dicetak Vite (default `http://localhost:5173`). `npm run b
 
 Cover album di demo adalah potongan foto Bob Wick, Bureau of Land Management (public domain, Wikimedia Commons).
 
+## Logo & Ikon
+
+Logo Aster adalah pill hitam (island-nya) dengan dua mata kapsul putih dan bintang kecil merah muda `#F6A6C8`. Versi vektornya ada di [`docs/brand/aster-mark.svg`](docs/brand/aster-mark.svg).
+
+Semua ikon app dan website dibuat oleh satu skrip, jadi bentuk dan warnanya selalu sama. Butuh Python 3 dan [Pillow](https://pypi.org/project/pillow/) (`pip install pillow`).
+
+```powershell
+python -I tools\make-icons.py
+```
+
+Skrip ini menulis ulang:
+
+- `src/DynamicIsland/Assets/icon.ico` (16–256 px) dan `icon.png` untuk app dan tray
+- `website/public/icon.png`, `favicon-32.png`, dan `apple-touch-icon.png`
+- `docs/brand/aster-mark.svg`
+
+Di ukuran 16–32 px bintangnya dihilangkan dan mata dibulatkan ke piksel penuh supaya tetap tajam di tray. Ikon transparan diberi tepi terang tipis supaya pill hitamnya tidak hilang di taskbar gelap. Tambahkan `--sheet preview.png` untuk melihat semua ukuran di atas latar terang dan gelap.
+
+Logo di website digambar ulang dengan angka yang sama di `website/src/components/aster-mark.tsx`. Kalau bentuknya diubah, ubah juga file itu.
+
 ---
 
 ## Struktur Proyek
 
 Folder source, namespace, dan nama `.csproj` internal tetap `DynamicIsland` untuk kompatibilitas; nama produk, assembly, dan executable adalah **Aster**.
+
+```text
+DynamicIsland.sln
+build.ps1                        build, unit test, publish, dan installer (lihat Build dari Source)
+src/DynamicIsland/               app WPF (rincian di bawah)
+tests/DynamicIsland.Tests/       unit test xUnit: jadwal sholat, parser lirik & notifikasi, accent, timer
+installer/Aster.iss              skrip Inno Setup untuk installer per-user
+tools/make-icons.py              menggambar logo dan menulis semua ikon app & website
+docs/*.png                       screenshot untuk README
+docs/brand/aster-mark.svg        logo versi vektor
+website/                         landing page (rincian di bawah)
+DESIGN.md                        spesifikasi desain glassmorphism awal
+App.tsx, index.css               prototipe React dari spesifikasi itu
+```
 
 ```text
 src/DynamicIsland/
@@ -285,6 +323,23 @@ src/DynamicIsland/
 └─ Themes/Theme.xaml             glass brushes, tipografi, style tombol/toggle/tab/scrollbar
 ```
 
+```text
+website/
+├─ index.html                    judul, meta tag, og:image
+├─ public/                       ikon, og-image, screenshot tab (tabs/), cover album demo (art/)
+└─ src/
+   ├─ App.tsx                    susunan halaman; dock island di hero membuka tab yang sama di Tour
+   ├─ index.css                  token warna terang/gelap, animasi masuk, transisi ganti tema
+   ├─ lib/site.ts                versi, ukuran installer, link download & repo
+   ├─ sections/                  header, hero, features, tour, privacy, faq, cta, footer
+   └─ components/
+      ├─ island/                 demo island: ukuran asli dari IslandView, state demo, glyph
+      ├─ theme-toggle.tsx        ganti tema dengan lingkaran yang tumbuh dari tombol
+      ├─ aster-mark.tsx          logo (angka yang sama dengan tools/make-icons.py)
+      ├─ reveal.tsx              animasi muncul saat di-scroll
+      └─ ui/                     komponen shadcn/ui
+```
+
 ---
 
 ### Notifications
@@ -314,7 +369,7 @@ src/DynamicIsland/
 
 ## Roadmap
 
-Ide pengembangan berikutnya: clipboard history di Shelf, quick reply notifikasi, toast mic mute & low battery, dan dukungan multi-monitor.
+Ide pengembangan berikutnya: quick reply notifikasi dan dukungan multi-monitor (saat ini island selalu tampil di monitor utama).
 
 ---
 
@@ -323,3 +378,5 @@ Ide pengembangan berikutnya: clipboard history di Shelf, quick reply notifikasi,
 MIT — lihat [LICENSE](LICENSE).
 
 UI memakai font [Inter](https://rsms.me/inter/) oleh The Inter Project Authors dengan lisensi SIL Open Font License 1.1 (teks lisensi ada di `src/DynamicIsland/Assets/Fonts/OFL.txt`).
+
+Website memakai font Inter dan [DM Sans](https://fonts.google.com/specimen/DM+Sans) (The DM Sans Project Authors), keduanya dengan lisensi SIL Open Font License 1.1 dan dimuat dari paket [Fontsource](https://fontsource.org). Cover album di demo website adalah foto public domain dari Wikimedia Commons (lihat bagian Website).
