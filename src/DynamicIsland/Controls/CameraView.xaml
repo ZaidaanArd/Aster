@@ -4,31 +4,281 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             d:DesignWidth="464"
-             d:DesignHeight="170"
-             Width="464"
-             Height="170"
-             HorizontalAlignment="Left"
-             VerticalAlignment="Top"
+             d:DesignWidth="524"
+             d:DesignHeight="234"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Stretch"
              Focusable="False"
              Background="Transparent">
 
-    <Grid>
+    <UserControl.Resources>
+        <Style x:Key="MirrorPillToggle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="#12FFFFFF" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+            <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="13"
+                                Padding="{TemplateBinding Padding}"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Ellipse x:Name="Indicator"
+                                         Width="5"
+                                         Height="5"
+                                         Fill="#4DFFFFFF"
+                                         Margin="0,0,5,0"
+                                         VerticalAlignment="Center" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3DFFFFFF" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="{StaticResource AccentGreen}" />
+                                <Setter Property="Foreground" Value="#F5FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#55FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.93" Duration="0:0:0.06" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.93" Duration="0:0:0.06" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.11" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.11" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ShutterButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="54" />
+            <Setter Property="Height" Value="54" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <Ellipse x:Name="OuterRing"
+                                     Width="50"
+                                     Height="50"
+                                     Stroke="#EBFFFFFF"
+                                     StrokeThickness="2.5"
+                                     Fill="#10FFFFFF" />
+                            <Ellipse x:Name="InnerDisc"
+                                     Width="38"
+                                     Height="38"
+                                     Fill="#F5F5F7"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="OuterRing" Property="Stroke" Value="#FFFFFFFF" />
+                                <Setter TargetName="OuterRing" Property="Fill" Value="#20FFFFFF" />
+                                <Setter TargetName="InnerDisc" Property="Fill" Value="#FFFFFFFF" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.05" Duration="0:0:0.11" />
+                                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.05" Duration="0:0:0.11" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.13" />
+                                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.13" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="InnerDisc" Property="Fill" Value="#D8D8DE" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="InnerDisc" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.84" Duration="0:0:0.06" />
+                                            <DoubleAnimation Storyboard.TargetName="InnerDisc" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.84" Duration="0:0:0.06" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="InnerDisc" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.13" />
+                                            <DoubleAnimation Storyboard.TargetName="InnerDisc" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.13" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PhotoThumbButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="10"
+                                Background="Transparent"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.92" Duration="0:0:0.06" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.92" Duration="0:0:0.06" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CameraUtilityButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#12FFFFFF" />
+            <Setter Property="Foreground" Value="#D8FFFFFF" />
+            <Setter Property="BorderBrush" Value="#1EFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="9"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3EFFFFFF" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#30FFFFFF" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.92" Duration="0:0:0.06" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.92" Duration="0:0:0.06" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.11" />
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.11" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="0,10,0,10">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="302" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="108" />
         </Grid.ColumnDefinitions>
 
+        <!-- Left: Wide 16:9-friendly cinema viewfinder with floating glass HUD -->
         <Border x:Name="PreviewBorder"
-                Width="302"
-                Height="170"
+                Grid.Column="0"
                 CornerRadius="16"
-                Background="#FF0B0B0D"
+                Background="#FF0A0A0E"
                 ClipToBounds="True">
-            <Grid>
+            <Grid x:Name="PreviewGrid" SizeChanged="OnPreviewGridSizeChanged">
                 <Grid.Clip>
-                    <RectangleGeometry Rect="0,0,302,170" RadiusX="16" RadiusY="16" />
+                    <RectangleGeometry x:Name="PreviewClip" Rect="0,0,404,214" RadiusX="16" RadiusY="16" />
                 </Grid.Clip>
+
                 <Image x:Name="PreviewImage"
                        Stretch="UniformToFill"
                        Visibility="Collapsed"
@@ -38,36 +288,151 @@
                     </Image.RenderTransform>
                 </Image>
 
-                <TextBlock x:Name="PreviewPlaceholder"
-                           Text="&#xE722;"
-                           FontFamily="{StaticResource GlyphFont}"
-                           FontSize="34"
-                           Foreground="#2EFFFFFF"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
+                <!-- Subtle dark vignette at top & bottom edges for readable HUD pills -->
+                <Border VerticalAlignment="Top" Height="38" IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#66000000" Offset="0" />
+                            <GradientStop Color="#00000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border VerticalAlignment="Bottom" Height="42" IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#7A000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
 
-                <Border x:Name="LiveChip"
+                <!-- Idle / Starting / Error center placeholder -->
+                <StackPanel x:Name="PreviewPlaceholder"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="&#xE722;"
+                               FontFamily="{StaticResource GlyphFont}"
+                               FontSize="30"
+                               Foreground="#36FFFFFF"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="CenterMessageText"
+                               Text="Starting camera..."
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="11"
+                               Foreground="{StaticResource TextSecondary}"
+                               HorizontalAlignment="Center"
+                               Margin="0,7,0,0" />
+                    <StackPanel x:Name="ErrorActionsPanel"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Margin="0,10,0,0"
+                                Visibility="Collapsed">
+                        <Button x:Name="RetryButton"
+                                Style="{StaticResource DarkButton}"
+                                Content="Retry"
+                                FontSize="10"
+                                Padding="11,4.5"
+                                Visibility="Collapsed"
+                                Click="OnRetryClick" />
+                        <Button x:Name="OpenSettingsButton"
+                                Style="{StaticResource DarkButton}"
+                                Content="Camera settings"
+                                FontSize="10"
+                                Padding="11,4.5"
+                                Margin="6,0,0,0"
+                                Visibility="Collapsed"
+                                Click="OnOpenSettingsClick" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Floating Top-Left: Live status + device badge -->
+                <Border x:Name="StatusPill"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
-                        Margin="12,10,0,0"
-                        Padding="6,3"
-                        CornerRadius="8"
-                        Background="#CC000000"
-                        Visibility="Collapsed">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="5"
+                        Margin="12,12,0,0"
+                        Padding="8,3.5"
+                        CornerRadius="9"
+                        Background="#A609090E"
+                        BorderBrush="#22FFFFFF"
+                        BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="CameraDot"
+                                 Width="5"
                                  Height="5"
-                                 Fill="{StaticResource AccentGreen}"
-                                 Margin="0,0,4,0"
+                                 Fill="{StaticResource TextTertiary}"
+                                 Margin="0,0,5,0"
                                  VerticalAlignment="Center" />
-                        <TextBlock Text="LIVE"
+                        <TextBlock x:Name="CameraStateText"
+                                   Text="OFF"
                                    FontFamily="{StaticResource UiFont}"
                                    FontSize="8.5"
                                    FontWeight="SemiBold"
-                                   Foreground="#E8FFFFFF"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="DeviceSeparator"
+                                   Text="·"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="9"
+                                   Foreground="#55FFFFFF"
+                                   Margin="5,0,5,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="DeviceText"
+                                   Text="Camera"
+                                   MaxWidth="230"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="8.5"
+                                   Foreground="#CCFFFFFF"
+                                   TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
+
+                <!-- Floating Bottom-Left: Last photo thumbnail + subtle status pill -->
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom"
+                            Margin="12,0,0,12">
+                    <Button x:Name="LastPhotoButton"
+                            Style="{StaticResource PhotoThumbButtonStyle}"
+                            Margin="0,0,8,0"
+                            Visibility="Collapsed"
+                            Click="OnLastPhotoClick"
+                            ToolTip="Open last photo">
+                        <Border Width="32"
+                                Height="32"
+                                CornerRadius="9"
+                                BorderBrush="#66FFFFFF"
+                                BorderThickness="1"
+                                ClipToBounds="True">
+                            <Border.Background>
+                                <ImageBrush x:Name="LastPhotoBrush" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Button>
+
+                    <Border x:Name="BottomStatusPill"
+                            VerticalAlignment="Center"
+                            Padding="8,3"
+                            CornerRadius="8"
+                            Background="#9909090E"
+                            BorderBrush="#1AFFFFFF"
+                            BorderThickness="1"
+                            Visibility="Collapsed">
+                        <TextBlock x:Name="StatusText"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="8.5"
+                                   Foreground="#C8FFFFFF"
+                                   Text="Camera off"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Typography.NumeralStyle="Lining" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Outer glass viewfinder rim -->
+                <Border CornerRadius="16"
+                        BorderBrush="#26FFFFFF"
+                        BorderThickness="1"
+                        IsHitTestVisible="False" />
 
                 <Border x:Name="FlashOverlay"
                         Background="#FFFFFF"
@@ -76,117 +441,72 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="1" Margin="10,4,0,4">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+        <!-- Right: Sculptural vertical glass camera grip (108px wide, fluid height) -->
+        <Border Grid.Column="2"
+                CornerRadius="16"
+                Background="#09FFFFFF"
+                BorderBrush="#16FFFFFF"
+                BorderThickness="1"
+                Padding="10,16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="CAMERA"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="9"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondary}" />
-                <Ellipse x:Name="CameraDot"
-                         Width="4.5"
-                         Height="4.5"
-                         Fill="{StaticResource TextTertiary}"
-                         Margin="8,0,4,0"
-                         VerticalAlignment="Center" />
-                <TextBlock x:Name="CameraStateText"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="9"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextTertiary}"
-                           VerticalAlignment="Center"
-                           Text="OFF" />
-            </StackPanel>
+                <!-- Top: Compact Mirror pill toggle -->
+                <ToggleButton x:Name="MirrorToggle"
+                              Grid.Row="0"
+                              Style="{StaticResource MirrorPillToggle}"
+                              HorizontalAlignment="Center"
+                              IsChecked="True"
+                              IsEnabled="False"
+                              Checked="OnMirrorChanged"
+                              Unchecked="OnMirrorChanged"
+                              ToolTip="Flip preview horizontally">
+                    <TextBlock Text="Mirror"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="10"
+                               FontWeight="Medium" />
+                </ToggleButton>
 
-            <TextBlock x:Name="DeviceText"
-                       Grid.Row="1"
-                       FontFamily="{StaticResource UiFont}"
-                       FontSize="9.5"
-                       Foreground="{StaticResource TextTertiary}"
-                       TextTrimming="CharacterEllipsis"
-                       Margin="0,3,0,0"
-                       Text="No camera" />
-
-            <StackPanel Grid.Row="2" VerticalAlignment="Center">
-                <CheckBox x:Name="MirrorToggle"
-                          Style="{StaticResource ToggleSwitch}"
-                          Content="Mirror"
-                          FontSize="10.5"
-                          IsChecked="True"
-                          IsEnabled="False"
-                          Margin="0,0,0,6"
-                          Checked="OnMirrorChanged"
-                          Unchecked="OnMirrorChanged" />
-
+                <!-- Center: Sculptural Shutter button -->
                 <Button x:Name="ShutterButton"
-                        Style="{StaticResource GlyphButton}"
-                        Width="46"
-                        Height="46"
-                        HorizontalAlignment="Left"
+                        Grid.Row="1"
+                        Style="{StaticResource ShutterButtonStyle}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
                         IsEnabled="False"
                         Click="OnShutterClick"
-                        ToolTip="Take a photo">
-                    <Grid Width="42" Height="42">
-                        <Ellipse Fill="#F5F5F7" />
-                        <Ellipse Width="34" Height="34" Fill="#0B0B0D" />
-                        <Ellipse Width="24" Height="24" Fill="#F5F5F7" />
-                    </Grid>
-                </Button>
+                        ToolTip="Take a photo" />
 
-                <Button x:Name="SwitchButton"
-                        Style="{StaticResource DarkButton}"
-                        Content="Switch camera"
-                        FontSize="10"
-                        Padding="8,4"
-                        HorizontalAlignment="Left"
-                        Margin="0,6,0,0"
-                        Visibility="Collapsed"
-                        Click="OnSwitchClick" />
+                <!-- Bottom: Utility icon row (Switch Camera + Open Pictures Folder) -->
+                <StackPanel Grid.Row="2"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <Button x:Name="SwitchButton"
+                            Style="{StaticResource CameraUtilityButtonStyle}"
+                            Margin="0,0,6,0"
+                            Visibility="Collapsed"
+                            Click="OnSwitchClick"
+                            ToolTip="Switch camera">
+                        <TextBlock Text="&#xE89E;"
+                                   FontFamily="{StaticResource GlyphFont}"
+                                   FontSize="11" />
+                    </Button>
 
-                <Button x:Name="RetryButton"
-                        Style="{StaticResource DarkButton}"
-                        Content="Retry"
-                        FontSize="10"
-                        Padding="8,4"
-                        HorizontalAlignment="Left"
-                        Margin="0,4,0,0"
-                        Visibility="Collapsed"
-                        Click="OnRetryClick" />
-
-                <Button x:Name="OpenSettingsButton"
-                        Style="{StaticResource DarkButton}"
-                        Content="Camera settings"
-                        FontSize="10"
-                        Padding="8,4"
-                        HorizontalAlignment="Left"
-                        Margin="0,4,0,0"
-                        Visibility="Collapsed"
-                        Click="OnOpenSettingsClick" />
-            </StackPanel>
-
-            <StackPanel Grid.Row="3">
-                <TextBlock x:Name="StatusText"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="9"
-                           Foreground="{StaticResource TextTertiary}"
-                           TextWrapping="Wrap"
-                           LineHeight="12"
-                           Text="Camera off" />
-                <TextBlock x:Name="HintText"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="8"
-                           Foreground="{StaticResource TextTertiary}"
-                           Opacity="0.7"
-                           Margin="0,2,0,0"
-                           Text="Photos → Pictures" />
-            </StackPanel>
-        </Grid>
+                    <Button x:Name="FolderButton"
+                            Style="{StaticResource CameraUtilityButtonStyle}"
+                            Click="OnOpenFolderClick"
+                            ToolTip="Open Pictures\Aster\Camera">
+                        <TextBlock Text="&#xE8B7;"
+                                   FontFamily="{StaticResource GlyphFont}"
+                                   FontSize="11" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

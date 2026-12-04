@@ -24,12 +24,17 @@
                      Width="540"
                      Height="150"
                      HorizontalAlignment="Center"
-                     VerticalAlignment="Top"
-                     Margin="0,142,0,0">
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,0,-40"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform x:Name="AmbientGlowScale" />
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#00F6A6C8" Offset="0" />
-                        <GradientStop Color="#00F6A6C8" Offset="1" />
+                    <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop x:Name="AmbientGlowStop0" Color="#00F6A6C8" Offset="0" />
+                        <GradientStop x:Name="AmbientGlowStop1" Color="#00F6A6C8" Offset="0.62" />
+                        <GradientStop x:Name="AmbientGlowStop2" Color="#00F6A6C8" Offset="1" />
                     </RadialGradientBrush>
                 </Ellipse.Fill>
                 <Ellipse.Effect>
@@ -50,7 +55,27 @@
                 Background="{StaticResource IslandGlassBackground}"
                 CornerRadius="0,0,22,22"
                 ClipToBounds="True">
-            <Grid>
+            <Grid x:Name="IslandContentGrid">
+                <Grid.Clip>
+                    <RectangleGeometry x:Name="IslandInnerClip" Rect="0,0,300,38" RadiusX="22" RadiusY="22" />
+                </Grid.Clip>
+
+                <!-- Blurred album art wash behind the Music panel (tiny bitmap upscaled = cheap blur) -->
+                <Grid x:Name="AlbumBackdropHost" Opacity="0" IsHitTestVisible="False">
+                    <Rectangle x:Name="AlbumBackdrop" Opacity="0" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Rectangle.Fill>
+                            <ImageBrush x:Name="AlbumBackdropBrush" Stretch="UniformToFill" />
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle x:Name="AlbumBackdropShade" Opacity="0">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#99000000" Offset="0" />
+                                <GradientStop Color="#C4000000" Offset="1" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
                 <Rectangle x:Name="GlassNoise"
                            IsHitTestVisible="False"
                            Opacity="0.035">
@@ -78,17 +103,42 @@
                          Fill="{StaticResource GlassSpecularBrush}"
                          IsHitTestVisible="False" />
 
+                <!-- Cursor-following glass sheen -->
+                <Ellipse x:Name="GlassSheen"
+                         Width="280"
+                         Height="280"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Top"
+                         Opacity="0"
+                         IsHitTestVisible="False">
+                    <Ellipse.RenderTransform>
+                        <TranslateTransform x:Name="GlassSheenTranslate" />
+                    </Ellipse.RenderTransform>
+                    <Ellipse.Fill>
+                        <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                            <GradientStop Color="#1CFFFFFF" Offset="0" />
+                            <GradientStop Color="#0AFFFFFF" Offset="0.45" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
                 <Ellipse x:Name="ArtGlow"
                          Width="300"
                          Height="220"
                          HorizontalAlignment="Left"
                          VerticalAlignment="Top"
                          Margin="-70,-74,0,0"
+                         RenderTransformOrigin="0.5,0.5"
                          IsHitTestVisible="False">
+                    <Ellipse.RenderTransform>
+                        <ScaleTransform x:Name="ArtGlowScale" />
+                    </Ellipse.RenderTransform>
                     <Ellipse.Fill>
-                        <RadialGradientBrush>
-                            <GradientStop Color="#00F6A6C8" Offset="0" />
-                            <GradientStop Color="#00F6A6C8" Offset="1" />
+                        <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                            <GradientStop x:Name="ArtGlowStop0" Color="#00F6A6C8" Offset="0" />
+                            <GradientStop x:Name="ArtGlowStop1" Color="#00F6A6C8" Offset="0.62" />
+                            <GradientStop x:Name="ArtGlowStop2" Color="#00F6A6C8" Offset="1" />
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                 </Ellipse>
@@ -111,47 +161,140 @@
                                        FontWeight="SemiBold"
                                        Foreground="#F2FFFFFF"
                                        HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                                       VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Typography.NumeralStyle="Lining" />
 
                             <Canvas x:Name="EyesCanvas"
-                                    Width="58"
-                                    Height="22"
+                                    Width="62"
+                                    Height="24"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Opacity="0">
+                                <!-- Capsule eyes: solid, no pupils; the whole eye glances toward the cursor -->
                                 <Grid x:Name="EyeLeft"
-                                      Canvas.Left="5"
-                                      Canvas.Top="2"
-                                      Width="18"
-                                      Height="18"
+                                      Canvas.Left="15"
+                                      Canvas.Top="4"
+                                      Width="10"
+                                      Height="16"
                                       RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform>
-                                        <ScaleTransform x:Name="EyeLeftScale" />
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="EyeLeftDepth" />
+                                            <ScaleTransform x:Name="EyeLeftScale" />
+                                            <TranslateTransform x:Name="EyeLeftLook" />
+                                        </TransformGroup>
                                     </Grid.RenderTransform>
-                                    <Ellipse Fill="#F2FFFFFF" />
-                                    <Ellipse Width="6"
-                                             Height="6"
-                                             Fill="#08080A"
-                                             HorizontalAlignment="Center"
-                                             VerticalAlignment="Center"
-                                             Margin="2,0,0,0" />
+                                    <Border Background="#F2FFFFFF" CornerRadius="5">
+                                        <Border.Clip>
+                                            <!-- Slides down when the battery is low: a droopy, tired lid -->
+                                            <RectangleGeometry x:Name="EyeLeftTiredClip" Rect="-10,-10,30,40">
+                                                <RectangleGeometry.Transform>
+                                                    <RotateTransform Angle="-20" CenterX="5" CenterY="8" />
+                                                </RectangleGeometry.Transform>
+                                            </RectangleGeometry>
+                                        </Border.Clip>
+                                    </Border>
                                 </Grid>
+
                                 <Grid x:Name="EyeRight"
-                                      Canvas.Left="35"
-                                      Canvas.Top="2"
-                                      Width="18"
-                                      Height="18"
+                                      Canvas.Left="37"
+                                      Canvas.Top="4"
+                                      Width="10"
+                                      Height="16"
                                       RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform>
-                                        <ScaleTransform x:Name="EyeRightScale" />
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="EyeRightDepth" />
+                                            <ScaleTransform x:Name="EyeRightScale" />
+                                            <TranslateTransform x:Name="EyeRightLook" />
+                                        </TransformGroup>
                                     </Grid.RenderTransform>
-                                    <Ellipse Fill="#F2FFFFFF" />
-                                    <Ellipse Width="6"
-                                             Height="6"
-                                             Fill="#08080A"
-                                             HorizontalAlignment="Center"
-                                             VerticalAlignment="Center"
-                                             Margin="2,0,0,0" />
+                                    <Border Background="#F2FFFFFF" CornerRadius="5">
+                                        <Border.Clip>
+                                            <RectangleGeometry x:Name="EyeRightTiredClip" Rect="-10,-10,30,40">
+                                                <RectangleGeometry.Transform>
+                                                    <RotateTransform Angle="20" CenterX="5" CenterY="8" />
+                                                </RectangleGeometry.Transform>
+                                            </RectangleGeometry>
+                                        </Border.Clip>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Asleep: closed, curved lids -->
+                                <Grid x:Name="SleepEyesGroup"
+                                      Width="62"
+                                      Height="24"
+                                      Opacity="0"
+                                      Visibility="Collapsed">
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 15,12 Q 20,17.5 25,12" />
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 37,12 Q 42,17.5 47,12" />
+                                </Grid>
+
+                                <!-- Little z's drifting up while asleep -->
+                                <Canvas x:Name="SleepZ"
+                                        Canvas.Left="50"
+                                        Canvas.Top="-1"
+                                        Width="12"
+                                        Height="14"
+                                        Opacity="0">
+                                    <Canvas.RenderTransform>
+                                        <TranslateTransform x:Name="SleepZLift" />
+                                    </Canvas.RenderTransform>
+                                    <TextBlock Canvas.Left="0"
+                                               Canvas.Top="5"
+                                               Text="z"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="6.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#E6FFFFFF" />
+                                    <TextBlock Canvas.Left="4.5"
+                                               Canvas.Top="-1"
+                                               Text="z"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="8.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#E6FFFFFF" />
+                                </Canvas>
+
+                                <!-- Happy Smiling Eyes (^ ^) -->
+                                <Grid x:Name="HappyEyesGroup"
+                                      Width="62"
+                                      Height="24"
+                                      Opacity="0"
+                                      Visibility="Collapsed">
+                                    <Path Stroke="#F5FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 15,15 Q 20,7 25,15" />
+                                    <Path Stroke="#F5FFFFFF"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 37,15 Q 42,7 47,15" />
+                                    <Ellipse x:Name="BlushLeft"
+                                             Width="7"
+                                             Height="3.5"
+                                             Fill="#66F6A6C8"
+                                             HorizontalAlignment="Left"
+                                             VerticalAlignment="Bottom"
+                                             Margin="11.5,0,0,2" />
+                                    <Ellipse x:Name="BlushRight"
+                                             Width="7"
+                                             Height="3.5"
+                                             Fill="#66F6A6C8"
+                                             HorizontalAlignment="Right"
+                                             VerticalAlignment="Bottom"
+                                             Margin="0,0,11.5,2" />
                                 </Grid>
                             </Canvas>
 
@@ -197,15 +340,40 @@
                                 </Grid>
                             </Border>
 
-                            <TextBlock x:Name="CompactTitleText"
+                            <controls:MarqueeText x:Name="CompactTitleText"
+                                                  Grid.Column="2"
+                                                  FontFamily="{StaticResource UiFont}"
+                                                  FontSize="12"
+                                                  FontWeight="Medium"
+                                                  Foreground="{StaticResource TextPrimary}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,8,0" />
+
+                            <!-- Live synced lyric line (karaoke fill), replaces the title while singing -->
+                            <TextBlock x:Name="CompactLyricText"
                                        Grid.Column="2"
                                        FontFamily="{StaticResource UiFont}"
                                        FontSize="12"
                                        FontWeight="Medium"
-                                       Foreground="{StaticResource TextPrimary}"
-                                       TextTrimming="CharacterEllipsis"
+                                       HorizontalAlignment="Left"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
+                                       Margin="0,0,8,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       Opacity="0"
+                                       Visibility="Collapsed"
+                                       IsHitTestVisible="False">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform x:Name="CompactLyricTranslate" />
+                                </TextBlock.RenderTransform>
+                                <TextBlock.Foreground>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop x:Name="LyricFillStop0" Color="#FFFFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop1" Color="#FFFFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop2" Color="#73FFFFFF" Offset="0" />
+                                        <GradientStop x:Name="LyricFillStop3" Color="#73FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </TextBlock.Foreground>
+                            </TextBlock>
 
                             <StackPanel x:Name="CompactEqualizer"
                                         Grid.Column="3"
@@ -262,9 +430,187 @@
                                     </Border.RenderTransform>
                                 </Border>
                             </StackPanel>
+
+                            <!-- Dancing mini mascot (replaces the equalizer while music plays) -->
+                            <Grid x:Name="CompactMascot"
+                                  Grid.Column="3"
+                                  Width="24"
+                                  Height="14"
+                                  VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,1"
+                                  Visibility="Collapsed">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="CompactMascotScale" />
+                                        <RotateTransform x:Name="CompactMascotRotate" />
+                                        <TranslateTransform x:Name="CompactMascotTranslate" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Grid x:Name="CompactMascotEyes">
+                                    <Border Width="6" Height="10" CornerRadius="3" Background="#F2FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="CompactEyeLeftLook" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                    <Border Width="6" Height="10" CornerRadius="3" Background="#F2FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="CompactEyeRightLook" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                                <Grid x:Name="CompactMascotHappy" Visibility="Collapsed">
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 3.5,9 Q 7,4 10.5,9" />
+                                    <Path Stroke="#F5FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 13.5,9 Q 17,4 20.5,9" />
+                                </Grid>
+                            </Grid>
                         </Grid>
+
+                        <!-- Privacy indicator: green = camera, orange = microphone (used by another app) -->
+                        <Ellipse x:Name="PrivacyDot"
+                                 Width="6"
+                                 Height="6"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,11,0"
+                                 Fill="#32D74B"
+                                 Opacity="0"
+                                 Visibility="Collapsed"
+                                 IsHitTestVisible="False">
+                            <Ellipse.Effect>
+                                <DropShadowEffect x:Name="PrivacyDotGlow"
+                                                  Color="#32D74B"
+                                                  BlurRadius="7"
+                                                  ShadowDepth="0"
+                                                  Opacity="0.9" />
+                            </Ellipse.Effect>
+                        </Ellipse>
                     </Grid>
                 </Grid>
+
+                <!-- Notification peek (collapsed) / banner (expanded) -->
+                <Border x:Name="NotificationCard"
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Stretch"
+                        Margin="0"
+                        Padding="14,0,10,0"
+                        Height="64"
+                        CornerRadius="18"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Opacity="0"
+                        Visibility="Collapsed"
+                        Cursor="Hand"
+                        Panel.ZIndex="30"
+                        MouseLeftButtonUp="OnNotificationClick"
+                        MouseRightButtonUp="OnNotificationRightClick">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="NotificationCardTranslate" />
+                    </Border.RenderTransform>
+                    <Grid x:Name="NotificationContent">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="NotificationContentTranslate" />
+                        </Grid.RenderTransform>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Width="38" Height="38" VerticalAlignment="Center">
+                            <Border x:Name="NotificationAvatar"
+                                    CornerRadius="19"
+                                    Background="#1FFFFFFF"
+                                    ClipToBounds="True">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.35" Color="#000000" />
+                                </Border.Effect>
+                                <Grid>
+                                    <Image x:Name="NotificationAvatarImage" Stretch="UniformToFill" />
+                                    <TextBlock x:Name="NotificationAvatarGlyph"
+                                               Text="&#xEA8F;"
+                                               FontFamily="{StaticResource GlyphFont}"
+                                               FontSize="15"
+                                               Foreground="#CCFFFFFF"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="NotificationBadge"
+                                    Width="17"
+                                    Height="17"
+                                    CornerRadius="5"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Margin="0,0,-3,-3"
+                                    Background="#E6121218"
+                                    BorderBrush="#33FFFFFF"
+                                    BorderThickness="1"
+                                    Visibility="Collapsed">
+                                <Image x:Name="NotificationBadgeImage" Width="11" Height="11" Stretch="Uniform" />
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <Grid>
+                                <TextBlock x:Name="NotificationAppText"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource TextTertiary}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,0,40,0" />
+                                <TextBlock x:Name="NotificationTimeText"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           Foreground="{StaticResource TextTertiary}"
+                                           HorizontalAlignment="Right"
+                                           Text="now" />
+                            </Grid>
+                            <TextBlock x:Name="NotificationTitleText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimary}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,1,0,0" />
+                            <TextBlock x:Name="NotificationBodyText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,1,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Button x:Name="NotificationCloseButton"
+                                    Style="{StaticResource MiniIconButton}"
+                                    Width="20"
+                                    Height="20"
+                                    Click="OnNotificationCloseClick"
+                                    ToolTip="Dismiss">
+                                <TextBlock Text="&#x00D7;"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="12"
+                                           Margin="0,-1,0,0" />
+                            </Button>
+                            <Border x:Name="NotificationQueueBadge"
+                                    CornerRadius="7"
+                                    Padding="5,1"
+                                    Margin="0,4,0,0"
+                                    HorizontalAlignment="Center"
+                                    Background="#26FFFFFF"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="NotificationQueueText"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimary}"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
                 <!-- Expanded panel -->
                 <Grid x:Name="ExpandedLayer"
@@ -282,7 +628,10 @@
                     </Grid.RowDefinitions>
 
                     <!-- Header -->
-                    <Grid Grid.Row="0">
+                    <Grid x:Name="HeaderRow" Grid.Row="0">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="HeaderRowTranslate" />
+                        </Grid.RenderTransform>
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center">
@@ -291,18 +640,109 @@
                                        FontSize="10.5"
                                        Foreground="{StaticResource TextSecondary}"
                                        VerticalAlignment="Center" />
+                            <TextBlock Text="&#x00B7;"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="10.5"
+                                       Foreground="{StaticResource TextTertiary}"
+                                       Margin="5,0,5,0"
+                                       VerticalAlignment="Center" />
                             <TextBlock x:Name="HeaderTimeText"
                                        FontFamily="{StaticResource UiFont}"
-                                       FontSize="9.5"
-                                       Foreground="{StaticResource TextTertiary}"
-                                       Margin="8,1,0,0"
+                                       FontSize="10.5"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimary}"
+                                       Margin="0"
                                        VerticalAlignment="Center"
-                                       Text="--:--" />
+                                       Text="--:--"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Typography.NumeralStyle="Lining" />
+                            <TextBlock x:Name="PrayerHeaderText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="9.5"
+                                       Foreground="#8FE3A1"
+                                       Margin="9,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       ToolTip="Next prayer (Kemenag RI)"
+                                       Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
+
+                        <!-- Center camera lens dot -->
+                        <Button x:Name="HeaderCameraButton"
+                                Style="{StaticResource HeaderIconButton}"
+                                Width="18"
+                                Height="18"
+                                Padding="0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Click="OnHeaderCameraClick"
+                                ToolTip="Open Camera">
+                            <Border x:Name="HeaderCameraBezel"
+                                    Width="10"
+                                    Height="10"
+                                    CornerRadius="5"
+                                    Background="#B807080D"
+                                    BorderBrush="#26FFFFFF"
+                                    BorderThickness="1">
+                                <Ellipse x:Name="HeaderCameraDot"
+                                         Width="4.5"
+                                         Height="4.5"
+                                         Fill="#242A3E"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center">
+                                    <Ellipse.Effect>
+                                        <DropShadowEffect x:Name="HeaderCameraGlow"
+                                                          Color="#32D74B"
+                                                          BlurRadius="8"
+                                                          ShadowDepth="0"
+                                                          Opacity="0" />
+                                    </Ellipse.Effect>
+                                </Ellipse>
+                            </Border>
+                        </Button>
 
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center">
+                            <TextBlock x:Name="SilencedGlyph"
+                                       Style="{StaticResource Glyph}"
+                                       Text="&#xE708;"
+                                       FontSize="10.5"
+                                       Foreground="#B9A6FF"
+                                       Margin="0,0,9,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       ToolTip="Aster is silenced" />
+                            <TextBlock x:Name="MeetingGlyph"
+                                       Style="{StaticResource Glyph}"
+                                       Text="&#xE714;"
+                                       FontSize="10.5"
+                                       Foreground="#FF9F0A"
+                                       Margin="0,0,9,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed" />
+                            <Button x:Name="NotificationHistoryButton"
+                                    Style="{StaticResource HeaderIconButton}"
+                                    Height="18"
+                                    Padding="4,0"
+                                    Margin="0,0,5,0"
+                                    Click="OnNotificationHistoryClick"
+                                    ToolTip="Recent notifications">
+                                <Grid>
+                                    <TextBlock Style="{StaticResource Glyph}"
+                                               Text="&#xEA8F;"
+                                               FontSize="11"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    <Ellipse x:Name="NotificationUnreadDot"
+                                             Width="5"
+                                             Height="5"
+                                             Fill="#FF6B63"
+                                             HorizontalAlignment="Right"
+                                             VerticalAlignment="Top"
+                                             Margin="0,-1,-2,0"
+                                             Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
                             <Button x:Name="WaterButton"
                                     Style="{StaticResource WaterGlassButton}"
                                     Width="Auto"
@@ -331,9 +771,52 @@
                                                FontSize="9.5"
                                                Margin="5,0,0,0"
                                                VerticalAlignment="Center"
-                                               Text="0/8" />
+                                               Text="0/8"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Typography.NumeralStyle="Lining" />
                                 </StackPanel>
                             </Button>
+                            <Button x:Name="AudioOutputButton"
+                                    Style="{StaticResource HeaderIconButton}"
+                                    Height="18"
+                                    Padding="4,0"
+                                    Margin="0,0,5,0"
+                                    Click="OnAudioOutputClick"
+                                    MouseRightButtonUp="OnAudioOutputMuteClick"
+                                    MouseDown="OnAudioOutputMouseDown"
+                                    ToolTip="Audio output (Click to switch · Right-click to mute)">
+                                <TextBlock x:Name="AudioOutputGlyph"
+                                           Style="{StaticResource Glyph}"
+                                           Text="&#xE767;"
+                                           FontSize="11"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            </Button>
+                            <TextBlock x:Name="NetSpeedText"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="9"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,0,8,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       Typography.NumeralAlignment="Tabular" />
+                            <StackPanel x:Name="WeatherWidget"
+                                        Orientation="Horizontal"
+                                        Margin="0,0,9,0"
+                                        VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                                <TextBlock x:Name="WeatherGlyph"
+                                           Style="{StaticResource Glyph}"
+                                           FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="WeatherTempText"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="4,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
                             <TextBlock x:Name="WifiGlyph"
                                        Style="{StaticResource Glyph}"
                                        Text="&#xE701;"
@@ -362,80 +845,116 @@
                                        FontSize="9.5"
                                        Foreground="{StaticResource TextSecondary}"
                                        Margin="5,0,0,0"
-                                       VerticalAlignment="Center" />
+                                       VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Typography.NumeralStyle="Lining" />
                         </StackPanel>
                     </Grid>
 
                     <!-- Music (with the optional lyrics pane) and Focus -->
                     <Grid x:Name="SlideHost" Grid.Row="1" ClipToBounds="True">
                         <Grid x:Name="MusicView"
-                              Width="464"
                               Height="170"
-                              HorizontalAlignment="Left"
-                              VerticalAlignment="Top"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
                               Opacity="1"
                               ClipToBounds="True">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="MusicTranslate" />
                             </Grid.RenderTransform>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="152" />
+                                <RowDefinition Height="*" />
                                 <RowDefinition Height="18" />
                             </Grid.RowDefinitions>
 
                             <StackPanel x:Name="MusicContent" Grid.Row="0" Orientation="Horizontal">
-                                <Grid x:Name="MusicMedia" Width="464" Height="152">
+                                <Grid x:Name="MusicMedia" Width="464" VerticalAlignment="Stretch">
                                     <Grid x:Name="MusicPanel" Margin="0,8,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="92" />
-                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Grid Width="92" Height="92" VerticalAlignment="Center">
-                                        <Ellipse x:Name="Vinyl"
-                                                 Width="100"
-                                                 Height="100"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Center"
-                                                 Opacity="0"
-                                                 RenderTransformOrigin="0.5,0.5">
-                                            <Ellipse.RenderTransform>
-                                                <RotateTransform x:Name="VinylRotate" />
-                                            </Ellipse.RenderTransform>
-                                            <Ellipse.Fill>
-                                                <RadialGradientBrush>
-                                                    <GradientStop Color="#45454E" Offset="0" />
-                                                    <GradientStop Color="#1A1A20" Offset="0.38" />
-                                                    <GradientStop Color="#08080B" Offset="0.66" />
-                                                    <GradientStop Color="#24242C" Offset="0.73" />
-                                                    <GradientStop Color="#0A0A0D" Offset="0.86" />
-                                                    <GradientStop Color="#141419" Offset="1" />
-                                                </RadialGradientBrush>
-                                            </Ellipse.Fill>
-                                        </Ellipse>
-                                        <Ellipse Width="96"
-                                                 Height="96"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Center"
-                                                 Stroke="#14FFFFFF"
-                                                 StrokeThickness="1">
-                                            <Ellipse.OpacityMask>
-                                                <RadialGradientBrush>
-                                                    <GradientStop Color="#00FFFFFF" Offset="0.6" />
-                                                    <GradientStop Color="#FFFFFFFF" Offset="0.72" />
-                                                    <GradientStop Color="#00FFFFFF" Offset="0.8" />
-                                                </RadialGradientBrush>
-                                            </Ellipse.OpacityMask>
-                                        </Ellipse>
+                                    <Border x:Name="VinylSpacer" Grid.Column="1" Width="16" IsHitTestVisible="False" />
+
+                                    <Grid x:Name="MusicArtGroup" Grid.Column="0" Grid.ColumnSpan="2" Height="92" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                        <!-- Sliding spinning vinyl disc -->
+                                        <Grid x:Name="Vinyl"
+                                              Width="84"
+                                              Height="84"
+                                              Margin="4,0,0,0"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"
+                                              Opacity="0"
+                                              RenderTransformOrigin="0.5,0.5">
+                                            <Grid.RenderTransform>
+                                                <TransformGroup>
+                                                    <RotateTransform x:Name="VinylRotate" />
+                                                    <TranslateTransform x:Name="VinylSlide" X="0" />
+                                                </TransformGroup>
+                                            </Grid.RenderTransform>
+                                            <Ellipse>
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush>
+                                                        <GradientStop Color="#2B2B33" Offset="0" />
+                                                        <GradientStop Color="#16161C" Offset="0.34" />
+                                                        <GradientStop Color="#09090D" Offset="0.56" />
+                                                        <GradientStop Color="#202028" Offset="0.71" />
+                                                        <GradientStop Color="#0A0A0E" Offset="0.86" />
+                                                        <GradientStop Color="#191920" Offset="1" />
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <!-- Subtle glossy sheen so spin is clearly visible -->
+                                            <Ellipse Opacity="0.28">
+                                                <Ellipse.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#00FFFFFF" Offset="0" />
+                                                        <GradientStop Color="#88FFFFFF" Offset="0.48" />
+                                                        <GradientStop Color="#00FFFFFF" Offset="0.58" />
+                                                        <GradientStop Color="#44FFFFFF" Offset="0.92" />
+                                                        <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <Ellipse Width="70" Height="70" Stroke="#1CFFFFFF" StrokeThickness="0.8" />
+                                            <Ellipse Width="54" Height="54" Stroke="#14FFFFFF" StrokeThickness="0.8" />
+                                            <Ellipse x:Name="VinylLabel"
+                                                     Width="28"
+                                                     Height="28"
+                                                     Fill="#F6A6C8" />
+                                            <Ellipse Width="6"
+                                                     Height="6"
+                                                     Fill="#08080A"
+                                                     Stroke="#44FFFFFF"
+                                                     StrokeThickness="0.8" />
+                                        </Grid>
 
                                         <Border x:Name="ArtBorder"
+                                                MouseLeftButtonDown="OnArtMouseDown"
                                                 Width="92"
                                                 Height="92"
                                                 CornerRadius="20"
                                                 ClipToBounds="True"
                                                 HorizontalAlignment="Left"
-                                                VerticalAlignment="Center">
+                                                VerticalAlignment="Center"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="ArtScale" ScaleX="1" ScaleY="1" />
+                                                    <SkewTransform x:Name="ArtSkew" />
+                                                    <TranslateTransform x:Name="ArtSwipe" />
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                            <Border.Effect>
+                                                <DropShadowEffect x:Name="ArtShadow"
+                                                                  Color="#F6A6C8"
+                                                                  BlurRadius="20"
+                                                                  ShadowDepth="4"
+                                                                  Direction="270"
+                                                                  Opacity="0.32" />
+                                            </Border.Effect>
                                             <Border.Background>
                                                 <ImageBrush x:Name="ArtBrush" Stretch="UniformToFill" />
                                             </Border.Background>
@@ -455,11 +974,20 @@
                                                            Foreground="#66FFFFFF"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
+                                                <!-- Specular highlight that follows the cursor (3D tilt) -->
+                                                <Border x:Name="ArtSheen" Opacity="0" IsHitTestVisible="False">
+                                                    <Border.Background>
+                                                        <RadialGradientBrush x:Name="ArtSheenBrush" RadiusX="0.75" RadiusY="0.75" Center="0.3,0.25" GradientOrigin="0.3,0.25">
+                                                            <GradientStop Color="#40FFFFFF" Offset="0" />
+                                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                        </RadialGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
                                             </Grid>
                                         </Border>
                                     </Grid>
 
-                                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                                    <Grid x:Name="MusicInfoGroup" Grid.Column="2" VerticalAlignment="Center">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="MusicInfoTranslate" />
                                         </Grid.RenderTransform>
@@ -470,12 +998,13 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <TextBlock x:Name="TitleText"
-                                                   Grid.Row="0"
-                                                   Style="{StaticResource TitleText}"
-                                                   FontSize="20"
-                                                   FontWeight="SemiBold"
-                                                   Text="Nothing playing" />
+                                        <controls:MarqueeText x:Name="TitleText"
+                                                              Grid.Row="0"
+                                                              FontFamily="{StaticResource UiFont}"
+                                                              Foreground="{StaticResource TextPrimary}"
+                                                              FontSize="20"
+                                                              FontWeight="SemiBold"
+                                                              Text="Nothing playing" />
                                         <TextBlock x:Name="ArtistText"
                                                    Grid.Row="1"
                                                    Style="{StaticResource SubtitleText}"
@@ -485,14 +1014,24 @@
 
                                         <controls:WaveformScrubber x:Name="Waveform"
                                                                    Grid.Row="2"
-                                                                   Height="16"
-                                                                   Margin="0,9,0,0"
+                                                                   Height="20"
+                                                                   Margin="0,7,0,0"
                                                                    Cursor="Hand"
                                                                    ToolTip="Seek"
                                                                    SeekRequested="OnWaveformSeek" />
 
-                                        <Grid Grid.Row="3" Margin="0,5,0,0">
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                        <!-- Transport left, actions right; separate columns so they can never overlap.
+                                             When the lyrics card narrows this row, Share hides (OnControlsRowSizeChanged). -->
+                                        <Grid x:Name="ControlsRow"
+                                              Grid.Row="3"
+                                              Margin="0,5,0,0"
+                                              SizeChanged="OnControlsRowSizeChanged">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel x:Name="TransportPanel" Orientation="Horizontal" HorizontalAlignment="Left">
                                                 <Button x:Name="PrevButton"
                                                         Style="{StaticResource GlyphButton}"
                                                         Click="OnPreviousClick"
@@ -528,17 +1067,42 @@
                                                 </Button>
                                             </StackPanel>
 
-                                            <Button x:Name="LyricsButton"
-                                                    Style="{StaticResource GlyphButton}"
-                                                    Width="30"
-                                                    Height="30"
-                                                    HorizontalAlignment="Right"
-                                                    Click="OnLyricsButtonClick"
-                                                    ToolTip="Show lyrics">
-                                                <TextBlock Text="&#xE8BD;"
-                                                           FontFamily="{StaticResource GlyphFont}"
-                                                           FontSize="13" />
-                                            </Button>
+                                            <StackPanel x:Name="ActionsPanel"
+                                                        Grid.Column="2"
+                                                        Orientation="Horizontal"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center">
+                                                <Button x:Name="ShareButton"
+                                                        Style="{StaticResource GlyphButton}"
+                                                        Width="28"
+                                                        Height="30"
+                                                        Click="OnShareClick"
+                                                        ToolTip="Share this song">
+                                                    <TextBlock Text="&#xE72D;"
+                                                               FontFamily="{StaticResource GlyphFont}"
+                                                               FontSize="12" />
+                                                </Button>
+                                                <Button x:Name="BigLyricsButton"
+                                                        Style="{StaticResource GlyphButton}"
+                                                        Width="28"
+                                                        Height="30"
+                                                        Click="OnBigLyricsClick"
+                                                        ToolTip="Sing along (big lyrics)">
+                                                    <TextBlock Text="&#xE740;"
+                                                               FontFamily="{StaticResource GlyphFont}"
+                                                               FontSize="12" />
+                                                </Button>
+                                                <Button x:Name="LyricsButton"
+                                                        Style="{StaticResource GlyphButton}"
+                                                        Width="28"
+                                                        Height="30"
+                                                        Click="OnLyricsButtonClick"
+                                                        ToolTip="Show lyrics">
+                                                    <TextBlock Text="&#xE8BD;"
+                                                               FontFamily="{StaticResource GlyphFont}"
+                                                               FontSize="13" />
+                                                </Button>
+                                            </StackPanel>
                                         </Grid>
                                     </Grid>
                                 </Grid>
@@ -547,7 +1111,7 @@
                                 <!-- Lyrics pane: LyricsView is hosted inside the glass card -->
                                 <Grid x:Name="LyricsPane"
                                       Width="0"
-                                      Height="152"
+                                      VerticalAlignment="Stretch"
                                       Visibility="Collapsed"
                                       ClipToBounds="True"
                                       Background="Transparent">
@@ -556,32 +1120,33 @@
                                     </Grid.RenderTransform>
 
                                     <Border x:Name="LyricsCard"
-                                            Margin="8,2,6,6"
-                                            CornerRadius="18"
+                                            Margin="14,10,0,6"
+                                            CornerRadius="16"
                                             ClipToBounds="True"
                                             Background="{StaticResource IslandGlassLyrics}"
-                                            BorderBrush="{StaticResource LyricsCardStroke}"
+                                            BorderBrush="#1CFFFFFF"
                                             BorderThickness="1">
                                         <Grid>
                                             <Border x:Name="LyricsCardGlow"
-                                                    CornerRadius="18"
+                                                    CornerRadius="16"
                                                     IsHitTestVisible="False">
                                                 <Border.Background>
-                                                    <RadialGradientBrush>
-                                                        <GradientStop Color="#00F6A6C8" Offset="0" />
-                                                        <GradientStop Color="#00F6A6C8" Offset="1" />
+                                                    <RadialGradientBrush GradientOrigin="0.82,0.04" Center="0.82,0.04" RadiusX="0.9" RadiusY="1.0">
+                                                        <GradientStop x:Name="LyricsGlowStop0" Color="#00F6A6C8" Offset="0" />
+                                                        <GradientStop x:Name="LyricsGlowStop1" Color="#00F6A6C8" Offset="0.55" />
+                                                        <GradientStop x:Name="LyricsGlowStop2" Color="#00F6A6C8" Offset="1" />
                                                     </RadialGradientBrush>
                                                 </Border.Background>
                                             </Border>
 
                                             <Border x:Name="LyricsCardSheen"
-                                                     Height="58"
+                                                     Height="52"
                                                      VerticalAlignment="Top"
-                                                     CornerRadius="18"
+                                                     CornerRadius="16"
                                                      IsHitTestVisible="False">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                        <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                                        <GradientStop Color="#12FFFFFF" Offset="0" />
                                                         <GradientStop Color="#00FFFFFF" Offset="1" />
                                                     </LinearGradientBrush>
                                                 </Border.Background>
@@ -593,25 +1158,41 @@
                                 </Grid>
                             </StackPanel>
 
-                            <Grid x:Name="MusicFooter" Grid.Row="1" Width="464" HorizontalAlignment="Left">
+                            <Grid x:Name="MusicFooter" Grid.Row="1">
                                 <TextBlock x:Name="FooterText"
                                            FontFamily="{StaticResource UiFont}"
                                            FontSize="10"
                                            Foreground="{StaticResource TextTertiary}"
-                                           VerticalAlignment="Bottom" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                                    <Ellipse x:Name="PlayingDot"
-                                             Width="5"
-                                             Height="5"
-                                             Fill="{StaticResource AccentGreen}"
-                                             Margin="0,0,5,0"
-                                             VerticalAlignment="Center"
-                                             Opacity="0" />
-                                    <TextBlock x:Name="FooterSource"
-                                               FontFamily="{StaticResource UiFont}"
-                                               FontSize="10"
-                                               Foreground="{StaticResource TextSecondary}" />
-                                </StackPanel>
+                                           VerticalAlignment="Bottom"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Typography.NumeralStyle="Lining" />
+                                <Button x:Name="MediaSourceButton"
+                                        Style="{StaticResource HeaderIconButton}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Padding="6,1"
+                                        Click="OnMediaSourceClick"
+                                        ToolTip="Switch media session">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="PlayingDot"
+                                                 Width="5"
+                                                 Height="5"
+                                                 Fill="{StaticResource AccentGreen}"
+                                                 Margin="0,0,5,0"
+                                                 VerticalAlignment="Center"
+                                                 Opacity="0" />
+                                        <TextBlock x:Name="FooterSource"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   FontSize="10"
+                                                   Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock x:Name="MediaSessionCountText"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   FontSize="9.5"
+                                                   Foreground="{StaticResource TextTertiary}"
+                                                   Margin="4,0,0,0"
+                                                   Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Button>
                             </Grid>
                         </Grid>
 
@@ -621,16 +1202,104 @@
                             </Grid.RenderTransform>
                         </Grid>
 
-                        <Grid x:Name="ShelfHost" Visibility="Collapsed" Opacity="0">
+                        <Grid x:Name="ShelfHost"
+                              Width="464"
+                              Height="170"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Visibility="Collapsed"
+                              Opacity="0">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="ShelfTranslate" />
                             </Grid.RenderTransform>
                         </Grid>
 
-                        <Grid x:Name="FocusHost" Visibility="Collapsed" Opacity="0">
+                        <Grid x:Name="FocusHost"
+                              Width="464"
+                              Height="170"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Visibility="Collapsed"
+                              Opacity="0">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="FocusTranslate" />
                             </Grid.RenderTransform>
+                        </Grid>
+
+                        <Grid x:Name="BigLyricsHost" Visibility="Collapsed" Opacity="0">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="BigLyricsTranslate" />
+                            </Grid.RenderTransform>
+                        </Grid>
+
+                        <!-- Quick picker glass overlay (Audio Output & Media Sessions) -->
+                        <Grid x:Name="QuickPickerOverlay"
+                              Visibility="Collapsed"
+                              Panel.ZIndex="18">
+                            <Border Background="#99050508"
+                                    CornerRadius="12"
+                                    MouseLeftButtonDown="OnQuickPickerBackdropClick" />
+
+                            <Border x:Name="QuickPickerCard"
+                                    Width="340"
+                                    MaxHeight="164"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="14"
+                                    Padding="10,8"
+                                    Background="{StaticResource IslandGlassLyrics}"
+                                    BorderBrush="#2EFFFFFF"
+                                    BorderThickness="1">
+                                <Border.Resources>
+                                    <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
+                                </Border.Resources>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="22" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row="0" Margin="2,0,0,4">
+                                        <TextBlock x:Name="QuickPickerTitle"
+                                                   Text="AUDIO OUTPUT"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   FontSize="9"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Style="{StaticResource MiniIconButton}"
+                                                Width="20"
+                                                Height="20"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Click="OnQuickPickerCloseClick"
+                                                ToolTip="Close">
+                                            <TextBlock Text="&#x00D7;"
+                                                       FontFamily="{StaticResource UiFont}"
+                                                       FontSize="12"
+                                                       Margin="0,-1,0,0" />
+                                        </Button>
+                                    </Grid>
+
+                                    <ScrollViewer x:Name="QuickPickerScroll"
+                                                  Grid.Row="1"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="QuickPickerList" />
+                                    </ScrollViewer>
+
+                                    <TextBlock x:Name="QuickPickerEmpty"
+                                               Grid.Row="1"
+                                               Text="No items available"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="10.5"
+                                               Foreground="{StaticResource TextTertiary}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Margin="0,10"
+                                               Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
                         </Grid>
 
                         <Grid x:Name="DropOverlay"
@@ -668,146 +1337,155 @@
                     </Grid>
 
                     <!-- Dock -->
-                    <Grid Grid.Row="2">
+                    <Grid x:Name="DockRow" Grid.Row="2">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="DockRowTranslate" />
+                        </Grid.RenderTransform>
                         <Border x:Name="DockSurface"
-                                Width="280"
+                                Width="284"
                                 Height="28"
                                 CornerRadius="14"
+                                Padding="2"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 Background="{StaticResource DockSurface}"
                                 BorderBrush="{StaticResource DockStroke}"
-                                BorderThickness="1"
-                                IsHitTestVisible="False" />
+                                BorderThickness="1">
+                            <Grid x:Name="TabStrip" VerticalAlignment="Center">
+                                <Border x:Name="TabHighlight"
+                                        Width="68"
+                                        Height="22"
+                                        CornerRadius="11"
+                                        Background="#22FFFFFF"
+                                        BorderBrush="#1AFFFFFF"
+                                        BorderThickness="1"
+                                        HorizontalAlignment="Left"
+                                        IsHitTestVisible="False">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="TabHighlightTransform" />
+                                    </Border.RenderTransform>
+                                </Border>
 
-                        <Grid x:Name="TabStrip" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Border x:Name="TabHighlight"
-                                    Width="64"
-                                    Height="24"
-                                    CornerRadius="12"
-                                    Background="#1FFFFFFF"
-                                    HorizontalAlignment="Left"
-                                    Margin="2,0,0,0">
-                                <Border.RenderTransform>
-                                    <TranslateTransform x:Name="TabHighlightTransform" />
-                                </Border.RenderTransform>
-                            </Border>
+                                <StackPanel Orientation="Horizontal">
+                                    <Grid Margin="0,0,2,0">
+                                        <RadioButton x:Name="MusicTab"
+                                                     Style="{StaticResource TabButton}"
+                                                     GroupName="IslandTabs"
+                                                     IsChecked="True"
+                                                     Checked="OnMusicTabChecked"
+                                                     ToolTip="Music">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE8D6;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="11.5"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="Music"
+                                                           FontFamily="{StaticResource UiFont}"
+                                                           FontSize="9.5"
+                                                           FontWeight="Medium"
+                                                           Margin="5,0,0,0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </Grid>
+                                    <Grid Margin="0,0,2,0">
+                                        <RadioButton x:Name="CameraTab"
+                                                     Style="{StaticResource TabButton}"
+                                                     GroupName="IslandTabs"
+                                                     Checked="OnCameraTabChecked"
+                                                     ToolTip="Camera">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE722;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="11.5"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="Camera"
+                                                           FontFamily="{StaticResource UiFont}"
+                                                           FontSize="9.5"
+                                                           FontWeight="Medium"
+                                                           Margin="5,0,0,0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </Grid>
+                                    <Grid Margin="0,0,2,0">
+                                        <RadioButton x:Name="ShelfTab"
+                                                     Style="{StaticResource TabButton}"
+                                                     GroupName="IslandTabs"
+                                                     Checked="OnShelfTabChecked"
+                                                     ToolTip="File shelf">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE8B7;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="11.5"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="Shelf"
+                                                           FontFamily="{StaticResource UiFont}"
+                                                           FontSize="9.5"
+                                                           FontWeight="Medium"
+                                                           Margin="5,0,0,0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <Ellipse x:Name="ShelfTabDot"
+                                                 Width="4"
+                                                 Height="4"
+                                                 Fill="{StaticResource LyricsAccent}"
+                                                 HorizontalAlignment="Right"
+                                                 VerticalAlignment="Top"
+                                                 Margin="0,3,7,0"
+                                                 Opacity="0"
+                                                 IsHitTestVisible="False" />
+                                    </Grid>
+                                    <Grid>
+                                        <RadioButton x:Name="FocusTab"
+                                                     Style="{StaticResource TabButton}"
+                                                     GroupName="IslandTabs"
+                                                     Checked="OnFocusTabChecked"
+                                                     ToolTip="Focus timer">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE916;"
+                                                           FontFamily="{StaticResource GlyphFont}"
+                                                           FontSize="11.5"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="Focus"
+                                                           FontFamily="{StaticResource UiFont}"
+                                                           FontSize="9.5"
+                                                           FontWeight="Medium"
+                                                           Margin="5,0,0,0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <Ellipse x:Name="FocusTabDot"
+                                                 Width="4"
+                                                 Height="4"
+                                                 Fill="{StaticResource FocusAccent}"
+                                                 HorizontalAlignment="Right"
+                                                 VerticalAlignment="Top"
+                                                 Margin="0,3,7,0"
+                                                 Opacity="0"
+                                                 IsHitTestVisible="False" />
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
 
-                            <StackPanel Orientation="Horizontal">
-                                <Grid Margin="2,0">
-                                    <RadioButton x:Name="MusicTab"
-                                                 Style="{StaticResource TabButton}"
-                                                 GroupName="IslandTabs"
-                                                 IsChecked="True"
-                                                 Checked="OnMusicTabChecked"
-                                                 ToolTip="Music">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8D6;"
-                                                       FontFamily="{StaticResource GlyphFont}"
-                                                       FontSize="12" />
-                                            <TextBlock Text="Music"
-                                                       FontFamily="{StaticResource UiFont}"
-                                                       FontSize="9.5"
-                                                       FontWeight="Medium"
-                                                       Margin="5,0,0,0"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </RadioButton>
-                                </Grid>
-                                <Grid Margin="2,0">
-                                    <RadioButton x:Name="CameraTab"
-                                                 Style="{StaticResource TabButton}"
-                                                 GroupName="IslandTabs"
-                                                 Checked="OnCameraTabChecked"
-                                                 ToolTip="Camera">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE722;"
-                                                       FontFamily="{StaticResource GlyphFont}"
-                                                       FontSize="12" />
-                                            <TextBlock Text="Camera"
-                                                       FontFamily="{StaticResource UiFont}"
-                                                       FontSize="9.5"
-                                                       FontWeight="Medium"
-                                                       Margin="5,0,0,0"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </RadioButton>
-                                </Grid>
-                                <Grid Margin="2,0">
-                                    <RadioButton x:Name="ShelfTab"
-                                                 Style="{StaticResource TabButton}"
-                                                 GroupName="IslandTabs"
-                                                 Checked="OnShelfTabChecked"
-                                                 ToolTip="File shelf">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8B7;"
-                                                       FontFamily="{StaticResource GlyphFont}"
-                                                       FontSize="12" />
-                                            <TextBlock Text="Shelf"
-                                                       FontFamily="{StaticResource UiFont}"
-                                                       FontSize="9.5"
-                                                       FontWeight="Medium"
-                                                       Margin="5,0,0,0"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <Ellipse x:Name="ShelfTabDot"
-                                             Width="4"
-                                             Height="4"
-                                             Fill="{StaticResource LyricsAccent}"
-                                             HorizontalAlignment="Right"
-                                             VerticalAlignment="Top"
-                                             Margin="0,3,5,0"
-                                             Opacity="0"
-                                             IsHitTestVisible="False" />
-                                </Grid>
-                                <Grid Margin="2,0">
-                                    <RadioButton x:Name="FocusTab"
-                                                 Style="{StaticResource TabButton}"
-                                                 GroupName="IslandTabs"
-                                                 Checked="OnFocusTabChecked"
-                                                 ToolTip="Focus timer">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE916;"
-                                                       FontFamily="{StaticResource GlyphFont}"
-                                                       FontSize="12" />
-                                            <TextBlock Text="Focus"
-                                                       FontFamily="{StaticResource UiFont}"
-                                                       FontSize="9.5"
-                                                       FontWeight="Medium"
-                                                       Margin="5,0,0,0"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <Ellipse x:Name="FocusTabDot"
-                                             Width="4"
-                                             Height="4"
-                                             Fill="{StaticResource FocusAccent}"
-                                             HorizontalAlignment="Right"
-                                             VerticalAlignment="Top"
-                                             Margin="0,3,5,0"
-                                             Opacity="0"
-                                             IsHitTestVisible="False" />
-                                </Grid>
-                            </StackPanel>
-                        </Grid>
-
-                        <Button x:Name="CollapseButton"
+                        <Button x:Name="QuickTogglesButton"
                                 Style="{StaticResource GlyphButton}"
                                 Width="28"
-                                Height="24"
+                                Height="28"
                                 HorizontalAlignment="Left"
-                                Click="OnCollapseClick"
-                                ToolTip="Collapse">
-                            <TextBlock Text="&#xE70E;"
+                                Click="OnQuickTogglesClick"
+                                ToolTip="Quick toggles">
+                            <TextBlock Text="&#xE9E9;"
                                        FontFamily="{StaticResource GlyphFont}"
-                                       FontSize="11" />
+                                       FontSize="12" />
                         </Button>
 
                         <Button x:Name="SettingsButton"
                                 Style="{StaticResource GlyphButton}"
                                 Width="28"
-                                Height="24"
+                                Height="28"
                                 HorizontalAlignment="Right"
                                 Click="OnSettingsClick"
                                 ToolTip="Settings">
@@ -817,6 +1495,24 @@
                         </Button>
                     </Grid>
                 </Grid>
+
+                <!-- Shared-element album art that flies between the pill and the Music panel -->
+                <Border x:Name="HeroArt"
+                        Width="22"
+                        Height="22"
+                        CornerRadius="7"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False"
+                        Panel.ZIndex="25">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="HeroArtTranslate" />
+                    </Border.RenderTransform>
+                    <Border.Background>
+                        <ImageBrush x:Name="HeroArtBrush" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
 
                 <!-- Volume / brightness / charging / focus toast -->
                 <Border x:Name="ToastBorder"
@@ -882,5 +1578,55 @@
                 </Border>
             </Grid>
         </Border>
+
+        <!-- Split pill: secondary live activity bubble that drips out of the pill's right edge -->
+        <Grid x:Name="ActivityBubble"
+              Width="38"
+              Height="38"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              Visibility="Collapsed"
+              Opacity="0"
+              Cursor="Hand"
+              RenderTransformOrigin="0.5,0.5"
+              MouseLeftButtonUp="OnBubbleClick">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="BubbleScale" />
+                    <TranslateTransform x:Name="BubbleTranslate" />
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Ellipse x:Name="BubbleShadow" Fill="{StaticResource IslandGlassShadow}">
+                <Ellipse.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.5" Color="#000000" />
+                </Ellipse.Effect>
+            </Ellipse>
+            <Ellipse x:Name="BubbleSurface"
+                     Fill="{StaticResource IslandGlassBackground}"
+                     Stroke="#26FFFFFF"
+                     StrokeThickness="1" />
+            <Ellipse x:Name="BubbleRingTrack"
+                     Width="32"
+                     Height="32"
+                     Stroke="#22FFFFFF"
+                     StrokeThickness="2" />
+            <Path x:Name="BubbleRing"
+                  Stroke="#FFB86B"
+                  StrokeThickness="2"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round" />
+            <Ellipse x:Name="BubbleArt" Width="22" Height="22" Visibility="Collapsed">
+                <Ellipse.Fill>
+                    <ImageBrush x:Name="BubbleArtBrush" Stretch="UniformToFill" />
+                </Ellipse.Fill>
+            </Ellipse>
+            <TextBlock x:Name="BubbleGlyph"
+                       Text="&#xE916;"
+                       FontFamily="{StaticResource GlyphFont}"
+                       FontSize="12"
+                       Foreground="#FFB86B"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+        </Grid>
     </Grid>
 </UserControl>

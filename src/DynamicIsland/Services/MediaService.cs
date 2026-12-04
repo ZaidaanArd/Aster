@@ -17,6 +17,14 @@ public sealed record MediaSnapshot(
     TimeSpan Duration,
     string SourceApp);
 
+public sealed record MediaSessionInfo(
+    string SessionKey,
+    string SourceApp,
+    string Title,
+    string Artist,
+    bool IsPlaying,
+    bool IsSelected);
+
 public sealed class MediaService : IDisposable
 {
     private readonly DispatcherTimer _timer;
@@ -30,9 +38,13 @@ public sealed class MediaService : IDisposable
     private TimeSpan _timelinePosition;
     private DateTimeOffset _timelineUpdated;
     private bool _isPlaying;
+    private string? _pinnedSessionKey;
+    private List<MediaSessionInfo> _sessions = new();
 
     public MediaSnapshot? Current { get; private set; }
+    public IReadOnlyList<MediaSessionInfo> Sessions => _sessions;
     public event Action<MediaSnapshot?>? SnapshotChanged;
+    public event Action<IReadOnlyList<MediaSessionInfo>>? SessionsChanged;
 
     public MediaService()
     {
@@ -76,7 +88,16 @@ public sealed class MediaService : IDisposable
             {
                 _manager.CurrentSessionChanged += (_, _) =>
                 {
-                    _lastArtKey = string.Empty;
+                    if (_pinnedSessionKey is null)
+                    {
+                        _lastArtKey = string.Empty;
+                    }
+
+                    _ = PollAsync();
+                };
+
+                _manager.SessionsChanged += (_, _) =>
+                {
                     _ = PollAsync();
                 };
             }
@@ -90,6 +111,13 @@ public sealed class MediaService : IDisposable
         }
     }
 
+    public async Task SelectSessionAsync(string? sessionKey)
+    {
+        _pinnedSessionKey = string.IsNullOrWhiteSpace(sessionKey) ? null : sessionKey;
+        _lastArtKey = string.Empty;
+        await PollAsync();
+    }
+
     private async Task PollAsync()
     {
         if (Interlocked.Exchange(ref _polling, 1) == 1 || _disposed)
@@ -100,8 +128,14 @@ public sealed class MediaService : IDisposable
         try
         {
             _manager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            var session = _manager?.GetCurrentSession();
-            if (session is null)
+            var rawSessions = _manager?.GetSessions();
+            var indexedSessions = BuildIndexedSessions(rawSessions);
+            var (activeKey, activeSession) = ResolveActiveSession(indexedSessions);
+
+            var sessionInfos = await CollectSessionInfosAsync(indexedSessions, activeKey);
+            UpdateSessionsList(sessionInfos);
+
+            if (activeSession is null)
             {
                 _session = null;
                 if (Current is not null)
@@ -116,15 +150,15 @@ public sealed class MediaService : IDisposable
                 return;
             }
 
-            if (!ReferenceEquals(session, _session))
+            if (!ReferenceEquals(activeSession, _session))
             {
-                _session = session;
+                _session = activeSession;
                 _lastArtKey = string.Empty;
             }
 
-            var properties = await session.TryGetMediaPropertiesAsync();
-            var playback = session.GetPlaybackInfo();
-            var timeline = session.GetTimelineProperties();
+            var properties = await activeSession.TryGetMediaPropertiesAsync();
+            var playback = activeSession.GetPlaybackInfo();
+            var timeline = activeSession.GetTimelineProperties();
 
             _isPlaying = playback.PlaybackStatus ==
                          GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -132,7 +166,7 @@ public sealed class MediaService : IDisposable
             _timelineUpdated = timeline.LastUpdatedTime;
             _duration = timeline.EndTime > TimeSpan.Zero ? timeline.EndTime : TimeSpan.Zero;
 
-            var artKey = $"{properties.Title}|{properties.Artist}|{properties.AlbumTitle}";
+            var artKey = $"{activeSession.SourceAppUserModelId}|{properties.Title}|{properties.Artist}|{properties.AlbumTitle}";
             if (!string.Equals(artKey, _lastArtKey, StringComparison.Ordinal))
             {
                 _lastArtKey = artKey;
@@ -147,7 +181,7 @@ public sealed class MediaService : IDisposable
                 _isPlaying,
                 EstimatedPosition,
                 _duration,
-                FriendlySource(session.SourceAppUserModelId));
+                FriendlySource(activeSession.SourceAppUserModelId));
 
             Current = snapshot;
             SnapshotChanged?.Invoke(snapshot);
@@ -160,6 +194,113 @@ public sealed class MediaService : IDisposable
         {
             Interlocked.Exchange(ref _polling, 0);
         }
+    }
+
+    private static List<(string Key, GlobalSystemMediaTransportControlsSession Session)> BuildIndexedSessions(
+        IReadOnlyList<GlobalSystemMediaTransportControlsSession>? rawSessions)
+    {
+        var list = new List<(string Key, GlobalSystemMediaTransportControlsSession Session)>();
+        if (rawSessions is null || rawSessions.Count == 0)
+        {
+            return list;
+        }
+
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var session in rawSessions)
+        {
+            var appId = session.SourceAppUserModelId ?? string.Empty;
+            counts.TryGetValue(appId, out var seen);
+            counts[appId] = seen + 1;
+            var key = seen == 0 ? appId : $"{appId}#{seen}";
+            list.Add((key, session));
+        }
+
+        return list;
+    }
+
+    private (string? ActiveKey, GlobalSystemMediaTransportControlsSession? Session) ResolveActiveSession(
+        List<(string Key, GlobalSystemMediaTransportControlsSession Session)> indexedSessions)
+    {
+        if (indexedSessions.Count == 0)
+        {
+            _pinnedSessionKey = null;
+            var fallback = _manager?.GetCurrentSession();
+            return (fallback?.SourceAppUserModelId, fallback);
+        }
+
+        if (_pinnedSessionKey is not null)
+        {
+            foreach (var entry in indexedSessions)
+            {
+                if (string.Equals(entry.Key, _pinnedSessionKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (entry.Key, entry.Session);
+                }
+            }
+
+            // Pinned app closed: clear pin and fall back to Windows default session.
+            _pinnedSessionKey = null;
+        }
+
+        var current = _manager?.GetCurrentSession();
+        if (current is not null)
+        {
+            var currentAppId = current.SourceAppUserModelId ?? string.Empty;
+            var matched = indexedSessions.FirstOrDefault(entry =>
+                string.Equals(entry.Session.SourceAppUserModelId, currentAppId, StringComparison.OrdinalIgnoreCase));
+            if (matched.Session is not null)
+            {
+                return (matched.Key, current);
+            }
+        }
+
+        return (indexedSessions[0].Key, indexedSessions[0].Session);
+    }
+
+    private static async Task<List<MediaSessionInfo>> CollectSessionInfosAsync(
+        List<(string Key, GlobalSystemMediaTransportControlsSession Session)> indexedSessions,
+        string? activeKey)
+    {
+        var list = new List<MediaSessionInfo>(indexedSessions.Count);
+        foreach (var (key, session) in indexedSessions)
+        {
+            try
+            {
+                var props = await session.TryGetMediaPropertiesAsync();
+                var playback = session.GetPlaybackInfo();
+                var isPlaying = playback.PlaybackStatus ==
+                                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                var title = string.IsNullOrWhiteSpace(props?.Title) ? "No track info" : props.Title.Trim();
+                var artist = props?.Artist?.Trim() ?? string.Empty;
+                var isSelected = activeKey is not null &&
+                                 string.Equals(key, activeKey, StringComparison.OrdinalIgnoreCase);
+
+                list.Add(new MediaSessionInfo(
+                    key,
+                    FriendlySource(session.SourceAppUserModelId),
+                    title,
+                    artist,
+                    isPlaying,
+                    isSelected));
+            }
+            catch
+            {
+                // Skip transient session failures.
+            }
+        }
+
+        return list;
+    }
+
+    private void UpdateSessionsList(List<MediaSessionInfo> next)
+    {
+        if (_sessions.SequenceEqual(next))
+        {
+            return;
+        }
+
+        _sessions = next;
+        SessionsChanged?.Invoke(_sessions);
     }
 
     public async Task TogglePlayPauseAsync()

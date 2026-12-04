@@ -1,205 +1,218 @@
+<p align="center">
+  <img src="src/DynamicIsland/Assets/icon.png" alt="Logo Aster: pill hitam dengan dua mata kapsul putih dan bintang kecil merah muda" width="112" />
+</p>
+
 # Aster
 
-A tiny island for your desktop. Notch kecil di tengah atas layar Windows.
-Dibuat dari nol dengan **C# / WPF (.NET 8)**.
+A tiny island for your desktop. Notch interaktif di tengah atas layar Windows dengan **real-time GPU glassmorphism**, animasi spring morphing, kontrol media + lirik sinkron, kamera studio mini, file shelf, dan focus timer.  
+Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)
+![WPF](https://img.shields.io/badge/UI-WPF%20%2B%20DComp-0A0A0E)
+![License: MIT](https://img.shields.io/badge/License-MIT-32D74B)
 
 ## Preview
 
 <p align="center">
-  <img src="docs/aster-preview.png" alt="Aster expanded - Music" width="860" />
+  <img src="docs/aster-preview.png" alt="Aster Floating Glassmorphism - Music &amp; Synced Lyrics" width="860" />
 </p>
 
 <p align="center">
-  <img src="docs/aster-settings.png" alt="Aster Settings - General" width="720" />
+  <img src="docs/aster-tabs.png" alt="Aster Tabs - Music Vinyl, Camera Studio, File Shelf &amp; Focus Timer" width="860" />
+</p>
+
+<p align="center">
+  <img src="docs/aster-settings.png" alt="Aster Settings - Frosted Glassmorphism &amp; Appearance" width="720" />
 </p>
 
 ## Fitur
 
-- **Notch selalu di atas** — hitam, membulat, menempel di tepi atas, tidak muncul di taskbar/Alt+Tab.
-- **Hover untuk membuka** — animasi spring halus, konten muncul ke bawah.
-- **Compact pill dinamis** — 300×38; saat ada media menampilkan album art, judul, dan equalizer;
-  saat idle kembali ke jam/mascot. Klik pill untuk membuka.
-- **Jam + tanggal** — jam di compact pill; tanggal, jam, water bars, camera dot, Wi-Fi, dan baterai di header.
-- **Tab Music / Camera / Shelf / Focus** — dock berlabel dengan active pill; ukuran panel tetap 500×252.
-- **Transisi panel** — slide + fade halus saat pindah tab, highlight dock ikut bergeser.
-- **Inter + glass** — UI memakai font Inter; panel memakai frosted glass dengan specular highlight,
-  rim light, noise halus, ambient glow dari album art, dan soft shadow. Bibir atas tanpa garis
-  border supaya menyatu ke tepi layar. Bisa dimatikan di **Settings → Appearance**.
-- **Dynamic album accent** — play button, waveform, equalizer, dan ambient glow mengikuti warna
-  dominan album art (fallback `#F6A6C8`).
-- **Music tanpa card** — art, judul, waveform, dan kontrol langsung duduk di permukaan glass;
-  tidak ada kotak tambahan di sekitar lagu.
-- **Bouncy open/close** — spring hover sedikit overshoot sebelum settle; bisa dimatikan di Appearance.
-- **Lyrics di dalam Music** — tombol speech bubble membuka card lirik kaca rounded (204px) di kanan;
-  card memakai gradient gelap, ring putih, sheen atas, dan accent glow dari album. Media
-  (260px) dan waveform bergeser ke kiri dengan animasi morph/slide dari kanan, tanpa fade,
-  tanpa tab terpisah dan tanpa kontrol start/pause ganda.
-  Synced lyrics dari LRCLIB dengan baris aktif berupa pill warna yang bisa dikustom (default biru),
-  fade atas/bawah, distance dimming,
-  auto-scroll halus, klik baris untuk seek, fallback plain lyrics, dan cache lokal.
-- **Camera** — tab kamera dengan preview live 16:9, mirror toggle, dan shutter. Foto
-  full-resolution disimpan ke `Pictures\Aster\Camera`. Kamera hanya aktif selama
-  tab Camera terbuka dan island expanded.
-- **File shelf** — drag file dari Explorer ke island, simpan sementara sebagai referensi path,
-  lalu drag keluar ke Explorer/Discord/email. Maksimal 8 item, session-only.
-- **Focus timer (Pomodoro)** — 25/5/15 (bisa diubah), ring timer amber, start/pause/reset,
-  session counter, chime, dan saran short/long break setiap 4 sesi. Saat timer jalan,
-  pill menampilkan sisa waktu.
-- **Water reminder** — toast droplet di pill sesuai interval, header 8 water bars + counter `3/8`,
-  klik untuk mencatat gelas. Reminder berhenti saat goal tercapai dan ditahan saat island disembunyikan.
-- **Media player** — judul, artis, album art dengan vinyl yang berputar, stylized waveform progress,
-  play/pause accent, previous, next, dan seek. Mendukung Spotify, Apple Music,
-  YouTube/Chrome/Edge/Firefox via Windows media session.
-- **Volume overlay** — muncul otomatis saat volume berubah.
-- **Brightness overlay** — untuk layar laptop (WMI), update maksimal ~1,2 detik.
-- **Baterai & Wi-Fi** — ikon status, toast saat charger dicolok.
-- **Mascot** — jam memudar, mata muncul saat idle, berkedip, dan tertidur.
-- **Minimal notch** — mode garis tipis.
-- **Auto-hide saat fullscreen** — game/video fullscreen tidak terganggu (bisa dimatikan).
-- **Settings window** — sidebar dengan halaman General, Appearance, Lyrics, Focus, Water, dan About;
-  card layout, live lyric-color preview, water progress, dan scrollbar tipis. Bisa diakses dari tray
-  atau ikon gear di panel.
-- **Tray menu** — show/hide, settings, start with Windows, minimal notch, mascot, hide in fullscreen, about, exit.
-- **Ringan saat idle** — sekitar 0,3–1,5% CPU (satu core) saat tidak ada animasi.
+### Surface, Glassmorphism & Motion
+- **Real-Time GPU Glassmorphism** — blur desktop/wallpaper asli di belakang **Island** dan **SettingsWindow** via `Windows.UI.Composition` (`HostBackdropBrush` → Direct2D `Saturation` *vibrancy* → `GaussianBlur`) dengan *hardware-antialiased rounded clip* yang ikut bergerak 1:1 bersama animasi spring tanpa *resize lag*, dan *fallback* otomatis bila GPU tidak mendukung.
+- **4 Surface Theme Presets + Glass Blur Intensity** — **Obsidian** (*smoked dark glass*), **Frosted** (glassmorphism penuh yang bening & bertekstur), **Album Wash** (*colored liquid glass* dinamis mengikuti warna album art), dan **Pure OLED** (hitam pekat tanpa blur), lengkap dengan kontrol **Glass blur** (`Off | Subtle | Frosted | Ultra`) dan **Live Preview** di **Settings → Appearance**.
+- **Notch & Floating Island** — mode menempel di tepi atas layar (*Attached*) atau melayang 10px dari tepi atas dengan sudut kapsul penuh (*Floating island*), plus mode garis tipis **Minimal notch** (`160×12`). Tidak muncul di taskbar maupun Alt+Tab.
+- **Dynamic Spring Morphing & Bouncy Physics** — ukuran panel menyesuaikan konteks secara elastis:
+  - Standar (**Music**, **Shelf**, **Focus**): `500 × 252`
+  - **Camera**: morphing elastis (*liquid bouncy spring*) ke `560 × 316`
+  - **Music + Lyrics**: morphing halus ke `576 × 268`
+- **Navbar Dock Oval Konsentris** — 4 tab (**Music | Camera | Shelf | Focus**) di dalam kapsul oval `284×28` dengan pill *active* & *hover* konsentris (`68×22`, radius `11px`), dot indikator untuk Shelf/Focus, serta animasi geser halus.
+- **Stay-open saat Settings dibuka** — saat jendela **Settings** terbuka, notch otomatis terkunci dalam keadaan *expanded* agar setiap perubahan tema, blur, warna, atau mode melayang langsung terlihat secara *live*.
+- **Auto-hide saat fullscreen** — otomatis tersembunyi saat game/video fullscreen aktif (bisa dimatikan).
+
+### Media, Lyrics & Audio Controls
+- **Compact pill dinamis (`300×38`)** — saat musik diputar menampilkan album art, judul dengan *smooth marquee* (bila panjang), dan equalizer beranimasi; saat idle kembali ke jam/mascot. Klik pill atau hover untuk membuka.
+- **Music Player & Dynamic Album Accent** — album art dengan piringan **vinyl yang meluncur keluar & berputar** saat playing, *interactive waveform scrubber* (hover preview, tooltip timestamp, & drag-to-scrub), *breathing ambient glow*, dan transisi warna aksen halus dari warna dominan cover album (fallback `#F6A6C8`).
+- **Media Session Switcher** — jika ada lebih dari satu player aktif (Spotify, Apple Music, YouTube/Chrome/Edge/Firefox via Windows GSMTC), klik nama sumber di footer untuk berpindah sesi lewat *in-island glass popover*.
+- **Synced Lyrics di dalam Music** — tombol *speech bubble* melebarkan panel ke `576×268` dan membuka kartu lirik kaca (`250px`) di kanan dengan header `LYRICS` + badge status (`● SYNCED` / `PLAIN` / `SEARCHING` / `INSTRUMENTAL`), baris aktif *SemiBold* dengan *accent bar* vertikal tipis & highlight kaca yang bisa dikustom warnanya, *distance dimming*, *vertical edge fade*, klik baris untuk *seek* (dengan tooltip timestamp), *manual-scroll cooldown* 5 detik, fallback plain lyrics, dan cache lokal LRCLIB 30 hari.
+- **Scroll-to-Volume & Audio Output Switcher** — scroll mouse wheel di atas island untuk menaik-turunkan volume sistem secara instan (tanpa mengganggu scroll di Lyrics, Shelf, atau Picker), plus ikon speaker di header untuk berpindah perangkat output audio (Speakers ↔ Headset/TWS) atau klik kanan/tengah untuk mute.
+
+### Produktivitas & Utilitas
+- **Camera Studio Mini** — layout 2-kolom lega di ukuran morph `560×316`: viewfinder kaca hampir 16:9 (`404×214`) dengan floating HUD pill (`LIVE · <nama kamera>` berdenyut, resolusi/status, & thumbnail foto terakhir yang bisa diklik) + panel *grip* kaca vertikal di kanan (`108×214`) berisi pill toggle **Mirror**, tombol **Shutter** taktil `54×54`, serta tombol utilitas **Switch camera** & **Open folder**. Foto *full-resolution* disimpan ke `Pictures\Aster\Camera`. Kamera hanya aktif saat tab Camera terbuka dan island expanded.
+- **File Shelf** — layout 2-kolom dengan *dashed glass drop zone* di kiri (bisa **drag-and-drop** dari Explorer atau **klik untuk browse file** lewat file picker, lengkap dengan counter `0 / 8` & tombol `Clear`) dan daftar *file chip* full-width yang bisa di-scroll di kanan (thumbnail gambar asli atau badge ekstensi berwarna, nama file penuh, `Ukuran · Folder induk`, tombol hover **Reveal in Explorer** & **Hapus**, klik ganda untuk membuka, serta drag keluar ke Explorer/Discord/email). Maksimal 8 item, *session-only*.
+- **Focus Timer (Pomodoro)** — preset 25/5/15 (bisa diubah di Settings), ring timer amber bercahaya dengan titik ujung progres, start/pause/reset, *session counter* harian persisten di `settings.json`, chime, dan saran *short/long break* setiap 4 sesi. Saat timer berjalan, compact pill menampilkan sisa waktu.
+- **Water Reminder** — toast droplet di pill sesuai interval, 8 water bars + counter `3/8` di header (klik langsung untuk mencatat gelas), otomatis berhenti saat target harian tercapai, dan ditahan saat island disembunyikan.
+- **Status Sistem & Mascot Ekspresif** — tanggal, jam, lens dot kamera di tengah header (klik untuk langsung ke tab Camera), indikator Wi-Fi & baterai, toast volume/brightness (WMI event-driven) & charger. Saat idle, jam memudar menjadi mascot bermata kapsul putih (tanpa pupil, gaya robot imut) yang melirik ke arah kursor dengan sedikit efek kedalaman, berkedip (termasuk kedip ganda), bermata sayu saat baterai ≤15%, tersenyum (`^ ^`) + blush saat charger dicolok / target air / fokus selesai, dan saat lama idle tertidur dengan mata terpejam `‿ ‿` dan huruf *z* kecil yang melayang (animasi singkat tiap beberapa detik agar tetap hemat CPU).
+
+### Live Activities & Notifikasi
+- **Split Pill (Live Activity)** — saat dua aktivitas berjalan bersamaan (mis. Focus timer + musik), aktivitas kedua "menetes" keluar dari tepi kanan pill menjadi **bubble kaca bulat** dengan *spring squash & stretch*. Bubble berisi ring progres (sisa Focus warna amber, atau progres lagu warna aksen + mini album art) dan bisa diklik untuk membuka tab aktivitas tersebut. Aktivitas yang lebih aktif (timer berjalan / lagu diputar) otomatis menempati pill utama.
+- **Notifikasi Windows di Island** — notifikasi baru (WhatsApp, Discord, browser, dll.) membuat pill *morph* menjadi kartu peek `384×64` berisi avatar/ikon app, nama app, judul, dan isi pesan. Hover untuk menahan, klik untuk membuka app, `×` untuk menutup, klik kanan untuk **mute app**. Notifikasi yang datang bersamaan diantrikan dengan badge `+N`; saat panel terbuka tampil sebagai banner kaca di atas konten.
+- **Privacy Indicator** — titik hijau (kamera) / oranye (mikrofon) di ujung pill saat app lain memakai kamera/mic, toast `Zoom · using microphone` saat mulai dipakai, dan lens dot di header ikut menyala dengan tooltip daftar app.
+- **Bluetooth Toast** — toast saat headset/earbuds, keyboard, atau mouse Bluetooth tersambung/terputus, lengkap dengan level baterai bila perangkat melaporkannya.
+- **Sing-along Pill** — saat lagu diputar dan lirik tersinkron tersedia, baris lirik aktif menggantikan judul di compact pill dengan isian *karaoke* kiri→kanan; pill ikut "bernapas" melebar (hingga `440px`) menyesuaikan panjang tiap baris, dan kembali ke judul saat jeda instrumental. Bisa dimatikan di **Settings → Lyrics → Sing along in the pill** (lirik diambil saat lagu berganti).
+- **Hero Album Art & Glass Sheen** — album art "terbang" mulus dari pill ke panel Music saat expand (dan kembali saat collapse), plus kilau kaca lembut yang mengikuti kursor.
+
+### Motion, Shelf & Kontrol Cepat
+- **Glass blur yang benar-benar tampil** — window blur kini mengaktifkan `DWMWA_USE_HOSTBACKDROPBRUSH`, syarat Windows 11 agar `HostBackdropBrush` merender desktop ter-blur (sebelumnya hanya isian gelap datar).
+- **Pill pas isi** — lebar pill menyesuaikan konten: jam idle kecil (`184px`), timer Focus ramping, judul lagu secukupnya (`240–340px`), dan lirik hingga `440px`.
+- **Hover swell** — pill sedikit menggembung saat kursor mendekat (±48px), memberi tanda bisa dibuka sebelum benar-benar expand.
+- **Gooey morph** — pergantian isi pill (jam ↔ musik) dan antrean notifikasi memakai blur + scale seperti cairan; efek dilepas setelah selesai sehingga idle tetap ringan.
+- **Staggered entrance** — saat panel terbuka, header → art → info → footer → dock muncul berurutan (jeda 40ms).
+- **Album-art backdrop** — panel Music berlatar cover album yang di-blur lembut (cover diperkecil ke ~20px lalu di-upscale, tanpa shader blur), dengan shade gelap agar teks tetap kontras.
+- **Screenshot ke island** — screenshot baru (Win+Shift+S auto-save / Win+PrtScn) muncul sebagai peek bergambar: klik untuk membuka, drag ke app lain untuk berbagi, dan otomatis masuk Shelf.
+- **Clipboard history** — tab **Shelf → Clipboard** berisi 10 salinan teks/gambar terakhir; klik untuk copy ulang. Hanya di memori (hilang saat Aster ditutup) dan melewati konten yang ditandai privat oleh password manager.
+- **Quick toggles** — tombol di kiri dock membuka 4 tile: mute mikrofon, mute speaker, mode gelap/terang Windows, dan **Silence Aster** (menahan notifikasi, screenshot peek, dan toast Bluetooth; ikon bulan di header).
+- **Toast mic & baterai** — toast saat mikrofon di-mute/unmute dan saat baterai turun ke 20% / 10% (sekali per siklus, lengkap dengan estimasi sisa waktu).
+
+### Sing-along, Timer & Info Harian
+- **Big lyrics mode** — tombol baru di panel Music (atau double-click album art) melebarkan island menjadi panggung karaoke `640×288`: baris sebelumnya, baris aktif besar dengan isian karaoke, dan baris berikutnya di atas cover ter-blur.
+- **Warna album di seluruh UI** — highlight dock, tile quick toggles, ring & tombol Focus, dan highlight lirik ikut warna cover (kembali ke amber saat tidak ada musik). Bisa dimatikan di **Settings → Appearance**.
+- **Mascot ikut musik** — equalizer di pill diganti mata mascot mini yang bergoyang mengikuti musik, berkedip, dan tersenyum `^ ^` saat lagu baru dimulai; di malam hari mascot idle lebih cepat mengantuk.
+- **Riwayat notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) membuka daftar 30 notifikasi/screenshot terakhir sesi ini; klik untuk membuka app/file.
+- **Timer bernama** — tombol **Timers** di tab Focus: preset seperti *Masak mie 3m*, *Laundry 40m* (atur di **Settings → Focus → Timers**), beberapa timer sekaligus dengan pause/cancel. Timer berjalan tampil di pill/bubble dengan ring hitung mundur, lalu peek + chime saat selesai.
+- **Jadwal sholat** — waktu sholat berikutnya di header, countdown di pill 30 menit sebelumnya, dan pengingat saat waktunya tiba. Dihitung **lokal** dengan metode Kemenag RI (Subuh 20°, Isya 18°, Ashar Syafi'i, ihtiyat 2 menit).
+- **Cuaca** — suhu di samping jam idle dan ikon cuaca di header, plus toast bila hujan kemungkinan turun dalam 1 jam (Open-Meteo, tanpa API key, refresh 30 menit).
+- **Kecepatan internet live** — saat panel terbuka dan trafik di atas ~300 KB/s, header menampilkan `↓ 4.2 MB/s ↑ 120 KB/s`.
+- **Gestur di pill** — swipe horizontal touchpad / tilt wheel di pill: next/previous lagu, atau ±1 menit untuk Focus/timer.
+
+### Musik yang Lebih Hidup & Kontrol Audio
+- **Accent pintar** — cover hitam-putih/pudar kini mendapat aksen perak yang serasi (bukan pink cadangan), dan ikon play otomatis gelap/terang mengikuti kecerahan aksen.
+- **Visualizer audio asli** — equalizer pill, mascot yang menari, dan waveform di panel bereaksi pada audio sungguhan (WASAPI loopback + FFT 5 band). Audio hanya dianalisis di memori, tidak direkam atau dikirim; capture hanya aktif saat musik diputar dan island terlihat.
+- **Album art 3D + swipe** — cover miring mengikuti kursor dengan kilau specular; drag ke kiri/kanan (dengan efek karet) untuk lagu berikutnya/sebelumnya.
+- **Volume per aplikasi** — picker **SOUND** (klik ikon speaker) berisi slider volume + mute untuk tiap app yang sedang bersuara (Spotify, browser, Discord, game…), di atas daftar perangkat output.
+- **Offset lirik** — tombol `−` / `+` (0,5 detik) di kartu lirik dan Big lyrics untuk lirik yang meleset; tersimpan per lagu.
+- **Mode meeting** — saat kamera/mikrofon dipakai app lain, isi notifikasi otomatis disembunyikan, peek screenshot ditahan (tetap masuk Shelf), dan toast Bluetooth/hujan diredam.
+- **Share lagu** — tombol share di panel Music: copy "Judul – Artis", link pencarian Spotify, atau link YouTube Music.
+- **Settings gaya iOS** — semua halaman dirombak: baris dengan tile ikon berwarna, grup ber-divider, header halaman besar, dan stepper `− 25 +` menggantikan kotak angka.
+
+### Settings & Tray
+- **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
+- **Tray Menu** — *Hide/Show Aster*, *Start with Windows*, *Floating island*, *Minimal notch*, *Show mascot*, *Hide in fullscreen*, *Settings...*, *About Aster*, *Exit*.
+- **Ringan saat idle** — timer animasi otomatis berhenti saat idle/tersembunyi (~0,3–1,5% CPU satu core saat tidak ada animasi).
+
+---
 
 ## Menjalankan
 
-Versi siap pakai ada di `dist\Aster.exe` (self-contained, tidak perlu install .NET).
-Versi ZIP: `dist\Aster-0.10.0-win-x64.zip`.
-Double-click, lalu cari ikonnya di system tray (mungkin masuk ke overflow `^` — klik panah itu,
-lalu drag ikonnya ke taskbar kalau mau selalu terlihat).
+Versi siap pakai (*self-contained single-file*, tidak perlu install .NET) tersedia di:
 
-> Exe belum ditandatangani, jadi Windows SmartScreen bisa menampilkan peringatan.
-> Klik **More info → Run anyway**.
+```text
+dist\Aster.exe
+```
+
+Double-click `dist\Aster.exe`, lalu cari ikonnya di system tray (mungkin masuk ke overflow `^` — klik panah itu lalu drag ke taskbar jika ingin selalu terlihat).
+
+> Karena exe belum ditandatangani (*unsigned*), Windows SmartScreen bisa menampilkan peringatan. Klik **More info → Run anyway**.
+
+---
 
 ## Pemakaian
 
 | Aksi | Hasil |
 |---|---|
-| Arahkan kursor ke pill | Panel terbuka |
+| Arahkan kursor ke pill / notch | Panel terbuka dengan animasi spring |
 | Klik compact pill | Panel terbuka (now-playing atau jam) |
-| Klik chevron di dock | Panel menutup |
-| Jauhkan kursor | Panel menutup (delay ~0,3 detik) |
-| Klik tab **Music** | Panel media player (dengan animasi geser) |
-| Klik tab **Camera** | Panel kamera; kamera mulai otomatis saat panel terbuka |
-| Klik **shutter** di tab Camera | Simpan foto full-resolution ke Pictures |
-| Toggle **Mirror** | Putar preview kamera kiri-kanan |
-| Klik tab **Shelf** | File yang sedang disimpan sementara |
-| Drag file ke island | Tambah file ke shelf; panel terbuka otomatis |
-| Drag card dari shelf keluar | Copy/attach file ke Explorer atau app lain |
-| Double-click card | Buka file dengan app default |
-| Klik **Clear** di Shelf | Kosongkan shelf |
-| Klik tab **Focus** | Panel focus timer (dengan animasi geser) |
-| Klik ikon **speech bubble** di Music | Buka/tutup panel lirik; media bergeser ke kiri |
-| Klik baris lirik | Seek ke timestamp baris tersebut |
-| Klik 8 water bars / `3/8` di header | Catat satu gelas air |
-| Klik toast water reminder | Catat satu gelas air |
-| Klik ikon **gear** | Buka settings |
-| Klik waveform | Seek ke posisi tersebut |
-| Klik ikon tray | Buka menu pengaturan |
-| Klik dua kali ikon tray | Sembunyikan/tampilkan island |
+| Jauhkan kursor | Panel menutup otomatis (delay ~0,3 detik; tetap terbuka bila Settings sedang aktif) |
+| Klik tab **Music** | Panel pemutar media (`500×252`) |
+| Klik ikon **speech bubble** di Music | Morph ke `576×268` dan buka/tutup kartu lirik sinkron |
+| Klik baris lirik | Seek ke timestamp baris tersebut (scroll manual menunda auto-scroll 5 detik) |
+| Klik / drag **waveform** | Seek posisi lagu dengan preview & tooltip timestamp |
+| Klik nama sumber di footer Music | Buka switcher sesi media (Spotify / browser / player lain) |
+| Klik tab **Camera** / lens dot di header | Bouncy morph ke `560×316`; kamera aktif otomatis |
+| Klik **Shutter** di tab Camera | Simpan foto *full-resolution* ke `Pictures\Aster\Camera` |
+| Toggle **Mirror** | Putar preview kamera kiri-kanan (foto tersimpan tetap orientasi asli) |
+| Klik tab **Shelf** | Tampilkan file shelf sementara |
+| Drag file ke island / klik area **Drop files** | Tambah file ke shelf (hingga 8 item) |
+| Drag chip dari shelf keluar | Copy/attach file ke Explorer, Discord, email, atau app lain |
+| Double-click / klik kanan chip Shelf | Buka file dengan app default / *Reveal in Explorer* |
+| Klik **Clear** di Shelf | Kosongkan seluruh shelf |
+| Klik tab **Focus** | Panel Pomodoro timer dengan ring amber |
+| Scroll mouse wheel di island | Naik/turun volume sistem secara instan |
+| Klik ikon **speaker** di header | Buka switcher perangkat audio output (klik kanan/tengah = mute) |
+| Klik 8 water bars / toast water | Catat satu gelas air |
+| Klik ikon **gear** di dock | Buka Settings (notch tetap terbuka selama Settings aktif) |
+| Klik / double-click ikon tray | Buka menu cepat / sembunyikan-tampilkan island |
 
-### Appearance
+---
 
-- **Glass background** — panel frosted transparan dengan gradient, specular highlight, rim light,
-  noise, ambient glow dari album art, dan shadow. Matikan untuk kembali ke hitam solid.
-- **Bouncy open/close** — border island sedikit overshoot saat membuka/menutup. Konten tetap diam;
-  lirik tetap smooth.
-- **Dynamic accent** — warna play button, waveform, equalizer compact, dan ambient glow mengikuti
-  album art. Lirik tetap memakai warna highlight pilihanmu.
-- Font UI memakai **Inter** (Regular + SemiBold). Ikon tetap Segoe Fluent Icons.
+## Detail Fitur
 
-### Focus timer
-
-- Pilih **Focus**, **Short break**, atau **Long break** lewat chip di panel.
-- Tekan tombol play untuk mulai; tekan lagi untuk pause; tombol reset untuk kembali ke durasi penuh.
-- Saat timer berjalan, pill collapsed menampilkan sisa waktu (amber). Saat selesai, muncul
-  toast + chime dan tombol **Start break** (long break disarankan setiap 4 sesi).
-- Durasi bisa diubah di **Settings → Focus** (1–180 menit).
-- Timer bersifat **session-only**: kalau app ditutup, timer reset. Session counter juga reset saat app dibuka lagi.
+### Appearance & Glassmorphism
+- **Surface Theme**: pilih **Obsidian** (*smoked dark glass*), **Frosted** (*full glassmorphism*), **Album Wash** (*tinted liquid glass* mengikuti album art), atau **Pure OLED** (hitam pekat tanpa blur).
+- **Glass blur**: pilih intensitas blur GPU real-time (**Off**, **Subtle**, **Frosted**, **Ultra**). Saat **Pure OLED** aktif, blur dimatikan total agar 0% overhead GPU.
+- **Floating island**: mengapungkan island 10px di bawah tepi atas dengan sudut kapsul penuh yang berinterpolasi mulus saat expand/collapse.
+- **Bouncy open/close**: mengaktifkan pantulan spring elastis (termasuk *liquid bounce* saat morphing tab Camera).
+- **Tipografi**: UI memakai **Inter** (Regular, Medium, SemiBold) dengan *tabular numerals*; ikon memakai **Segoe Fluent Icons**.
 
 ### Camera
+- Kamera aktif otomatis hanya saat tab **Camera** terbuka dan island dalam keadaan *expanded*; berpindah tab, collapse, hide, atau masuk fullscreen langsung mematikan kamera.
+- Preview hampir 16:9 (`404×214`) dengan *Mirror* aktif secara default. Foto disimpan *full-resolution* (orientasi asli/non-mirror) ke `Pictures\Aster\Camera\camera-YYYYMMDD-HHmmss.jpg`.
+- Mendukung tombol **Switch camera** otomatis jika terdeteksi lebih dari satu kamera, serta tombol **Retry** / **Camera settings** jika akses diblokir atau kamera sedang dipakai app lain.
+- Tidak memakai mikrofon, tidak merekam video, dan tidak mengunggah data apa pun.
 
-- Buka tab **Camera**; kamera aktif otomatis saat island expanded. Pindah tab, collapse,
-  hide, atau fullscreen akan mematikan kamera.
-- Preview **16:9** dengan mirror default. Toggle **Mirror** kalau tidak ingin dibalik.
-- Tombol **shutter** menyimpan foto full-resolution ke
-  `Pictures\Aster\Camera\camera-YYYYMMDD-HHmmss.jpg`.
-  Foto disimpan **tidak mirror** (orientasi asli), walau preview dibalik.
-- Kalau ada lebih dari satu kamera, tombol **Switch camera** muncul.
-- Tidak memakai mikrofon, tidak merekam video, dan tidak upload apa pun.
-- Kalau akses kamera diblokir atau kamera sedang dipakai app lain, muncul tombol
-  **Retry** / **Camera settings**.
+### File Shelf
+- Menyimpan **referensi path** (bukan salinan file), maksimal **8 item**, *session-only* (otomatis kosong saat aplikasi ditutup).
+- File dapat ditambahkan lewat **drag-and-drop** ke island maupun **klik area Drop files** untuk memilih file lewat dialog Explorer.
+- Mendukung thumbnail asli untuk gambar, badge ekstensi berwarna (termasuk warna khusus file kode/konfig), status **Missing** jika file asli dipindah/dihapus, dan scroll mouse langsung di atas daftar saat item > 3.
 
-### File shelf
+### Focus Timer
+- Pilih **Focus**, **Short break**, atau **Long break** lewat segmented chip (durasi dapat diatur 1–180 menit di **Settings → Focus**).
+- Saat berjalan, compact pill menampilkan sisa waktu berwarna amber; saat selesai muncul toast, chime, reaksi senang mascot, dan rekomendasi break (long break setiap 4 sesi).
+- Sesi berjalan bersifat *session-only*, sementara **jumlah sesi selesai hari ini** disimpan per tanggal lokal di `settings.json`.
 
-- Drag file dari Explorer ke pill/island. Panel terbuka, tab **Shelf** aktif, dan file
-  masuk sebagai card.
-- Shelf menyimpan **referensi path**, bukan copy, jadi ringan. Maksimal **8 item**.
-- Drag card keluar ke Explorer, Discord, email, atau app lain untuk copy/attach.
-- Double-click card untuk membuka file dengan app default.
-- Tombol **×** menghapus satu item; **Clear** mengosongkan semua.
-- File yang dipindah/dihapus ditandai **Missing** dan tidak bisa di-drag.
-- Shelf bersifat **session-only** — kosong saat app ditutup.
-- Ada `ShelfTabDot` biru di tab Shelf kalau shelf berisi file.
-
-### Water reminder
-
-- Aktifkan di **Settings → Water → Water reminder**.
-- Atur **interval** (1–240 menit), **active hours** (0–23), dan **daily goal** (1–20 gelas).
-  Active hours mendukung rentang lewat tengah malam, misalnya 22 → 08. Kalau start = end,
-  reminder aktif 24 jam.
-- Saat waktunya, toast droplet muncul di pill meskipun panel tertutup:
-  `Time to drink · 3/8`. Klik toast untuk mencatat satu gelas.
-- Header panel menampilkan `💧 3/8` saat fitur aktif; klik untuk mencatat gelas tanpa menunggu reminder.
-  Angka berubah hijau saat goal tercapai.
-- Counter disimpan di `settings.json` dan reset otomatis saat tanggal berganti.
-- Reminder berhenti setelah goal harian tercapai, dan ditahan saat island disembunyikan
-  (fullscreen atau hide dari tray).
-- Tombol **Log a glass**, **Preview**, dan **Reset today** tersedia di Settings untuk testing.
+### Water Reminder
+- Aktifkan di **Settings → Water**, lalu atur interval (1–240 menit), jam aktif (0–23, mendukung rentang lintas tengah malam seperti `22 → 08`), dan target harian (1–20 gelas).
+- Counter disimpan per tanggal lokal di `settings.json` dan otomatis reset setiap pergantian hari.
 
 ### Lyrics
-
-- Buka panel lirik lewat ikon **speech bubble** di tab Music. Media (260px) dan progress bar
-  bergeser ke kiri; panel lirik (204px) slide masuk dari kanan — morph, tanpa fade. Kontrol
-  start/pause tetap di kolom Music.
-- Lirik diambil dari [LRCLIB](https://lrclib.net) berdasarkan judul, artis, album, dan durasi.
-- Synced lyrics: baris aktif memakai pill warna (default biru) tanpa garis kiri; warnanya bisa
-  diubah di **Settings → Lyrics → Highlight color** (swatch atau hex `#RRGGBB`). Baris lain
-  diredupkan berdasarkan jarak, dan auto-scroll bergerak halus (220ms). Klik baris untuk seek.
-- Header menampilkan status `SYNCED` / `PLAIN` / `INSTRUMENTAL`; refresh berputar saat loading.
-- Fade halus di atas/bawah daftar supaya teks tidak terpotong kasar.
-- Kalau tidak ada synced lyrics, ditampilkan plain lyrics. Kalau tidak ada sama sekali, muncul pesan.
-- Tombol refresh untuk mencari ulang; hasil disimpan di cache lokal 30 hari.
-- Lirik hanya di-fetch saat panel lirik dibuka. Kirim hanya metadata track — tidak ada data pribadi.
-- Bisa dimatikan di **Settings → Lyrics → Fetch lyrics from LRCLIB**.
-- Cache bisa dihapus di **Settings → Data → Clear lyrics cache**.
+- Diambil dari [LRCLIB](https://lrclib.net) hanya saat panel lirik dibuka (hanya mengirim metadata lagu, tanpa data pribadi) dan di-cache lokal selama 30 hari.
+- Warna highlight baris aktif & *accent bar* bisa dikustom di **Settings → Lyrics** (swatch atau hex `#RRGGBB`).
+- Cache dapat dihapus kapan saja melalui **Settings → General / Data → Clear lyrics cache**.
 
 Pengaturan disimpan di:
 
-```
+```text
 %LOCALAPPDATA%\DynamicIsland\settings.json
 ```
 
-Path ini sengaja dipertahankan dari versi sebelumnya supaya setting lama tetap terbaca.
-Nama produk dan file yang kamu jalankan adalah **Aster**.
+> Path folder tetap menggunakan `DynamicIsland` demi kompatibilitas pengaturan dari versi sebelumnya; nama produk dan executable adalah **Aster**.
 
-## Build dari source
+---
 
-Prasyarat: Windows 10 1809+ / Windows 11, [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0).
+## Build dari Source
+
+Prasyarat: Windows 10 (1809+) / Windows 11, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```powershell
-# build debug
+# Build Debug
 .\build.ps1
 
-# build release self-contained (single exe)
+# Build Release
+.\build.ps1 -Release
+
+# Jalankan unit test (xUnit: jadwal sholat, parser lirik & notifikasi, accent, timer)
+.\build.ps1 -Test
+
+# Publish single-file self-contained exe ke dist\Aster.exe (terkompresi, ~71 MB)
 .\build.ps1 -Publish
+
+# Buat installer dist\Aster-Setup-<versi>.exe (butuh Inno Setup 6: winget install JRSoftware.InnoSetup)
+.\build.ps1 -Installer
 ```
 
-Atau manual:
+Installer memasang Aster per-user tanpa admin ke `%LOCALAPPDATA%\Programs\Aster`, membuat shortcut Start Menu, opsi "Start with Windows", dan uninstall bersih (pengaturan di `%LOCALAPPDATA%\DynamicIsland` tidak dihapus). Exe di dalam installer sengaja tidak dikompresi: unduhan ~49 MB (LZMA), dan app yang terpasang start lebih cepat serta memakai RAM ~45% lebih sedikit dibanding exe portable terkompresi.
+
+Atau langsung dengan `dotnet`:
 
 ```powershell
 dotnet build src\DynamicIsland\DynamicIsland.csproj -c Debug
@@ -209,81 +222,161 @@ dotnet publish src\DynamicIsland\DynamicIsland.csproj -c Release -r win-x64 `
   -p:EnableCompressionInSingleFile=true -o dist
 ```
 
-Jika SDK dipasang per-user (tanpa admin) di `%LOCALAPPDATA%\Microsoft\dotnet`,
-set `DOTNET_ROOT` ke folder tersebut sebelum menjalankan build Debug.
+Jika SDK dipasang per-user (tanpa admin) di `%LOCALAPPDATA%\Microsoft\dotnet`, `build.ps1` otomatis mendeteksi dan mengatur `DOTNET_ROOT`.
 
-## Struktur
+## Website
 
-Folder source, namespace, dan nama project internal tetap `DynamicIsland` untuk kompatibilitas.
-Nama produk, assembly, dan exe adalah **Aster**.
+Landing page ada di folder `website/`: Vite + React + TypeScript + Tailwind v4 dengan komponen [shadcn/ui](https://ui.shadcn.com) (Base UI, preset `b2FuHi30iG`). Isinya demo island interaktif yang memakai ukuran dan spring asli app, plus screenshot asli keempat tab. Butuh Node.js 20.19+ atau 22.12+.
 
+```powershell
+cd website
+npm install
+npm run dev
 ```
+
+Lalu buka alamat yang dicetak Vite (default `http://localhost:5173`). `npm run build` menghasilkan situs statis di `website/dist`, dan `npm run lint` menjalankan ESLint.
+
+Cover album di demo adalah potongan foto Bob Wick, Bureau of Land Management (public domain, Wikimedia Commons).
+
+## Logo & Ikon
+
+Logo Aster adalah pill hitam (island-nya) dengan dua mata kapsul putih dan bintang kecil merah muda `#F6A6C8`. Versi vektornya ada di [`docs/brand/aster-mark.svg`](docs/brand/aster-mark.svg).
+
+Semua ikon app dan website dibuat oleh satu skrip, jadi bentuk dan warnanya selalu sama. Butuh Python 3 dan [Pillow](https://pypi.org/project/pillow/) (`pip install pillow`).
+
+```powershell
+python -I tools\make-icons.py
+```
+
+Skrip ini menulis ulang:
+
+- `src/DynamicIsland/Assets/icon.ico` (16–256 px) dan `icon.png` untuk app dan tray
+- `website/public/icon.png`, `favicon-32.png`, dan `apple-touch-icon.png`
+- `docs/brand/aster-mark.svg`
+
+Di ukuran 16–32 px bintangnya dihilangkan dan mata dibulatkan ke piksel penuh supaya tetap tajam di tray. Ikon transparan diberi tepi terang tipis supaya pill hitamnya tidak hilang di taskbar gelap. Tambahkan `--sheet preview.png` untuk melihat semua ukuran di atas latar terang dan gelap.
+
+Logo di website digambar ulang dengan angka yang sama di `website/src/components/aster-mark.tsx`. Kalau bentuknya diubah, ubah juga file itu.
+
+---
+
+## Struktur Proyek
+
+Folder source, namespace, dan nama `.csproj` internal tetap `DynamicIsland` untuk kompatibilitas; nama produk, assembly, dan executable adalah **Aster**.
+
+```text
+DynamicIsland.sln
+build.ps1                        build, unit test, publish, dan installer (lihat Build dari Source)
+src/DynamicIsland/               app WPF (rincian di bawah)
+tests/DynamicIsland.Tests/       unit test xUnit: jadwal sholat, parser lirik & notifikasi, accent, timer
+installer/Aster.iss              skrip Inno Setup untuk installer per-user
+tools/make-icons.py              menggambar logo dan menulis semua ikon app & website
+docs/*.png                       screenshot untuk README
+docs/brand/aster-mark.svg        logo versi vektor
+website/                         landing page (rincian di bawah)
+DESIGN.md                        spesifikasi desain glassmorphism awal
+App.tsx, index.css               prototipe React dari spesifikasi itu
+```
+
+```text
 src/DynamicIsland/
-├─ App.xaml(.cs)              startup, single instance, service wiring
-├─ MainWindow.xaml(.cs)       window topmost/transparent, posisi, hit-test, tray commands
-├─ Controls/IslandView.*      notch, animasi, compact now-playing, header, dock, media UI, toast
-├─ Controls/WaveformScrubber.cs stylized waveform + seek
-├─ Controls/FocusView.*       UI focus timer (chips, countdown, progress, kontrol)
-├─ Controls/CameraView.*      tab kamera (preview, mirror, shutter, status)
-├─ Controls/ShelfView.*       file shelf (cards, drag-out, empty state, clear)
-├─ Controls/LyricsView.*      pane lirik (header, status, refresh, highlight, auto-scroll)
-├─ SettingsWindow.*           settings window dark (general, appearance, lyrics, focus, water, data)
+├─ App.xaml(.cs)                 startup, single-instance mutex, service wiring
+├─ MainWindow.xaml(.cs)          window topmost/transparent, hit-test, DPI sync, backdrop blur host
+├─ SettingsWindow.xaml(.cs)      settings window glassmorphism (General, Appearance, Lyrics, Focus, Water, About)
+├─ Controls/
+│  ├─ IslandView.xaml(.cs)       notch, spring morphing, compact pill, mascot, header, dock, media & toast UI
+│  ├─ IslandView.Activities.cs   live activities: split pill bubble, notifikasi, privacy dot, Bluetooth, hero art, sheen
+│  ├─ WaveformScrubber.cs        interactive stylized waveform scrubber + hover preview & drag-to-scrub
+│  ├─ MarqueeText.cs             smooth horizontal marquee untuk judul lagu panjang
+│  ├─ CameraView.xaml(.cs)       tab kamera studio 2-kolom (viewfinder 16:9, floating HUD, grip & shutter)
+│  ├─ ShelfView.xaml(.cs)        file shelf 2-kolom (drop/browse zone, glass file chips, drag-out)
+│  ├─ FocusView.xaml(.cs)        Pomodoro timer (glowing amber ring, session badge, segmented chips)
+│  └─ LyricsView.xaml(.cs)       kartu lirik sinkron (status badge, accent bar, hover seek, vertical fade)
 ├─ Services/
-│  ├─ MediaService.cs         WinRT GSMTC: now playing, artwork, kontrol
-│  ├─ ArtworkAccent.cs        sampling warna dominan album art
-│  ├─ LyricsService.cs        LRCLIB: fetch, parse LRC, cache, cancellation
-│  ├─ FocusService.cs         Pomodoro: phase, countdown, session counter, break suggestion
-│  ├─ CameraService.cs        WinRT MediaCapture: preview frames, mirror, full-res photo
-│  ├─ WaterService.cs         water reminder: interval, active hours, goal, daily count
-│  ├─ AudioService.cs         NAudio: volume + notifikasi
-│  ├─ BrightnessService.cs    WMI brightness
-│  ├─ BatteryService.cs       baterai/charging
-│  ├─ NetworkService.cs       status Wi-Fi
-│  ├─ FullscreenWatcher.cs    deteksi fullscreen
-│  ├─ SettingsService.cs      settings JSON
-│  ├─ StartupService.cs       autostart registry
-│  ├─ TrayService.cs          NotifyIcon + menu
-│  └─ DebugLog.cs             log debug (hanya build Debug)
-├─ Interop/NativeMethods.cs   P/Invoke Win32
-└─ Themes/Theme.xaml          warna, font, style tombol, toggle, input, tab
+│  ├─ BackdropBlurHost.cs        GPU desktop backdrop blur + vibrancy + hardware-antialiased rounded clip (+ bubble split pill)
+│  ├─ NotificationService.cs     notifikasi Windows (read-only wpndatabase.db) → peek di island
+│  ├─ PrivacyService.cs          deteksi app yang memakai kamera/mikrofon (ConsentStore registry)
+│  ├─ BluetoothService.cs        connect/disconnect perangkat Bluetooth + baterai
+│  ├─ AppIdentity.cs             nama & ikon app dari AUMID / path exe
+│  ├─ MediaService.cs            WinRT GSMTC: now playing, artwork, playback controls, multi-session switcher
+│  ├─ ArtworkAccent.cs           ekstraksi warna dominan album art
+│  ├─ LyricsService.cs           LRCLIB: fetch, LRC parser, cache lokal 30 hari
+│  ├─ FocusService.cs            Pomodoro: phase, countdown, persistent daily counter, break suggestion
+│  ├─ CameraService.cs           WinRT MediaCapture: preview frames, mirror, full-res photo capture
+│  ├─ WaterService.cs            water reminder: interval, active hours, daily goal
+│  ├─ AudioService.cs            NAudio: volume, scroll adjust, IMMNotificationClient, output switcher
+│  ├─ BrightnessService.cs       WMI brightness event-driven (dengan fallback polling)
+│  ├─ BatteryService.cs          status baterai & charging
+│  ├─ NetworkService.cs          status konektivitas Wi-Fi
+│  ├─ FullscreenWatcher.cs       deteksi aplikasi/game fullscreen
+│  ├─ SettingsService.cs         persistensi settings JSON
+│  ├─ ColorHex.cs                parser & formatter warna hex
+│  ├─ StartupService.cs          autostart Windows registry
+│  ├─ TrayService.cs             system tray NotifyIcon + context menu
+│  └─ DebugLog.cs                diagnostic log (khusus build Debug)
+├─ Interop/
+│  ├─ DCompGlassInterop.cs       Windows.UI.Composition & ComWrappers IGraphicsEffectD2D1Interop (tanpa NuGet)
+│  ├─ PolicyConfigInterop.cs     COM IPolicyConfig untuk ganti default audio playback device
+│  ├─ ShellItemInterop.cs        IShellItem / IShellItemImageFactory untuk nama & ikon app
+│  └─ NativeMethods.cs           P/Invoke Win32 (window styles, DWM, DPI, cursor, monitor)
+├─ Assets/                       ikon app, glass-noise.png, font Inter (Regular/Medium/SemiBold + OFL.txt)
+└─ Themes/Theme.xaml             glass brushes, tipografi, style tombol/toggle/tab/scrollbar
 ```
+
+```text
+website/
+├─ index.html                    judul, meta tag, og:image
+├─ public/                       ikon, og-image, screenshot tab (tabs/), cover album demo (art/)
+└─ src/
+   ├─ App.tsx                    susunan halaman; dock island di hero membuka tab yang sama di Tour
+   ├─ index.css                  token warna terang/gelap, animasi masuk, transisi ganti tema
+   ├─ lib/site.ts                versi, ukuran installer, link download & repo
+   ├─ sections/                  header, hero, features, tour, privacy, faq, cta, footer
+   └─ components/
+      ├─ island/                 demo island: ukuran asli dari IslandView, state demo, glyph
+      ├─ theme-toggle.tsx        ganti tema dengan lingkaran yang tumbuh dari tombol
+      ├─ aster-mark.tsx          logo (angka yang sama dengan tools/make-icons.py)
+      ├─ reveal.tsx              animasi muncul saat di-scroll
+      └─ ui/                     komponen shadcn/ui
+```
+
+---
+
+### Notifications
+- Aster adalah app Win32 *unpackaged*, sehingga API `UserNotificationListener` (butuh package identity) tidak tersedia. Sebagai gantinya Aster membaca riwayat notifikasi Windows milik user secara **read-only** dari `%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`. Tidak ada data yang dikirim ke mana pun.
+- Atur di **Settings → Notifications**: aktif/nonaktif, sembunyikan isi pesan (*message preview*), izinkan saat Focus berjalan, serta daftar app yang bisa di-*mute*/*unmute*.
+- Privacy indicator membaca `CapabilityAccessManager\ConsentStore` di registry (sumber yang sama dengan ikon privasi taskbar Windows); kamera Aster sendiri tidak dihitung.
+
+### Lokasi, Sholat & Cuaca
+- Isi kota di **Settings → General → Location** lalu tekan **Find**: hanya nama kota yang dikirim ke Open-Meteo Geocoding, sekali. Koordinat disimpan di `settings.json`.
+- Jadwal sholat dihitung di PC ini tanpa jaringan. Cuaca mengirim koordinat ke Open-Meteo tiap 30 menit (bisa dimatikan).
 
 ## Keterbatasan
 
-- **Memori** sekitar 250–320 MB untuk build self-contained (WPF + WinRT + runtime .NET).
-- **Brightness** hanya untuk layar internal laptop. Monitor eksternal butuh DDC/CI (belum diimplementasikan).
-- **Metadata media** tergantung aplikasi. Spotify/YouTube/Apple Music berjalan baik; app DRM tertentu tidak mengekspos metadata.
-- **Waveform** bersifat stylized: Windows media session tidak memberi sample audio, jadi tinggi bar
-  dibuat deterministik dari judul/artis, bukan dari gelombang suara asli. Waveform audio asli butuh
-  WASAPI loopback + FFT.
-- **Album accent** diambil dari warna dominan artwork; cover grayscale atau sangat gelap memakai
-  fallback `#F6A6C8`.
-- **Lyrics** tergantung ketersediaan di LRCLIB; beberapa track tidak punya lirik atau server bisa sedang sibuk. Tombol refresh tersedia.
-- **Fullscreen exclusive** tidak bisa ditimpa; island akan disembunyikan.
-- **Focus timer** belum persist kalau app ditutup atau PC sleep; timer dihitung wall-clock.
-- **Water reminder** hanya muncul saat island terlihat; reminder yang jatuh tempo saat app tersembunyi
-  akan ditampilkan begitu island muncul lagi. Counter disimpan per tanggal lokal.
-- **Camera** membutuhkan izin kamera Windows dan bisa gagal kalau kamera sedang dipakai app lain.
-  Preview di-throttle ~15fps (640×360); foto tetap full-resolution. Kamera hanya hidup saat tab
-  Camera terbuka dan island expanded.
-- **Snapshot** disimpan ke folder Pictures pengguna; kalau OneDrive mengalihkan Pictures, file
-  ikut masuk ke folder OneDrive tersebut.
-- **File shelf** menyimpan referensi path, bukan salinan. Kalau file aslinya dipindah/dihapus,
-  card berubah jadi Missing. Shelf kosong saat app ditutup.
-- **Glass** memakai frosted effect (transparan + gradient + noise), bukan backdrop blur real.
-  Acrylic Windows sempat dicoba, tetapi memblur seluruh window 760×460 dan merusak bentuk island,
-  jadi tidak dipakai.
-- **Bouncy** adalah spring overshoot halus; kalau terasa terlalu banyak, matikan di Appearance.
-- **Installer belum ditandatangani**, sehingga SmartScreen memberi peringatan.
+- **Memori**: sekitar 200–220 MB untuk versi installer, dan ~370 MB untuk exe portable terkompresi (assembly didekompresi ke memori saat start).
+- **GPU Glassmorphism**: memerlukan dukungan `Windows.UI.Composition` `HostBackdropBrush` (Windows 10 1809+ / Windows 11 dengan GPU aktif). Pada sesi RDP/VM tertentu yang tidak mendukung, Aster otomatis *fallback* ke mode kaca transparan biasa.
+- **Brightness**: hanya untuk layar internal laptop. Monitor eksternal membutuhkan DDC/CI (belum diimplementasikan).
+- **Metadata media**: bergantung pada aplikasi pemutar (Spotify, YouTube, Apple Music berjalan baik; app DRM tertentu mungkin tidak mengekspos metadata).
+- **Waveform**: bersifat *stylized* deterministik dari metadata lagu (Windows media session tidak menyediakan sampel audio mentah).
+- **Album accent**: diambil dari warna dominan artwork; cover grayscale atau sangat gelap memakai fallback `#F6A6C8`.
+- **Lyrics**: bergantung pada ketersediaan di LRCLIB.
+- **Fullscreen exclusive**: tidak dapat ditimpa oleh window topmost standar; island otomatis disembunyikan.
+- **Camera**: memerlukan izin kamera Windows; preview di-throttle ~15fps (`640×360`) agar ringan, sedangkan foto tetap *full-resolution*. Jika OneDrive mengalihkan folder Pictures, hasil foto ikut tersimpan ke folder tersebut.
+- **Notifikasi**: muncul ~1 detik setelah Windows mencatatnya; notifikasi yang disembunyikan Windows (mis. app yang notifikasinya dimatikan di Windows Settings) tidak tercatat sehingga juga tidak tampil.
+- **Unsigned binary**: executable belum ditandatangani, sehingga Windows SmartScreen dapat menampilkan peringatan saat pertama kali dijalankan.
+
+---
 
 ## Roadmap
 
-Fitur yang belum ada di versi ini: to-do dengan reminder.
+Ide pengembangan berikutnya: quick reply notifikasi dan dukungan multi-monitor (saat ini island selalu tampil di monitor utama).
+
+---
 
 ## Lisensi
 
 MIT — lihat [LICENSE](LICENSE).
 
-UI memakai [Inter](https://rsms.me/inter/) oleh The Inter Project Authors, dengan lisensi
-SIL Open Font License 1.1. Teks lisensi ada di `src/DynamicIsland/Assets/Fonts/OFL.txt`
-dan disertakan di ZIP rilis.
+UI memakai font [Inter](https://rsms.me/inter/) oleh The Inter Project Authors dengan lisensi SIL Open Font License 1.1 (teks lisensi ada di `src/DynamicIsland/Assets/Fonts/OFL.txt`).
+
+Website memakai font Inter dan [DM Sans](https://fonts.google.com/specimen/DM+Sans) (The DM Sans Project Authors), keduanya dengan lisensi SIL Open Font License 1.1 dan dimuat dari paket [Fontsource](https://fontsource.org). Cover album di demo website adalah foto public domain dari Wikimedia Commons (lihat bagian Website).

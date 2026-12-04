@@ -40,6 +40,11 @@ public sealed class CameraService : IDisposable
     private byte[]? _sourcePixels;
     private byte[]? _previewPixels;
     private Windows.Storage.Streams.Buffer? _transferBuffer;
+    private int[]? _downscaleX0;
+    private int[]? _downscaleX1;
+    private float[]? _downscaleXf;
+    private int _downscaleSourceWidth;
+    private int _downscaleTargetWidth;
     private bool _disposed;
 
     public CameraState State { get; private set; } = CameraState.Idle;
@@ -143,14 +148,15 @@ public sealed class CameraService : IDisposable
     /// <summary>Captures a full-resolution photo while the preview is live.</summary>
     public async Task<string?> CapturePhotoAsync(string directory)
     {
-        var capture = _capture;
-        if (capture is null || !_running)
-        {
-            return null;
-        }
-
+        await _gate.WaitAsync();
         try
         {
+            var capture = _capture;
+            if (_disposed || capture is null || !_running)
+            {
+                return null;
+            }
+
             var folder = await Windows.Storage.StorageFolder.GetFolderFromPathAsync(directory);
             var file = await folder.CreateFileAsync(
                 $"camera-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
@@ -166,6 +172,10 @@ public sealed class CameraService : IDisposable
         {
             DebugLog.Write($"camera photo failed: {ex}");
             return null;
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 
@@ -395,7 +405,7 @@ public sealed class CameraService : IDisposable
         }
     }
 
-    private static void Downscale(
+    private void Downscale(
         byte[] source,
         int sourceWidth,
         int sourceHeight,
@@ -411,25 +421,38 @@ public sealed class CameraService : IDisposable
             return;
         }
 
-        var x0s = new int[targetWidth];
-        var x1s = new int[targetWidth];
-        var xfs = new float[targetWidth];
-        var scaleX = (float)sourceWidth / targetWidth;
-
-        for (var x = 0; x < targetWidth; x++)
+        if (_downscaleX0 is null ||
+            _downscaleX1 is null ||
+            _downscaleXf is null ||
+            _downscaleSourceWidth != sourceWidth ||
+            _downscaleTargetWidth != targetWidth)
         {
-            var sx = (x + 0.5f) * scaleX - 0.5f;
-            var x0 = (int)MathF.Floor(sx);
-            if (x0 < 0)
-            {
-                x0 = 0;
-                sx = 0;
-            }
+            _downscaleSourceWidth = sourceWidth;
+            _downscaleTargetWidth = targetWidth;
+            _downscaleX0 = new int[targetWidth];
+            _downscaleX1 = new int[targetWidth];
+            _downscaleXf = new float[targetWidth];
 
-            x0s[x] = x0;
-            x1s[x] = Math.Min(x0 + 1, sourceWidth - 1);
-            xfs[x] = sx - x0;
+            var scaleX = (float)sourceWidth / targetWidth;
+            for (var x = 0; x < targetWidth; x++)
+            {
+                var sx = (x + 0.5f) * scaleX - 0.5f;
+                var x0 = (int)MathF.Floor(sx);
+                if (x0 < 0)
+                {
+                    x0 = 0;
+                    sx = 0;
+                }
+
+                _downscaleX0[x] = x0;
+                _downscaleX1[x] = Math.Min(x0 + 1, sourceWidth - 1);
+                _downscaleXf[x] = sx - x0;
+            }
         }
+
+        var x0s = _downscaleX0;
+        var x1s = _downscaleX1;
+        var xfs = _downscaleXf;
 
         var scaleY = (float)sourceHeight / targetHeight;
 
@@ -527,6 +550,11 @@ public sealed class CameraService : IDisposable
         _sourcePixels = null;
         _previewPixels = null;
         _transferBuffer = null;
+        _downscaleX0 = null;
+        _downscaleX1 = null;
+        _downscaleXf = null;
+        _downscaleSourceWidth = 0;
+        _downscaleTargetWidth = 0;
         DebugLog.Write("camera stop: done");
     }
 

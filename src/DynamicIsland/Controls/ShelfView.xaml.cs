@@ -4,8 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DynamicIsland.Services;
+using Microsoft.Win32;
 
 namespace DynamicIsland.Controls;
 
@@ -14,15 +16,20 @@ public readonly record struct ShelfAddResult(int Added, int Rejected, bool Full)
 public partial class ShelfView : UserControl
 {
     private const int MaxItems = 8;
-    private const double CardWidth = 106;
-    private const double CardHeight = 65;
 
     private static readonly Brush MissingBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x6B, 0x63));
-    private static readonly Brush MutedBrush = CreateFrozenBrush(Color.FromRgb(0x5E, 0x5E, 0x66));
+    private static readonly Brush MutedBrush = CreateFrozenBrush(Color.FromRgb(0x6E, 0x6E, 0x78));
+    private static readonly Brush DropZoneRestBg = CreateFrozenBrush(Color.FromArgb(0x08, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush DropZoneHoverBg = CreateFrozenBrush(Color.FromArgb(0x13, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush DropZoneRestDash = CreateFrozenBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush DropZoneHoverDash = CreateFrozenBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush DropIconRestBg = CreateFrozenBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush DropIconHoverBg = CreateFrozenBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
 
     private readonly List<ShelfItem> _items = new();
     private readonly DispatcherTimer _existenceTimer;
     private readonly FontFamily _uiFont;
+    private readonly FontFamily _glyphFont;
 
     private Point _dragStart;
     private ShelfItem? _dragItem;
@@ -37,6 +44,7 @@ public partial class ShelfView : UserControl
     {
         InitializeComponent();
         _uiFont = (FontFamily)FindResource("UiFont");
+        _glyphFont = (FontFamily)FindResource("GlyphFont");
 
         _existenceTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -48,6 +56,7 @@ public partial class ShelfView : UserControl
         Unloaded += OnUnloaded;
 
         Render();
+        ApplyShelfMode();
     }
 
     public ShelfAddResult AddPaths(IReadOnlyList<string> paths)
@@ -149,21 +158,27 @@ public partial class ShelfView : UserControl
 
     private void Render()
     {
-        ShelfGrid.Children.Clear();
+        ShelfList.Children.Clear();
 
-        foreach (var item in _items)
+        for (var i = 0; i < _items.Count; i++)
         {
-            ShelfGrid.Children.Add(CreateCard(item));
+            ShelfList.Children.Add(CreateChip(_items[i], isLast: i == _items.Count - 1));
         }
 
         var hasItems = _items.Count > 0;
-        ShelfGrid.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
-        EmptyState.Visibility = hasItems ? Visibility.Collapsed : Visibility.Visible;
-        ShelfCount.Text = $"{_items.Count}/{MaxItems}";
+        var isFull = _items.Count >= MaxItems;
+        ShelfScroll.Visibility = hasItems && !_clipboardMode ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = !hasItems && !_clipboardMode ? Visibility.Visible : Visibility.Collapsed;
+        ShelfCount.Text = $"{_items.Count} / {MaxItems}";
         ClearButton.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
+        BrowseTrigger.Cursor = isFull ? Cursors.Arrow : Cursors.Hand;
+        BrowseTrigger.Opacity = isFull ? 0.5 : 1;
+        BrowseTrigger.ToolTip = isFull
+            ? "Shelf is full (8 / 8)"
+            : "Drop files here or click to browse";
     }
 
-    private Border CreateCard(ShelfItem item)
+    private Border CreateChip(ShelfItem item, bool isLast)
     {
         var badgeBackground = CreateFrozenBrush(Color.FromArgb(
             0x26,
@@ -172,79 +187,105 @@ public partial class ShelfView : UserControl
             item.BadgeColor.B));
         var badgeForeground = CreateFrozenBrush(item.BadgeColor);
 
-        var badge = new Border
+        Border badge;
+        if (item.Exists && item.Thumbnail is not null)
         {
-            Width = 30,
-            Height = 30,
-            CornerRadius = new CornerRadius(8),
-            Background = badgeBackground,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
+            badge = new Border
             {
-                Text = item.BadgeText,
-                FontFamily = _uiFont,
-                FontSize = 8.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = badgeForeground,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
-        };
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(8),
+                BorderBrush = CreateFrozenBrush(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF)),
+                BorderThickness = new Thickness(1),
+                ClipToBounds = true,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new ImageBrush(item.Thumbnail) { Stretch = Stretch.UniformToFill }
+            };
+        }
+        else
+        {
+            badge = new Border
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(8),
+                Background = badgeBackground,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = item.BadgeText,
+                    FontFamily = _uiFont,
+                    FontSize = 8,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = badgeForeground,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+        }
 
         var name = new TextBlock
         {
             Text = item.Name,
             FontFamily = _uiFont,
-            FontSize = 9.5,
-            FontWeight = FontWeights.SemiBold,
+            FontSize = 11,
+            FontWeight = FontWeights.Medium,
             Foreground = (Brush)FindResource("TextPrimary"),
-            TextWrapping = TextWrapping.Wrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            LineHeight = 12,
-            MaxHeight = 26,
-            Margin = new Thickness(0, 0, 14, 0),
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var size = new TextBlock
+        var metaLabel = BuildMetaLabel(item);
+        var meta = new TextBlock
         {
-            Text = GetSizeLabel(item),
+            Text = metaLabel,
             FontFamily = _uiFont,
-            FontSize = 8,
+            FontSize = 8.5,
             Foreground = item.Exists ? MutedBrush : MissingBrush,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(0, 1, 0, 0)
+            Margin = new Thickness(0, 1.5, 0, 0)
         };
 
-        var content = new Grid { Margin = new Thickness(7) };
-        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
-        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
-        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var textStack = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0)
+        };
+        textStack.Children.Add(name);
+        textStack.Children.Add(meta);
 
-        Grid.SetRowSpan(badge, 2);
-        Grid.SetColumn(name, 2);
-        Grid.SetColumn(size, 2);
-        Grid.SetRow(size, 1);
-
-        content.Children.Add(badge);
-        content.Children.Add(name);
-        content.Children.Add(size);
+        var reveal = new Button
+        {
+            Style = (Style)FindResource("MiniIconButton"),
+            Width = 22,
+            Height = 22,
+            Margin = new Thickness(0, 0, 2, 0),
+            ToolTip = "Reveal in Explorer",
+            IsEnabled = item.Exists,
+            Content = new TextBlock
+            {
+                Text = "\uE8DA",
+                FontFamily = _glyphFont,
+                FontSize = 10
+            }
+        };
+        reveal.Click += (_, e) =>
+        {
+            RevealInExplorer(item);
+            e.Handled = true;
+        };
 
         var remove = new Button
         {
-            Style = (Style)FindResource("GlyphButton"),
-            Width = 16,
-            Height = 16,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Top,
+            Style = (Style)FindResource("MiniIconButton"),
+            Width = 22,
+            Height = 22,
             ToolTip = "Remove from shelf",
             Content = new TextBlock
             {
                 Text = "\u00D7",
                 FontFamily = _uiFont,
-                FontSize = 11,
+                FontSize = 12,
                 Margin = new Thickness(0, -1, 0, 0)
             }
         };
@@ -254,28 +295,93 @@ public partial class ShelfView : UserControl
             e.Handled = true;
         };
 
-        var root = new Grid();
-        root.Children.Add(content);
-        root.Children.Add(remove);
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0.45
+        };
+        actions.Children.Add(reveal);
+        actions.Children.Add(remove);
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(9) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        Grid.SetColumn(badge, 0);
+        Grid.SetColumn(textStack, 2);
+        Grid.SetColumn(actions, 3);
+
+        grid.Children.Add(badge);
+        grid.Children.Add(textStack);
+        grid.Children.Add(actions);
 
         var card = new Border
         {
-            Style = (Style)FindResource("ShelfCard"),
-            Width = CardWidth,
-            Height = CardHeight,
-            Margin = new Thickness(3),
+            Style = (Style)FindResource("ShelfChipCard"),
+            Padding = new Thickness(8, 6, 6, 6),
+            Margin = isLast ? new Thickness(0) : new Thickness(0, 0, 0, 6),
             Tag = item,
-            ToolTip = item.Path,
+            ToolTip = $"{item.Path}\nDrag out to copy \u00B7 Double-click to open",
             Cursor = item.Exists ? Cursors.Hand : Cursors.Arrow,
             Opacity = item.Exists ? 1 : 0.55,
-            Child = root
+            Child = grid
         };
 
+        card.MouseEnter += (_, _) => actions.Opacity = 1;
+        card.MouseLeave += (_, _) => actions.Opacity = 0.45;
         card.PreviewMouseLeftButtonDown += OnCardMouseDown;
         card.PreviewMouseMove += OnCardMouseMove;
         card.MouseLeftButtonDown += OnCardMouseLeftButtonDown;
+        card.MouseRightButtonUp += OnCardMouseRightButtonUp;
 
         return card;
+    }
+
+    private static string BuildMetaLabel(ShelfItem item)
+    {
+        var size = GetSizeLabel(item);
+        if (!item.Exists)
+        {
+            return size;
+        }
+
+        try
+        {
+            var parent = Path.GetFileName(Path.GetDirectoryName(item.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+            if (!string.IsNullOrWhiteSpace(parent))
+            {
+                return $"{size} \u00B7 {parent}";
+            }
+        }
+        catch
+        {
+            // Ignore invalid parent paths.
+        }
+
+        return size;
+    }
+
+    private static void RevealInExplorer(ShelfItem item)
+    {
+        if (!item.Exists)
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.Path}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"shelf reveal failed: {ex}");
+        }
     }
 
     private void OnCardMouseDown(object sender, MouseButtonEventArgs e)
@@ -367,6 +473,66 @@ public partial class ShelfView : UserControl
         catch (Exception ex)
         {
             DebugLog.Write($"shelf open failed: {ex}");
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnCardMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: ShelfItem item } || !item.Exists)
+        {
+            return;
+        }
+
+        RevealInExplorer(item);
+        e.Handled = true;
+    }
+
+    private void OnDropZoneMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (_items.Count >= MaxItems)
+        {
+            return;
+        }
+
+        DropZoneBg.Background = DropZoneHoverBg;
+        DropZoneDash.Stroke = DropZoneHoverDash;
+        DropIconBadge.Background = DropIconHoverBg;
+    }
+
+    private void OnDropZoneMouseLeave(object sender, MouseEventArgs e)
+    {
+        DropZoneBg.Background = DropZoneRestBg;
+        DropZoneDash.Stroke = DropZoneRestDash;
+        DropIconBadge.Background = DropIconRestBg;
+    }
+
+    private void OnBrowseClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_items.Count >= MaxItems)
+        {
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Add files to Aster Shelf",
+            Multiselect = true,
+            CheckFileExists = true
+        };
+
+        DragOutChanged?.Invoke(true);
+        try
+        {
+            if (dialog.ShowDialog() == true && dialog.FileNames.Length > 0)
+            {
+                AddPaths(dialog.FileNames);
+            }
+        }
+        finally
+        {
+            DragOutChanged?.Invoke(false);
         }
 
         e.Handled = true;
@@ -487,6 +653,10 @@ public partial class ShelfView : UserControl
                 Color.FromRgb(0xC0, 0x8C, 0xFF),
             "MP4" or "MOV" or "MKV" or "AVI" or "WEBM" =>
                 Color.FromRgb(0xFF, 0x8A, 0xB8),
+            "CS" or "PS1" or "JS" or "TS" or "TSX" or "JSX" or "PY" or "HTML" or "CSS" or "SH" or "BAT" or "SQL" =>
+                Color.FromRgb(0x67, 0xD8, 0xEF),
+            "JSON" or "XAML" or "XML" or "YAML" or "YML" or "CSPROJ" or "SLN" or "TOML" or "INI" =>
+                Color.FromRgb(0xB7, 0x94, 0xFF),
             _ => Color.FromRgb(0x94, 0x94, 0x9C)
         };
 
@@ -500,6 +670,42 @@ public partial class ShelfView : UserControl
         return brush;
     }
 
+    private static BitmapImage? TryLoadThumbnail(string path, bool isDirectory, bool exists)
+    {
+        if (isDirectory || !exists)
+        {
+            return null;
+        }
+
+        var ext = Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
+        if (ext is not ("PNG" or "JPG" or "JPEG" or "BMP" or "GIF" or "WEBP" or "ICO"))
+        {
+            return null;
+        }
+
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length == 0 || info.Length > 25 * 1024 * 1024)
+            {
+                return null;
+            }
+
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 64;
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private sealed class ShelfItem
     {
         public ShelfItem(string path, string name, bool isDirectory, bool exists)
@@ -509,6 +715,7 @@ public partial class ShelfView : UserControl
             IsDirectory = isDirectory;
             Exists = exists;
             (BadgeText, BadgeColor) = GetBadge(path, isDirectory);
+            Thumbnail = TryLoadThumbnail(path, isDirectory, exists);
         }
 
         public string Path { get; }
@@ -517,5 +724,6 @@ public partial class ShelfView : UserControl
         public bool Exists { get; set; }
         public string BadgeText { get; }
         public Color BadgeColor { get; }
+        public BitmapImage? Thumbnail { get; }
     }
 }

@@ -1,0 +1,335 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+
+/* Inside the dark page, an element marked .light (the theme toggle's copy of
+   the old page) gets no dark: styles */
+@custom-variant dark (&:is(.dark *):not(:where(.dark .light *)));
+
+/* .light lets an element inside the dark page use the light tokens (the theme
+   toggle's copy of the old page) */
+:root,
+.light {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.81 0.09 350);
+  --primary-foreground: oklch(0.23 0.04 350);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.66 0.15 350);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.81 0.09 350);
+  --primary-foreground: oklch(0.23 0.04 350);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.81 0.09 350);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-heading: "DM Sans Variable", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+/* Entrance on load: the page settles in from the top, then the island drops in.
+   Delays are set per element with [--enter-delay:…].
+   Backwards, not both: the keyframes only have a `from`, so the end is the
+   element's own style anyway, and an animation left holding its end keeps the
+   element on its own layer in Chromium. The navbar's backdrop-blur then sees
+   only that layer, not the page behind it, and stops blurring. */
+@layer components {
+  .enter,
+  .enter-down,
+  .enter-stage,
+  .enter-glow {
+    animation-duration: 900ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: backwards;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+  .enter {
+    animation-name: enter-up;
+  }
+  .enter-down {
+    animation-name: enter-down;
+    animation-duration: 700ms;
+  }
+  .enter-stage {
+    animation-name: enter-stage;
+    animation-duration: 1100ms;
+  }
+  .enter-glow {
+    animation-name: enter-fade;
+    animation-duration: 1600ms;
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@keyframes enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@keyframes enter-stage {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.97);
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .enter-down,
+  .enter-stage,
+  .enter-glow {
+    animation-name: enter-fade;
+    animation-duration: 300ms;
+    animation-delay: 0ms;
+  }
+}
+
+/* Theme switch: the new page grows out of the toggle as a circle
+   (theme-toggle.tsx sets the centre and radius), instead of the browser's
+   default crossfade. The animation lives in CSS so it is already applied on
+   the first frame of the transition; started from JavaScript it could land a
+   frame late and flash the whole new theme first. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Ease in and out: the area grows with the radius squared, so a strong
+   ease-out would cover the page in the first fifth */
+.theme-reveal::view-transition-new(root) {
+  animation: theme-reveal 700ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+/* Firefox and Zen get a copy of the old page over the real one instead of a
+   view transition (theme-toggle.tsx says why). It stands in for <body>. */
+.theme-copy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+  }
+  to {
+    clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  }
+}
+
+/* The navbar's Download pill: a soft glow that slides across on hover */
+.nav-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(
+      40% 60% at 20% 50%,
+      oklch(81% 0.09 350 / 0.55),
+      transparent 70%
+    ),
+    radial-gradient(30% 50% at 80% 50%, oklch(100% 0 0 / 0.35), transparent 70%);
+  opacity: 0.55;
+  transform: translateX(-12%);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease-out;
+  pointer-events: none;
+}
+/* Same rule as the dark: variant */
+.nav-sheen:is(.dark *):not(:where(.dark .light *))::before {
+  background:
+    radial-gradient(
+      40% 60% at 20% 50%,
+      oklch(81% 0.09 350 / 0.6),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 50% at 80% 50%,
+      oklch(70% 0.02 285 / 0.35),
+      transparent 70%
+    );
+  opacity: 0.45;
+}
+.nav-sheen:hover::before,
+.nav-sheen:focus-visible::before {
+  opacity: 1;
+  transform: translateX(12%);
+}
+
+/* Scroll reveal: set by <Reveal>, once, when an element comes into view */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(4px);
+  transition:
+    opacity 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 600ms ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-sheen::before {
+    transition: none;
+    transform: none;
+  }
+  .reveal {
+    transform: none;
+    filter: none;
+    transition: opacity 300ms linear;
+    transition-delay: 0ms;
+  }
+}

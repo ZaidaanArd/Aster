@@ -19,6 +19,15 @@ public partial class App : Application
     private LyricsService? _lyrics;
     private WaterService? _water;
     private CameraService? _camera;
+    private NotificationService? _notifications;
+    private PrivacyService? _privacy;
+    private BluetoothService? _bluetooth;
+    private ScreenshotService? _screenshots;
+    private ClipboardService? _clipboard;
+    private TimerService? _timers;
+    private PrayerTimesService? _prayers;
+    private WeatherService? _weather;
+    private AudioVisualizerService? _visualizer;
     private TrayService? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -48,6 +57,18 @@ public partial class App : Application
         _lyrics = new LyricsService(_settings);
         _water = new WaterService(_settings);
         _camera = new CameraService();
+        _notifications = new NotificationService();
+        _privacy = new PrivacyService();
+        _bluetooth = new BluetoothService();
+        _screenshots = new ScreenshotService();
+        _clipboard = new ClipboardService(_settings);
+        _timers = new TimerService();
+        _prayers = new PrayerTimesService(_settings);
+        _weather = new WeatherService(_settings);
+        _visualizer = new AudioVisualizerService();
+        // Compute prayer times before the island loads so the header shows them immediately.
+        _prayers.Start();
+        _weather.Start();
 
         var window = new MainWindow(
             _settings,
@@ -60,9 +81,23 @@ public partial class App : Application
             _focus,
             _lyrics,
             _water,
-            _camera);
+            _camera,
+            _notifications,
+            _privacy,
+            _bluetooth,
+            _screenshots,
+            _clipboard,
+            _timers,
+            _prayers,
+            _weather,
+            _visualizer);
         MainWindow = window;
         window.Show();
+
+        _notifications.Start();
+        _privacy.Start();
+        _bluetooth.Start();
+        _screenshots.Start();
 
         _tray = new TrayService(window, _settings, () => Shutdown());
 
@@ -82,6 +117,14 @@ public partial class App : Application
         _lyrics?.Dispose();
         _water?.Dispose();
         _camera?.Dispose();
+        _notifications?.Dispose();
+        _privacy?.Dispose();
+        _bluetooth?.Dispose();
+        _screenshots?.Dispose();
+        _timers?.Dispose();
+        _prayers?.Dispose();
+        _weather?.Dispose();
+        _visualizer?.Dispose();
 
         if (_ownsMutex)
         {

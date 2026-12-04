@@ -24,6 +24,7 @@ public partial class CameraView : UserControl
     private readonly DispatcherTimer _statusTimer;
 
     private WriteableBitmap? _bitmap;
+    private string? _lastPhotoPath;
     private bool _active;
     private bool _loadingMirror;
     private bool _subscribed;
@@ -89,6 +90,11 @@ public partial class CameraView : UserControl
         MirrorToggle.IsChecked = _settings.Current.CameraMirror;
         _loadingMirror = false;
         ApplyMirror();
+    }
+
+    private void OnPreviewGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        PreviewClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -182,10 +188,10 @@ public partial class CameraView : UserControl
 
             PreviewPlaceholder.Visibility = Visibility.Collapsed;
             PreviewImage.Visibility = Visibility.Visible;
-            LiveChip.Visibility = Visibility.Visible;
+            BottomStatusPill.Visibility = Visibility.Visible;
             ShutterButton.IsEnabled = true;
 
-            _liveStatus = $"Live \u00B7 {frame.Width} \u00D7 {frame.Height}";
+            _liveStatus = $"{frame.Width} \u00D7 {frame.Height}";
             if (!_statusTimer.IsEnabled)
             {
                 StatusText.Text = _liveStatus;
@@ -224,24 +230,27 @@ public partial class CameraView : UserControl
             ? "Camera"
             : status.DeviceName;
 
-        HintText.Visibility = Visibility.Visible;
-
         switch (status.State)
         {
             case CameraState.Starting:
                 _statusTimer.Stop();
+                StopLivePulse();
                 SetHeader("STARTING", WarningDotBrush, WarningDotBrush);
+                ErrorActionsPanel.Visibility = Visibility.Collapsed;
                 MirrorToggle.IsEnabled = false;
                 ShutterButton.IsEnabled = false;
                 SwitchButton.Visibility = Visibility.Collapsed;
                 RetryButton.Visibility = Visibility.Collapsed;
                 OpenSettingsButton.Visibility = Visibility.Collapsed;
-                StatusText.Text = "Starting camera...";
+                CenterMessageText.Text = "Starting camera...";
+                StatusText.Text = "Starting...";
                 ShowPlaceholder();
                 break;
 
             case CameraState.Live:
                 SetHeader("LIVE", LiveDotBrush, LiveTextBrush);
+                StartLivePulse();
+                ErrorActionsPanel.Visibility = Visibility.Collapsed;
                 MirrorToggle.IsEnabled = true;
                 UpdateSwitchButton();
                 RetryButton.Visibility = Visibility.Collapsed;
@@ -249,7 +258,7 @@ public partial class CameraView : UserControl
 
                 _liveStatus = string.IsNullOrWhiteSpace(status.Message)
                     ? "Live"
-                    : $"Live \u00B7 {status.Message}";
+                    : status.Message;
 
                 if (!_statusTimer.IsEnabled)
                 {
@@ -258,56 +267,73 @@ public partial class CameraView : UserControl
 
                 if (_bitmap is null)
                 {
+                    CenterMessageText.Text = "Warming up...";
                     ShowPlaceholder();
+                }
+                else
+                {
+                    BottomStatusPill.Visibility = Visibility.Visible;
                 }
 
                 break;
 
             case CameraState.NoCamera:
                 _statusTimer.Stop();
+                StopLivePulse();
                 SetHeader("OFFLINE", MutedDotBrush, MutedDotBrush);
+                ErrorActionsPanel.Visibility = Visibility.Visible;
                 MirrorToggle.IsEnabled = false;
                 ShutterButton.IsEnabled = false;
                 SwitchButton.Visibility = Visibility.Collapsed;
                 RetryButton.Visibility = Visibility.Visible;
                 OpenSettingsButton.Visibility = Visibility.Collapsed;
-                StatusText.Text = status.Message ?? "No camera found";
+                CenterMessageText.Text = status.Message ?? "No camera found";
+                StatusText.Text = "No camera";
                 ShowPlaceholder();
                 break;
 
             case CameraState.AccessDenied:
                 _statusTimer.Stop();
+                StopLivePulse();
                 SetHeader("BLOCKED", ErrorDotBrush, ErrorTextBrush);
+                ErrorActionsPanel.Visibility = Visibility.Visible;
                 MirrorToggle.IsEnabled = false;
                 ShutterButton.IsEnabled = false;
                 SwitchButton.Visibility = Visibility.Collapsed;
                 RetryButton.Visibility = Visibility.Visible;
                 OpenSettingsButton.Visibility = Visibility.Visible;
-                StatusText.Text = "Camera access blocked";
+                CenterMessageText.Text = "Camera access blocked";
+                StatusText.Text = "Access blocked";
                 ShowPlaceholder();
                 break;
 
             case CameraState.Busy:
                 _statusTimer.Stop();
+                StopLivePulse();
                 SetHeader("BUSY", WarningDotBrush, WarningDotBrush);
+                ErrorActionsPanel.Visibility = Visibility.Visible;
                 MirrorToggle.IsEnabled = false;
                 ShutterButton.IsEnabled = false;
                 SwitchButton.Visibility = Visibility.Collapsed;
                 RetryButton.Visibility = Visibility.Visible;
                 OpenSettingsButton.Visibility = Visibility.Collapsed;
-                StatusText.Text = "Camera is in use by another app";
+                CenterMessageText.Text = "Camera is in use by another app";
+                StatusText.Text = "Camera busy";
                 ShowPlaceholder();
                 break;
 
             case CameraState.Error:
                 _statusTimer.Stop();
+                StopLivePulse();
                 SetHeader("ERROR", ErrorDotBrush, ErrorTextBrush);
+                ErrorActionsPanel.Visibility = Visibility.Visible;
                 MirrorToggle.IsEnabled = false;
                 ShutterButton.IsEnabled = false;
                 SwitchButton.Visibility = Visibility.Collapsed;
                 RetryButton.Visibility = Visibility.Visible;
                 OpenSettingsButton.Visibility = Visibility.Visible;
-                StatusText.Text = "Camera unavailable";
+                CenterMessageText.Text = "Camera unavailable";
+                StatusText.Text = "Unavailable";
                 ShowPlaceholder();
                 break;
 
@@ -328,29 +354,33 @@ public partial class CameraView : UserControl
     private void PrepareStarting()
     {
         _statusTimer.Stop();
+        StopLivePulse();
         SetHeader("STARTING", WarningDotBrush, WarningDotBrush);
+        ErrorActionsPanel.Visibility = Visibility.Collapsed;
         DeviceText.Text = "Camera";
         MirrorToggle.IsEnabled = false;
         ShutterButton.IsEnabled = false;
         SwitchButton.Visibility = Visibility.Collapsed;
         RetryButton.Visibility = Visibility.Collapsed;
         OpenSettingsButton.Visibility = Visibility.Collapsed;
-        StatusText.Text = "Starting camera...";
-        HintText.Visibility = Visibility.Visible;
+        CenterMessageText.Text = "Starting camera...";
+        StatusText.Text = "Starting...";
         ShowPlaceholder();
     }
 
     private void SetIdleUi()
     {
+        StopLivePulse();
         SetHeader("OFF", MutedDotBrush, MutedDotBrush);
+        ErrorActionsPanel.Visibility = Visibility.Collapsed;
         DeviceText.Text = "Camera";
         MirrorToggle.IsEnabled = false;
         ShutterButton.IsEnabled = false;
         SwitchButton.Visibility = Visibility.Collapsed;
         RetryButton.Visibility = Visibility.Collapsed;
         OpenSettingsButton.Visibility = Visibility.Collapsed;
+        CenterMessageText.Text = "Camera off";
         StatusText.Text = "Camera off";
-        HintText.Visibility = Visibility.Visible;
         ShowPlaceholder();
     }
 
@@ -365,17 +395,35 @@ public partial class CameraView : UserControl
     {
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewPlaceholder.Visibility = Visibility.Visible;
-        LiveChip.Visibility = Visibility.Collapsed;
+        BottomStatusPill.Visibility = Visibility.Collapsed;
     }
 
     private void ClearPreview()
     {
+        StopLivePulse();
         _bitmap = null;
         PreviewImage.Source = null;
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewPlaceholder.Visibility = Visibility.Visible;
-        LiveChip.Visibility = Visibility.Collapsed;
+        BottomStatusPill.Visibility = Visibility.Collapsed;
         ShutterButton.IsEnabled = false;
+    }
+
+    private void StartLivePulse()
+    {
+        var pulse = new DoubleAnimation(1.0, 0.32, TimeSpan.FromMilliseconds(950))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        CameraDot.BeginAnimation(OpacityProperty, pulse);
+    }
+
+    private void StopLivePulse()
+    {
+        CameraDot.BeginAnimation(OpacityProperty, null);
+        CameraDot.Opacity = 1;
     }
 
     private void ShowLiveStatus()
@@ -408,6 +456,11 @@ public partial class CameraView : UserControl
 
             var path = await _camera.CapturePhotoAsync(directory);
             path ??= SavePreview(directory);
+
+            if (path is not null)
+            {
+                UpdateLastPhotoPreview(path);
+            }
 
             StatusText.Text = path is null
                 ? "Could not save photo"
@@ -523,6 +576,62 @@ public partial class CameraView : UserControl
         catch (Exception ex)
         {
             DebugLog.Write($"camera settings launch failed: {ex}");
+        }
+    }
+
+    private void UpdateLastPhotoPreview(string path)
+    {
+        _lastPhotoPath = path;
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 96;
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            bmp.EndInit();
+            bmp.Freeze();
+
+            LastPhotoBrush.ImageSource = bmp;
+            LastPhotoButton.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            LastPhotoButton.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnLastPhotoClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_lastPhotoPath) || !File.Exists(_lastPhotoPath))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(_lastPhotoPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"camera open photo failed: {ex}");
+        }
+    }
+
+    private void OnOpenFolderClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                "Aster",
+                "Camera");
+            Directory.CreateDirectory(directory);
+            Process.Start(new ProcessStartInfo(directory) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"camera open folder failed: {ex}");
         }
     }
 

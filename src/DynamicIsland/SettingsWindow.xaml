@@ -1,6 +1,7 @@
 <Window x:Class="DynamicIsland.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:DynamicIsland.Controls"
         Title="Aster Settings"
         Width="740"
         Height="580"
@@ -55,6 +56,27 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Small coloured tile used for sidebar icons -->
+        <Style x:Key="NavTile" TargetType="Border">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NavGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource GlyphFont}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NavText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Geometry x:Key="DropGeometry">M4,0 C4,0 0.8,4.4 0.8,7 A3.2,3.2 0 0 0 7.2,7 C7.2,4.4 4,0 4,0 Z</Geometry>
     </Window.Resources>
 
     <Border x:Name="WindowSurface"
@@ -90,18 +112,7 @@
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center"
                             Margin="20,0,0,0">
-                    <Border Width="24"
-                            Height="24"
-                            CornerRadius="8"
-                            Background="#12FFFFFF"
-                            BorderBrush="#22FFFFFF"
-                            BorderThickness="1">
-                        <Ellipse Width="7"
-                                 Height="7"
-                                 Fill="{StaticResource LyricsAccent}"
-                                 HorizontalAlignment="Center"
-                                 VerticalAlignment="Center" />
-                    </Border>
+                    <Image Source="/Assets/icon.png" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="Aster"
                                FontFamily="{StaticResource UiFont}"
                                FontSize="13.5"
@@ -150,118 +161,79 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Margin="8,10,8,0">
-                            <RadioButton x:Name="NavGeneral"
-                                         Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="General"
-                                         Checked="OnNavChecked"
-                                         Margin="0,0,0,3">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE713;"
-                                               FontFamily="{StaticResource GlyphFont}"
-                                               FontSize="13"
-                                               Width="18"
-                                               TextAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="General"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
+                        <Grid Margin="8,10,8,0">
+                            <Border x:Name="NavHighlight"
+                                    Height="38"
+                                    VerticalAlignment="Top"
+                                    CornerRadius="10"
+                                    Background="#1F7C9CFF"
+                                    BorderBrush="#2E7C9CFF"
+                                    BorderThickness="1"
+                                    IsHitTestVisible="False">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="NavHighlightTransform" Y="0" />
+                                </Border.RenderTransform>
+                            </Border>
 
-                            <RadioButton Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="Appearance"
-                                         Checked="OnNavChecked"
-                                         Margin="0,0,0,3">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE790;"
-                                               FontFamily="{StaticResource GlyphFont}"
-                                               FontSize="13"
-                                               Width="18"
-                                               TextAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="Appearance"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-
-                            <RadioButton Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="Lyrics"
-                                         Checked="OnNavChecked"
-                                         Margin="0,0,0,3">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8BD;"
-                                               FontFamily="{StaticResource GlyphFont}"
-                                               FontSize="13"
-                                               Width="18"
-                                               TextAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="Lyrics"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-
-                            <RadioButton Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="Focus"
-                                         Checked="OnNavChecked"
-                                         Margin="0,0,0,3">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE916;"
-                                               FontFamily="{StaticResource GlyphFont}"
-                                               FontSize="13"
-                                               Width="18"
-                                               TextAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="Focus"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-
-                            <RadioButton Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="Water"
-                                         Checked="OnNavChecked"
-                                         Margin="0,0,0,3">
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Width="18">
-                                        <Path Width="9"
-                                              Height="12"
-                                              Stretch="Fill"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                              Data="M4,0 C4,0 0.8,4.4 0.8,7 A3.2,3.2 0 0 0 7.2,7 C7.2,4.4 4,0 4,0 Z" />
-                                    </Grid>
-                                    <TextBlock Text="Water"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-
-                            <RadioButton Style="{StaticResource SettingsNavItem}"
-                                         GroupName="SettingsNav"
-                                         Tag="About"
-                                         Checked="OnNavChecked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE946;"
-                                               FontFamily="{StaticResource GlyphFont}"
-                                               FontSize="13"
-                                               Width="18"
-                                               TextAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="About"
-                                               Margin="8,0,0,0"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-                        </StackPanel>
+                            <StackPanel x:Name="NavStack">
+                                <RadioButton x:Name="NavGeneral" Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="General" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintGray}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xE713;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="General" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="Appearance" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintPurple}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xE790;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="Appearance" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="Lyrics" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintPink}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xE8BD;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="Lyrics" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="Focus" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintOrange}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xE916;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="Focus" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="Water" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintTeal}">
+                                            <Path Data="{StaticResource DropGeometry}" Fill="White" Stretch="Uniform" Width="8" Height="11" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="Water" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="Notifications" Checked="OnNavChecked" Margin="0,0,0,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintRed}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xEA8F;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="Notifications" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource SettingsNavItem}" GroupName="SettingsNav" Tag="About" Checked="OnNavChecked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource NavTile}" Background="{StaticResource TintBlue}">
+                                            <TextBlock Style="{StaticResource NavGlyph}" Text="&#xE946;" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource NavText}" Text="About" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+                        </Grid>
 
                         <StackPanel Grid.Row="1" Margin="16,0,16,16">
                             <TextBlock x:Name="VersionText"
@@ -278,510 +250,627 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Margin="24,10,24,0">
-                        <TextBlock x:Name="PageTitle"
-                                   Text="General"
-                                   FontFamily="{StaticResource UiFont}"
-                                   FontSize="22"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimary}" />
-                        <TextBlock x:Name="PageSubtitle"
-                                   Text="Startup and fullscreen behavior."
-                                   FontFamily="{StaticResource UiFont}"
-                                   FontSize="11.5"
-                                   Foreground="{StaticResource TextSecondary}"
-                                   Margin="0,4,0,0"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
+                    <!-- Page header: big icon tile + title + subtitle -->
+                    <Grid Margin="24,6,24,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="PageIconTile"
+                                Width="42"
+                                Height="42"
+                                CornerRadius="12"
+                                Background="{StaticResource TintGray}"
+                                VerticalAlignment="Center">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.35" Color="#000000" />
+                            </Border.Effect>
+                            <Grid>
+                                <TextBlock x:Name="PageIconGlyph"
+                                           Text="&#xE713;"
+                                           FontFamily="{StaticResource GlyphFont}"
+                                           FontSize="19"
+                                           Foreground="White"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                                <Path x:Name="PageIconPath"
+                                      Data="{StaticResource DropGeometry}"
+                                      Fill="White"
+                                      Stretch="Uniform"
+                                      Width="14"
+                                      Height="19"
+                                      Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="PageTitle"
+                                       Text="General"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="21"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock x:Name="PageSubtitle"
+                                       Text="Startup, fullscreen, location, and Shelf behavior."
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,2,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
 
-                    <Grid Grid.Row="1" Margin="24,14,24,0">
-                        <!-- General -->
+                    <Grid Grid.Row="1" Margin="24,16,16,0">
+                        <!-- ═════════ General ═════════ -->
                         <ScrollViewer x:Name="GeneralPage"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="STARTUP" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="STARTUP" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkStartup"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Start with Windows" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Launch Aster automatically when you sign in." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE7E8;" Tint="{StaticResource TintGreen}" Title="Start with Windows" Description="Launch Aster automatically when you sign in.">
+                                            <CheckBox x:Name="ChkStartup" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE740;" Tint="{StaticResource TintBlue}" Title="Hide in fullscreen" Description="Step out of the way while games or videos are fullscreen.">
+                                            <CheckBox x:Name="ChkFullscreen" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="LOCATION" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="FULLSCREEN" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkFullscreen"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
+                                        <c:SettingsRow Glyph="&#xE909;" Tint="{StaticResource TintBlue}" Title="City" Description="Used for prayer times and weather." />
+                                        <Border Style="{StaticResource SettingsBlock}" Padding="54,0,14,12">
                                             <StackPanel>
-                                                <TextBlock Text="Hide in fullscreen" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Step out of the way while games or videos are fullscreen." Style="{StaticResource SettingsDescription}" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="TxtCity"
+                                                             Width="Auto"
+                                                             HorizontalAlignment="Stretch"
+                                                             HorizontalContentAlignment="Left"
+                                                             TextAlignment="Left"
+                                                             Style="{StaticResource DarkTextBox}"
+                                                             KeyDown="OnCityKeyDown" />
+                                                    <Button x:Name="FindCityButton"
+                                                            Grid.Column="1"
+                                                            Style="{StaticResource SettingsPrimaryButton}"
+                                                            Content="Find"
+                                                            Margin="8,0,0,0"
+                                                            Click="OnFindCityClick" />
+                                                </Grid>
+                                                <TextBlock x:Name="LocationStatusText"
+                                                           Style="{StaticResource SettingsDescription}"
+                                                           Margin="0,6,0,0" />
                                             </StackPanel>
-                                        </CheckBox>
+                                        </Border>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE708;" Tint="{StaticResource TintMint}" Title="Prayer times" Description="Next prayer in the header, a 30-minute countdown in the pill, and a reminder on time (Kemenag RI).">
+                                            <CheckBox x:Name="ChkPrayer" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE767;" Tint="{StaticResource TintOrange}" Title="Prayer chime" Description="Play a short sound with the reminder.">
+                                            <CheckBox x:Name="ChkPrayerChime" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE753;" Tint="{StaticResource TintTeal}" Title="Weather" Description="Temperature by the clock and a heads-up when rain is likely within the hour.">
+                                            <CheckBox x:Name="ChkWeather" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource SettingsFootnote}"
+                                           Text="Only the city name is sent to Open-Meteo when you press Find. Prayer times are calculated on this PC; weather refreshes every 30 minutes." />
+
+                                <TextBlock Text="SHELF" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xE722;" Tint="{StaticResource TintPurple}" Title="Screenshots to island" Description="New screenshots pop up in the island and land on the Shelf, ready to drag anywhere.">
+                                            <CheckBox x:Name="ChkScreenshotShelf" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE8C8;" Tint="{StaticResource TintIndigo}" Title="Clipboard history" Description="Your last 10 copies in Shelf → Clipboard. Memory only; password managers are skipped.">
+                                            <CheckBox x:Name="ChkClipboard" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Appearance -->
+                        <!-- ═════════ Appearance ═════════ -->
                         <ScrollViewer x:Name="AppearancePage"
                                       Visibility="Collapsed"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
+                                <!-- Live island preview -->
+                                <Border Style="{StaticResource SettingsGroup}" ClipToBounds="True">
+                                    <Grid Height="116">
+                                        <Border CornerRadius="13">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#FF331B3E" Offset="0" />
+                                                    <GradientStop Color="#FF1A1E3D" Offset="0.52" />
+                                                    <GradientStop Color="#FF143147" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Ellipse Width="160" Height="100" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-30,0,0,-35" Fill="#44F6A6C8" IsHitTestVisible="False">
+                                            <Ellipse.Effect>
+                                                <BlurEffect Radius="28" />
+                                            </Ellipse.Effect>
+                                        </Ellipse>
+                                        <Ellipse Width="150" Height="95" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-30,-25,0" Fill="#3854B4FF" IsHitTestVisible="False">
+                                            <Ellipse.Effect>
+                                                <BlurEffect Radius="28" />
+                                            </Ellipse.Effect>
+                                        </Ellipse>
+
+                                        <Border x:Name="PreviewIsland"
+                                                Width="248"
+                                                Height="84"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                CornerRadius="0,0,18,18"
+                                                Background="{StaticResource IslandGlassBackground}"
+                                                BorderBrush="{StaticResource IslandRimBrush}"
+                                                BorderThickness="0,0,1,1">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000" />
+                                            </Border.Effect>
+                                            <Grid Margin="12,9,12,8">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="12" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0">
+                                                    <TextBlock Text="Tue, 24 Nov" FontSize="7.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                                                    <Ellipse Width="5" Height="5" Fill="#242A3E" Stroke="#33FFFFFF" StrokeThickness="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <Border Width="13" Height="6" CornerRadius="1.5" BorderBrush="#66FFFFFF" BorderThickness="0.8">
+                                                            <Border Width="9" Margin="1" CornerRadius="0.8" HorizontalAlignment="Left" Background="{StaticResource AccentGreen}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="38" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="34" Height="34" CornerRadius="9" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                <GradientStop Color="#FF7A56B8" Offset="0" />
+                                                                <GradientStop Color="#FFF6A6C8" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,6,0">
+                                                        <TextBlock Text="Aster Preview" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                                                        <TextBlock x:Name="PreviewThemeLabel" Text="Obsidian · Attached" FontSize="8" Foreground="{StaticResource TextSecondary}" Margin="0,1,0,0" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="2" Width="22" Height="22" CornerRadius="11" Background="#F6A6C8" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#xE769;" FontFamily="{StaticResource GlyphFont}" FontSize="8" Foreground="#08080A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="SURFACE" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="ISLAND" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkMascot"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Margin="0,0,0,14"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Show mascot when idle" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="The clock fades into a pair of eyes when the island is idle." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="ChkMinimal"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Minimal notch" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Shrink the compact island to a thin 160 × 12 notch." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE790;" Tint="{StaticResource TintPurple}" Title="Surface theme" Description="How the island glass reflects ambient light and album colors." />
+                                        <Border Padding="54,0,14,12">
+                                            <UniformGrid x:Name="SurfaceThemeGrid" Columns="4">
+                                                <Button x:Name="ThemeObsidian" Style="{StaticResource DarkButton}" Tag="Obsidian" Margin="0,0,6,0" Padding="6,8" Click="OnSurfaceThemeClick">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <Border Width="22" Height="12" CornerRadius="6" Background="#E014141B" BorderBrush="#40FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                        <TextBlock Text="Obsidian" FontSize="10" HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="ThemeFrosted" Style="{StaticResource DarkButton}" Tag="Frosted" Margin="0,0,6,0" Padding="6,8" Click="OnSurfaceThemeClick">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <Border Width="22" Height="12" CornerRadius="6" Background="#88363E5E" BorderBrush="#90FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                        <TextBlock Text="Frosted" FontSize="10" HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="ThemeAlbumWash" Style="{StaticResource DarkButton}" Tag="AlbumWash" Margin="0,0,6,0" Padding="6,8" Click="OnSurfaceThemeClick">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <Border Width="22" Height="12" CornerRadius="6" BorderBrush="#66F6A6C8" BorderThickness="1" Margin="0,0,0,5">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                    <GradientStop Color="#FF5A3752" Offset="0" />
+                                                                    <GradientStop Color="#FF21172A" Offset="1" />
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <TextBlock Text="Album Wash" FontSize="10" HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="ThemePureOled" Style="{StaticResource DarkButton}" Tag="PureOled" Padding="6,8" Click="OnSurfaceThemeClick">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <Border Width="22" Height="12" CornerRadius="6" Background="#FF000000" BorderBrush="#26FFFFFF" BorderThickness="1" Margin="0,0,0,5" />
+                                                        <TextBlock Text="Pure OLED" FontSize="10" HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </Border>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintIndigo}" Title="Glass blur">
+                                            <c:SettingsRow.Description>Real-time GPU blur behind the island and settings.</c:SettingsRow.Description>
+                                            <Border CornerRadius="10" Background="#10FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Padding="2">
+                                                <UniformGrid x:Name="GlassBlurGrid" Columns="4">
+                                                    <Button Style="{StaticResource DarkButton}" Tag="0" Content="Off" FontSize="10" Padding="8,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="45" Content="Subtle" FontSize="10" Padding="8,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="75" Content="Frosted" FontSize="10" Padding="8,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                    <Button Style="{StaticResource DarkButton}" Tag="100" Content="Ultra" FontSize="10" Padding="8,4" BorderThickness="0" Click="OnGlassBlurClick" />
+                                                </UniformGrid>
+                                            </Border>
+                                        </c:SettingsRow>
+                                        <TextBlock x:Name="GlassBlurHint"
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   Margin="54,-6,14,10"
+                                                   Visibility="Collapsed" />
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="ISLAND" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="OVERLAYS" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkVolume"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Margin="0,0,0,14"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Volume overlay" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Show a small toast when system volume changes." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="ChkBrightness"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Brightness overlay" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Show a small toast when screen brightness changes." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE8A7;" Tint="{StaticResource TintBlue}" Title="Floating island" Description="Float 10 px below the top edge with full capsule corners.">
+                                            <CheckBox x:Name="ChkFloating" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE7F4;" Tint="{StaticResource TintGray}" Title="Minimal notch" Description="Shrink the compact island to a thin 160 × 12 notch.">
+                                            <CheckBox x:Name="ChkMinimal" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE71D;" Tint="{StaticResource TintPurple}" Title="Split pill" Description="Two live activities at once: the second drips out into its own bubble.">
+                                            <CheckBox x:Name="ChkSplitPill" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE945;" Tint="{StaticResource TintOrange}" Title="Bouncy open &amp; close" Description="A spring overshoot when the panel opens or closes.">
+                                            <CheckBox x:Name="ChkBouncy" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintYellow}" Title="Glass sheen" Description="A soft light that follows your cursor across the glass.">
+                                            <CheckBox x:Name="ChkSheen" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="MUSIC &amp; MASCOT" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="GLASS &amp; MOTION" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkGlass"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Margin="0,0,0,14"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Glass background" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Frosted glass instead of solid black. No backdrop blur, just layered glass." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="ChkBouncy"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Bouncy open/close" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Adds a spring overshoot when the panel opens or closes." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE790;" Tint="{StaticResource TintPink}" Title="Album color everywhere" Description="Dock, quick toggles, focus ring and lyric highlight follow the cover color.">
+                                            <CheckBox x:Name="ChkAccentEverywhere" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE9E9;" Tint="{StaticResource TintTeal}" Title="Live audio visualizer" Description="Equalizer, waveform and mascot react to the real music (analysed in memory only).">
+                                            <CheckBox x:Name="ChkVisualizer" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE76E;" Tint="{StaticResource TintYellow}" Title="Mascot when idle" Description="The clock fades into expressive eyes when nothing is happening.">
+                                            <CheckBox x:Name="ChkMascot" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE8D6;" Tint="{StaticResource TintPink}" Title="Mascot dances to music" Description="Tiny mascot eyes replace the pill equalizer and bob along.">
+                                            <CheckBox x:Name="ChkMascotDance" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="OVERLAYS &amp; VOLUME" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xE767;" Tint="{StaticResource TintBlue}" Title="Volume overlay" Description="A small toast when system volume changes.">
+                                            <CheckBox x:Name="ChkVolume" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintYellow}" Title="Brightness overlay" Description="A small toast when screen brightness changes.">
+                                            <CheckBox x:Name="ChkBrightness" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE962;" Tint="{StaticResource TintGray}" Title="Scroll to adjust volume" Description="Mouse wheel over the island raises or lowers system volume.">
+                                            <CheckBox x:Name="ChkScrollVolume" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE710;" Tint="{StaticResource TintIndigo}" Title="Volume per wheel notch">
+                                            <c:Stepper x:Name="TxtScrollStep" Minimum="1" Maximum="10" Suffix="%" ValueChanged="OnAudioStepperChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Lyrics -->
+                        <!-- ═════════ Lyrics ═════════ -->
                         <ScrollViewer x:Name="LyricsPage"
                                       Visibility="Collapsed"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="SOURCE" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="SOURCE" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkLyrics"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Fetch lyrics from LRCLIB" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Only title, artist, album, and duration are sent. The cache stays local." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE8BD;" Tint="{StaticResource TintPink}" Title="Fetch lyrics from LRCLIB" Description="Only title, artist, album and duration are sent. The cache stays local.">
+                                            <CheckBox x:Name="ChkLyrics" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE8D6;" Tint="{StaticResource TintPurple}" Title="Sing along in the pill" Description="The current synced line fills karaoke-style in the compact pill.">
+                                            <CheckBox x:Name="ChkPillLyrics" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
+                                <TextBlock Style="{StaticResource SettingsFootnote}"
+                                           Text="Lyrics out of sync? Use the − / + buttons in the lyrics card or Big lyrics; the correction is saved per song." />
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="HIGHLIGHT" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="HIGHLIGHT COLOR" Style="{StaticResource SettingsCardTitle}" />
-
-                                        <Grid Margin="0,0,0,10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
+                                        <c:SettingsRow Glyph="&#xE790;" Tint="{StaticResource TintIndigo}" Title="Active line color" Description="Hex #RRGGBB · default #7C9CFF (follows the album when “Album color everywhere” is on).">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border x:Name="LyricsColorPreview" Width="24" Height="24" CornerRadius="7" Background="#7C9CFF" BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,0,8,0" />
+                                                <TextBox x:Name="TxtLyricsColor" Style="{StaticResource DarkTextBox}" Width="86" TextAlignment="Center" MaxLength="7" LostFocus="OnLyricsColorLostFocus" KeyDown="OnLyricsColorKeyDown" />
+                                            </StackPanel>
+                                        </c:SettingsRow>
+                                        <Border Padding="54,0,14,14">
                                             <StackPanel>
-                                                <TextBlock Text="Active lyric line" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Used for the highlighted line in the lyrics card." Style="{StaticResource SettingsDescription}" />
+                                                <Border x:Name="LyricsColorPreviewLine" CornerRadius="10" Padding="10,8" Margin="0,0,0,10">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                            <GradientStop Color="#347C9CFF" Offset="0" />
+                                                            <GradientStop Color="#187C9CFF" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <TextBlock x:Name="LyricsColorPreviewLineText" Text="Active lyric line" FontFamily="{StaticResource UiFont}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextPrimary}" />
+                                                </Border>
+                                                <WrapPanel x:Name="LyricsColorSwatches">
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#7C9CFF" Tag="#7C9CFF" ToolTip="Blue" Click="OnLyricsColorSwatchClick" />
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#32D74B" Tag="#32D74B" ToolTip="Green" Click="OnLyricsColorSwatchClick" />
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#FFB86B" Tag="#FFB86B" ToolTip="Amber" Click="OnLyricsColorSwatchClick" />
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#FF6B9D" Tag="#FF6B9D" ToolTip="Pink" Click="OnLyricsColorSwatchClick" />
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#C08CFF" Tag="#C08CFF" ToolTip="Purple" Click="OnLyricsColorSwatchClick" />
+                                                    <Button Style="{StaticResource ColorSwatch}" Background="#F5F5F7" Tag="#F5F5F7" ToolTip="White" Click="OnLyricsColorSwatchClick" />
+                                                </WrapPanel>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Border x:Name="LyricsColorPreview"
-                                                        Width="26"
-                                                        Height="26"
-                                                        CornerRadius="8"
-                                                        Background="#7C9CFF"
-                                                        BorderBrush="#33FFFFFF"
-                                                        BorderThickness="1"
-                                                        Margin="0,0,8,0" />
-                                                <TextBox x:Name="TxtLyricsColor"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         Width="90"
-                                                         TextAlignment="Center"
-                                                         MaxLength="7"
-                                                         LostFocus="OnLyricsColorLostFocus"
-                                                         KeyDown="OnLyricsColorKeyDown" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <Border x:Name="LyricsColorPreviewLine"
-                                                CornerRadius="10"
-                                                Padding="10,8"
-                                                Margin="0,0,0,12">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#347C9CFF" Offset="0" />
-                                                    <GradientStop Color="#187C9CFF" Offset="1" />
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                            <TextBlock x:Name="LyricsColorPreviewLineText"
-                                                       Text="Active lyric line"
-                                                       FontFamily="{StaticResource UiFont}"
-                                                       FontSize="12"
-                                                       FontWeight="Medium"
-                                                       Foreground="{StaticResource TextPrimary}" />
                                         </Border>
-
-                                        <WrapPanel x:Name="LyricsColorSwatches" Margin="0,0,0,2">
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#7C9CFF" Tag="#7C9CFF" ToolTip="Blue" Click="OnLyricsColorSwatchClick" />
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#32D74B" Tag="#32D74B" ToolTip="Green" Click="OnLyricsColorSwatchClick" />
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#FFB86B" Tag="#FFB86B" ToolTip="Amber" Click="OnLyricsColorSwatchClick" />
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#FF6B9D" Tag="#FF6B9D" ToolTip="Pink" Click="OnLyricsColorSwatchClick" />
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#C08CFF" Tag="#C08CFF" ToolTip="Purple" Click="OnLyricsColorSwatchClick" />
-                                            <Button Style="{StaticResource ColorSwatch}" Background="#F5F5F7" Tag="#F5F5F7" ToolTip="White" Click="OnLyricsColorSwatchClick" />
-                                        </WrapPanel>
-
-                                        <TextBlock Text="Hex #RRGGBB · default #7C9CFF"
-                                                   Style="{StaticResource SettingsDescription}"
-                                                   Margin="0,0,0,0" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Focus -->
+                        <!-- ═════════ Focus ═════════ -->
                         <ScrollViewer x:Name="FocusPage"
                                       Visibility="Collapsed"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="DURATIONS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="DURATIONS" Style="{StaticResource SettingsCardTitle}" />
-
-                                        <Grid Margin="0,0,0,12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Focus" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Default deep work session." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtFocus"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         LostFocus="OnDurationLostFocus"
-                                                         KeyDown="OnDurationKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="min" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <Grid Margin="0,0,0,12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Short break" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="A short reset between sessions." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtShort"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         LostFocus="OnDurationLostFocus"
-                                                         KeyDown="OnDurationKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="min" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Long break" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="A longer reset every four sessions." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtLong"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         LostFocus="OnDurationLostFocus"
-                                                         KeyDown="OnDurationKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="min" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <TextBlock Text="1–180 minutes. New durations apply after the timer is reset."
-                                                   Style="{StaticResource SettingsDescription}"
-                                                   Margin="0,12,0,0" />
+                                        <c:SettingsRow Glyph="&#xE916;" Tint="{StaticResource TintOrange}" Title="Focus" Description="Default deep-work session.">
+                                            <c:Stepper x:Name="TxtFocus" Minimum="1" Maximum="180" Suffix="min" ValueChanged="OnDurationStepperChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE823;" Tint="{StaticResource TintTeal}" Title="Short break" Description="A short reset between sessions.">
+                                            <c:Stepper x:Name="TxtShort" Minimum="1" Maximum="180" Suffix="min" ValueChanged="OnDurationStepperChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE708;" Tint="{StaticResource TintIndigo}" Title="Long break" Description="A longer reset every four sessions.">
+                                            <c:Stepper x:Name="TxtLong" Minimum="1" Maximum="180" Suffix="min" ValueChanged="OnDurationStepperChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
+                                <TextBlock Style="{StaticResource SettingsFootnote}" Text="New durations apply after the timer is reset. Hold − or + to change faster." />
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="COMPLETION" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <c:SettingsRow Glyph="&#xE767;" Tint="{StaticResource TintPink}" Title="Chime when a session ends" Description="A short system sound when focus or a break finishes.">
+                                        <CheckBox x:Name="ChkChime" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                    </c:SettingsRow>
+                                </Border>
+
+                                <TextBlock Text="NAMED TIMERS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="COMPLETION" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkChime"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Chime when a session ends" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Play a short system sound when focus or break finishes." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow Glyph="&#xE823;" Tint="{StaticResource TintMint}" Title="Presets" Description="Shown as chips in Focus → Timers. One per line as  Name = minutes." />
+                                        <Border Padding="54,0,14,14">
+                                            <TextBox x:Name="TxtTimerPresets"
+                                                     Width="Auto"
+                                                     HorizontalAlignment="Stretch"
+                                                     HorizontalContentAlignment="Left"
+                                                     TextAlignment="Left"
+                                                     Style="{StaticResource DarkTextBox}"
+                                                     AcceptsReturn="True"
+                                                     TextWrapping="NoWrap"
+                                                     MinHeight="92"
+                                                     VerticalContentAlignment="Top"
+                                                     LostFocus="OnTimerPresetsLostFocus" />
+                                        </Border>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Water -->
+                        <!-- ═════════ Water ═════════ -->
                         <ScrollViewer x:Name="WaterPage"
                                       Visibility="Collapsed"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="REMINDERS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="REMINDERS" Style="{StaticResource SettingsCardTitle}" />
-                                        <CheckBox x:Name="ChkWater"
-                                                  Style="{StaticResource ToggleSwitch}"
-                                                  Checked="OnToggleChanged"
-                                                  Unchecked="OnToggleChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Water reminder" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="A gentle toast appears in the pill at the chosen interval." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                        </CheckBox>
+                                        <c:SettingsRow IconData="{StaticResource DropGeometry}" Tint="{StaticResource TintTeal}" Title="Water reminder" Description="A gentle toast in the pill at the chosen interval.">
+                                            <CheckBox x:Name="ChkWater" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE823;" Tint="{StaticResource TintBlue}" Title="Every">
+                                            <c:Stepper x:Name="TxtWaterInterval" Minimum="1" Maximum="240" Step="5" Suffix="min" ValueChanged="OnWaterStepperChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE787;" Tint="{StaticResource TintOrange}" Title="Active from">
+                                            <c:Stepper x:Name="TxtWaterStart" Minimum="0" Maximum="23" IsHour="True" ValueChanged="OnWaterStepperChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE708;" Tint="{StaticResource TintIndigo}" Title="Until">
+                                            <c:Stepper x:Name="TxtWaterEnd" Minimum="0" Maximum="23" IsHour="True" ValueChanged="OnWaterStepperChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
+                                <TextBlock Style="{StaticResource SettingsFootnote}" Text="Start equal to end means all day. Reminders pause while the island is hidden." />
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="TODAY" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="SCHEDULE" Style="{StaticResource SettingsCardTitle}" />
-
-                                        <Grid Margin="0,0,0,12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
+                                        <c:SettingsRow Glyph="&#xE73E;" Tint="{StaticResource TintGreen}" Title="Daily goal">
+                                            <c:Stepper x:Name="TxtWaterGoal" Minimum="1" Maximum="20" Suffix="glasses" ValueChanged="OnWaterStepperChanged" />
+                                        </c:SettingsRow>
+                                        <Border Padding="54,0,14,14">
                                             <StackPanel>
-                                                <TextBlock Text="Reminder interval" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="1–240 minutes." Style="{StaticResource SettingsDescription}" />
+                                                <StackPanel x:Name="WaterSettingsBars" Orientation="Horizontal" Margin="0,0,0,8">
+                                                    <Border x:Name="WaterSettingsBar1" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar2" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar3" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar4" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar5" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar6" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar7" Width="26" Height="6" CornerRadius="3" Margin="0,0,4,0" Background="#2EFFFFFF" />
+                                                    <Border x:Name="WaterSettingsBar8" Width="26" Height="6" CornerRadius="3" Background="#2EFFFFFF" />
+                                                </StackPanel>
+                                                <TextBlock x:Name="WaterStatusText" Style="{StaticResource SettingsDescription}" Margin="0,0,0,10" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button x:Name="WaterLogButton" Style="{StaticResource SettingsPrimaryButton}" Content="Log a glass" Click="OnWaterLogClick" />
+                                                    <Button x:Name="WaterPreviewButton" Style="{StaticResource SettingsGhostButton}" Content="Preview" Margin="8,0,0,0" Click="OnWaterPreviewClick" />
+                                                    <Button x:Name="WaterResetButton" Style="{StaticResource SettingsGhostButton}" Content="Reset today" Margin="8,0,0,0" Click="OnWaterResetClick" />
+                                                </StackPanel>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtWaterInterval"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         Width="56"
-                                                         LostFocus="OnWaterLostFocus"
-                                                         KeyDown="OnWaterKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="min" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Active hours" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Start equals end for 24 hours." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtWaterStart"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         Width="52"
-                                                         LostFocus="OnWaterLostFocus"
-                                                         KeyDown="OnWaterKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="to" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="6,0" />
-                                                <TextBox x:Name="TxtWaterEnd"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         Width="52"
-                                                         LostFocus="OnWaterLostFocus"
-                                                         KeyDown="OnWaterKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="h" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Style="{StaticResource SettingsCard}">
-                                    <StackPanel>
-                                        <TextBlock Text="DAILY GOAL" Style="{StaticResource SettingsCardTitle}" />
-
-                                        <Grid Margin="0,0,0,12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Glasses per day" Style="{StaticResource SettingsLabel}" />
-                                                <TextBlock Text="Between 1 and 20 glasses." Style="{StaticResource SettingsDescription}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBox x:Name="TxtWaterGoal"
-                                                         Style="{StaticResource DarkTextBox}"
-                                                         Width="52"
-                                                         LostFocus="OnWaterLostFocus"
-                                                         KeyDown="OnWaterKeyDown"
-                                                         PreviewTextInput="OnNumericPreview" />
-                                                <TextBlock Text="glasses" Style="{StaticResource SettingsLabel}" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-
-                                        <StackPanel x:Name="WaterSettingsBars" Orientation="Horizontal" Margin="0,0,0,10">
-                                            <Border x:Name="WaterSettingsBar1" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar2" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar3" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar4" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar5" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar6" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar7" Width="24" Height="5" CornerRadius="2.5" Margin="0,0,4,0" Background="#2EFFFFFF" />
-                                            <Border x:Name="WaterSettingsBar8" Width="24" Height="5" CornerRadius="2.5" Background="#2EFFFFFF" />
-                                        </StackPanel>
-
-                                        <TextBlock x:Name="WaterStatusText"
-                                                   FontFamily="{StaticResource UiFont}"
-                                                   FontSize="10.5"
-                                                   Foreground="{StaticResource TextSecondary}"
-                                                   TextWrapping="Wrap"
-                                                   Margin="0,0,0,10" />
-
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                            <Button x:Name="WaterLogButton"
-                                                    Style="{StaticResource SettingsPrimaryButton}"
-                                                    Content="Log a glass"
-                                                    Click="OnWaterLogClick" />
-                                            <Button x:Name="WaterPreviewButton"
-                                                    Style="{StaticResource SettingsGhostButton}"
-                                                    Content="Preview"
-                                                    Margin="8,0,0,0"
-                                                    Click="OnWaterPreviewClick" />
-                                            <Button x:Name="WaterResetButton"
-                                                    Style="{StaticResource SettingsGhostButton}"
-                                                    Content="Reset today"
-                                                    Margin="8,0,0,0"
-                                                    Click="OnWaterResetClick" />
-                                        </StackPanel>
-
-                                        <TextBlock Text="Reminders pause while the island is hidden. The daily counter follows your local date."
-                                                   Style="{StaticResource SettingsDescription}"
-                                                   Margin="0,0,0,0" />
+                                        </Border>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- About -->
+                        <!-- ═════════ Notifications ═════════ -->
+                        <ScrollViewer x:Name="NotificationsPage"
+                                      Visibility="Collapsed"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,0,10,16">
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS NOTIFICATIONS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xEA8F;" Tint="{StaticResource TintRed}" Title="Show in the island" Description="New notifications morph the pill into a peek. Hover to hold, click to open, right-click to mute.">
+                                            <CheckBox x:Name="ChkNotifications" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE8BD;" Tint="{StaticResource TintBlue}" Title="Message preview" Description="Show sender and text. Off shows only the app name.">
+                                            <CheckBox x:Name="ChkNotificationPreview" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE916;" Tint="{StaticResource TintOrange}" Title="Allow during Focus" Description="Let notifications through while a focus session runs.">
+                                            <CheckBox x:Name="ChkNotificationsFocus" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="NotificationStatusText" Style="{StaticResource SettingsFootnote}" />
+
+                                <TextBlock Text="APPS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel Margin="14,12">
+                                        <StackPanel x:Name="NotificationAppsList" />
+                                        <TextBlock x:Name="NotificationAppsEmpty"
+                                                   Text="No apps yet. They appear here after their first notification."
+                                                   Style="{StaticResource SettingsDescription}"
+                                                   Margin="0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="PRIVACY &amp; DEVICES" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xE714;" Tint="{StaticResource TintGreen}" Title="Camera &amp; microphone dot" Description="Green (camera) or orange (mic) dot while another app uses them.">
+                                            <CheckBox x:Name="ChkPrivacy" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE720;" Tint="{StaticResource TintOrange}" Title="Meeting mode" Description="While a call uses your camera or mic, hide message text and hold screenshot peeks.">
+                                            <CheckBox x:Name="ChkMeetingMode" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE702;" Tint="{StaticResource TintBlue}" Title="Bluetooth toast" Description="Headphones, keyboards and mice connecting, with battery when available.">
+                                            <CheckBox x:Name="ChkBluetooth" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE850;" Tint="{StaticResource TintGreen}" Title="Microphone &amp; battery alerts" Description="Mic muted/unmuted, and battery at 20% and 10%.">
+                                            <CheckBox x:Name="ChkSystemAlerts" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- ═════════ About ═════════ -->
                         <ScrollViewer x:Name="AboutPage"
                                       Visibility="Collapsed"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,8,16">
+                                      Padding="0,0,10,16">
                             <StackPanel>
-                                <Border Style="{StaticResource SettingsCard}">
-                                    <StackPanel>
-                                        <TextBlock Text="STORAGE" Style="{StaticResource SettingsCardTitle}" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                            <Button x:Name="OpenDataButton"
-                                                    Style="{StaticResource SettingsGhostButton}"
-                                                    Content="Open data folder"
-                                                    Click="OnOpenDataFolderClick" />
-                                            <Button x:Name="ClearLyricsButton"
-                                                    Style="{StaticResource SettingsGhostButton}"
-                                                    Content="Clear lyrics cache"
-                                                    Margin="8,0,0,0"
-                                                    Click="OnClearLyricsCacheClick" />
-                                        </StackPanel>
-                                        <TextBlock x:Name="DataPathText"
+                                <Border Style="{StaticResource SettingsGroup}" Padding="18,20">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Image Source="/Assets/icon.png" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality">
+                                            <Image.Effect>
+                                                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.45" Color="#000000" />
+                                            </Image.Effect>
+                                        </Image>
+                                        <TextBlock Text="Aster"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   FontSize="20"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimary}"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,10,0,0" />
+                                        <TextBlock x:Name="AboutVersionText"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   FontSize="10.5"
+                                                   Foreground="{StaticResource TextTertiary}"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,2,0,0" />
+                                        <TextBlock x:Name="AboutText"
                                                    Style="{StaticResource SettingsDescription}"
-                                                   Margin="0,0,0,0" />
+                                                   TextAlignment="Center"
+                                                   MaxWidth="380"
+                                                   Margin="0,10,0,0"
+                                                   Text="A tiny island for your desktop: live activities, music &amp; lyrics, notifications, camera, Shelf, focus timers, prayer times and more. Built with C# / WPF (.NET 8)." />
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource SettingsCard}">
+                                <TextBlock Text="DATA" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
                                     <StackPanel>
-                                        <TextBlock Text="ABOUT" Style="{StaticResource SettingsCardTitle}" />
-                                        <TextBlock Text="Aster for Windows"
-                                                   FontFamily="{StaticResource UiFont}"
-                                                   FontSize="17"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextPrimary}" />
-                                        <TextBlock x:Name="AboutText"
-                                                   Style="{StaticResource SettingsDescription}"
-                                                   FontSize="10.5"
-                                                   LineHeight="17"
-                                                   Margin="0,6,0,0"
-                                                   Text="A tiny island for your desktop.&#10;&#10;Notch, media, camera, file shelf, lyrics, focus timer, water reminder, battery, Wi-Fi, volume, and brightness. Built with C# / WPF (.NET 8)." />
+                                        <c:SettingsRow Glyph="&#xE8B7;" Tint="{StaticResource TintBlue}" Title="Settings &amp; cache folder">
+                                            <c:SettingsRow.Description>Settings, lyrics cache and logs live here.</c:SettingsRow.Description>
+                                            <Button x:Name="OpenDataButton" Style="{StaticResource SettingsGhostButton}" Content="Open" Click="OnOpenDataFolderClick" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE74D;" Tint="{StaticResource TintRed}" Title="Lyrics cache" Description="Downloaded lyrics are kept for 30 days.">
+                                            <Button x:Name="ClearLyricsButton" Style="{StaticResource SettingsGhostButton}" Content="Clear" Click="OnClearLyricsCacheClick" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
+                                <TextBlock x:Name="DataPathText" Style="{StaticResource SettingsFootnote}" />
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

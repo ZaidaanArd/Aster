@@ -6,6 +6,7 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -14,7 +15,7 @@
     <RootNamespace>DynamicIsland</RootNamespace>
     <Product>Aster</Product>
     <AssemblyTitle>Aster for Windows</AssemblyTitle>
-    <Version>0.10.0</Version>
+    <Version>0.11.0</Version>
     <Platforms>x64</Platforms>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
@@ -25,12 +26,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
+    <Resource Include="Assets\icon.png" />
     <Resource Include="Assets\glass-noise.png" />
     <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>

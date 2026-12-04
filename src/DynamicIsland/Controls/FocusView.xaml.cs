@@ -8,16 +8,55 @@ namespace DynamicIsland.Controls;
 
 public partial class FocusView : UserControl
 {
-    private const double RingCenter = 75;
-    private const double RingRadius = 72;
+    private const double RingCenter = 69;
+    private const double RingRadius = 58.25;
 
-    private static readonly Brush ActiveChipBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xB8, 0x6B));
+    private static readonly Color FocusAmber = Color.FromRgb(0xFF, 0xB8, 0x6B);
+    private Brush ActiveChipBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xB8, 0x6B));
     private static readonly Brush InactiveChipBrush = Brushes.Transparent;
-    private static readonly Brush ActiveTextBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB8, 0x6B));
+    private Brush ActiveTextBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB8, 0x6B));
+    private Color? _accentOverride;
     private static readonly Brush InactiveTextBrush = new SolidColorBrush(Color.FromRgb(0x94, 0x94, 0x9C));
 
     private readonly FocusService _focus;
     private bool _initialized;
+
+    /// <summary>Tints the ring, glow, Start button and chips with the album accent; null restores amber.</summary>
+    public void SetAccent(Color? accent)
+    {
+        if (_accentOverride == accent)
+        {
+            return;
+        }
+
+        _accentOverride = accent;
+        var color = accent ?? FocusAmber;
+        var solid = new SolidColorBrush(color);
+        solid.Freeze();
+        ProgressRingFull.Stroke = solid;
+        ProgressArc.Stroke = solid;
+        FullRingGlow.Color = color;
+        ArcRingGlow.Color = color;
+        if (ProgressHeadDot.Effect is System.Windows.Media.Effects.DropShadowEffect headGlow)
+        {
+            headGlow.Color = color;
+        }
+
+        StartButton.Background = solid;
+        ActiveTextBrush = solid;
+        var chip = new SolidColorBrush(Color.FromArgb(0x1F, color.R, color.G, color.B));
+        chip.Freeze();
+        ActiveChipBrush = chip;
+        UpdateAll();
+    }
+
+    public event Action? TimersRequested;
+
+    private void OnTimersClick(object sender, RoutedEventArgs e) => TimersRequested?.Invoke();
+
+    /// <summary>Shows how many named timers are running on the Timers button.</summary>
+    public void SetTimerCount(int count) =>
+        TimersButtonText.Text = count > 0 ? $"Timers \u00B7 {count}" : "Timers";
 
     public FocusView(FocusService focus)
     {
@@ -84,10 +123,12 @@ public partial class FocusView : UserControl
             _ => "DEEP WORK"
         };
 
+        SessionBadgeText.Text = SessionsText();
+
         if (_focus.IsComplete)
         {
             SessionText.Text = _focus.Phase == FocusPhase.Focus
-                ? "Complete \u00B7 take a break"
+                ? "Complete \u00B7 time for a break"
                 : "Break complete \u00B7 back to focus";
             BreakButton.Visibility = Visibility.Visible;
             BreakButton.Content = _focus.Phase == FocusPhase.Focus
@@ -98,10 +139,10 @@ public partial class FocusView : UserControl
         {
             SessionText.Text = _focus.Phase switch
             {
-                FocusPhase.Focus => $"Notifications muted while the timer runs. {SessionsText()}.",
-                FocusPhase.ShortBreak => $"Step away for a moment. {SessionsText()}.",
-                FocusPhase.LongBreak => $"A longer pause to reset. {SessionsText()}.",
-                _ => $"Notifications muted while the timer runs. {SessionsText()}."
+                FocusPhase.Focus => "Deep work \u00B7 chime when complete",
+                FocusPhase.ShortBreak => "Step away and recharge for a moment",
+                FocusPhase.LongBreak => "A longer pause to reset your mind",
+                _ => "Deep work \u00B7 chime when complete"
             };
             BreakButton.Visibility = Visibility.Collapsed;
         }
@@ -110,7 +151,7 @@ public partial class FocusView : UserControl
     private string SessionsText()
     {
         var count = _focus.CompletedSessionsToday;
-        return count == 1 ? "1 session today" : $"{count} sessions today";
+        return count == 1 ? "1 session" : $"{count} sessions";
     }
 
     private void UpdateProgress()
@@ -131,10 +172,15 @@ public partial class FocusView : UserControl
 
     private void UpdateRing(double ratio)
     {
+        var glowOpacity = _focus.IsRunning ? 0.55 : 0.22;
+        FullRingGlow.Opacity = glowOpacity;
+        ArcRingGlow.Opacity = glowOpacity;
+
         if (ratio >= 0.999)
         {
             ProgressRingFull.Visibility = Visibility.Visible;
             ProgressArc.Visibility = Visibility.Collapsed;
+            ProgressHeadDot.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -143,6 +189,7 @@ public partial class FocusView : UserControl
         if (ratio <= 0.001)
         {
             ProgressArc.Visibility = Visibility.Collapsed;
+            ProgressHeadDot.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -154,6 +201,10 @@ public partial class FocusView : UserControl
         var end = new Point(
             RingCenter + RingRadius * Math.Cos(radians),
             RingCenter + RingRadius * Math.Sin(radians));
+
+        Canvas.SetLeft(ProgressHeadDot, end.X - 4);
+        Canvas.SetTop(ProgressHeadDot, end.Y - 4);
+        ProgressHeadDot.Visibility = _focus.IsRunning ? Visibility.Visible : Visibility.Collapsed;
 
         var figure = new PathFigure
         {
@@ -174,7 +225,7 @@ public partial class FocusView : UserControl
         ProgressArc.Data = geometry;
     }
 
-    private static void SetChipActive(Button chip, bool active)
+    private void SetChipActive(Button chip, bool active)
     {
         chip.Background = active ? ActiveChipBrush : InactiveChipBrush;
         chip.Foreground = active ? ActiveTextBrush : InactiveTextBrush;

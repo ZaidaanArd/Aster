@@ -16,6 +16,16 @@ internal static class NativeMethods
 
     public const int WM_NCHITTEST = 0x0084;
     public const int WM_MOUSEACTIVATE = 0x0021;
+    public const int WM_MOUSEWHEEL = 0x020A;
+    public const int WM_MOUSEHWHEEL = 0x020E;
+    public const int WM_CLIPBOARDUPDATE = 0x031D;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool AddClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+    public const int WM_DPICHANGED = 0x02E0;
     public const int MA_NOACTIVATE = 3;
 
     public const int HTTRANSPARENT = -1;
@@ -35,6 +45,7 @@ internal static class NativeMethods
     public static readonly IntPtr HWND_TOPMOST = new(-1);
 
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    public const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
     public const int DWMWCP_DONOTROUND = 1;
 
     [StructLayout(LayoutKind.Sequential)]

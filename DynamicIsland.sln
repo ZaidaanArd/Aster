@@ -7,6 +7,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{C643F81A-A45
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DynamicIsland", "src\DynamicIsland\DynamicIsland.csproj", "{ECD5FD08-0782-41A8-885D-1B3F34232B51}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AA7F77F1-6A1D-43E9-A26F-25ECA655B6CD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DynamicIsland.Tests", "tests\DynamicIsland.Tests\DynamicIsland.Tests.csproj", "{834519EA-B6EC-4377-8592-A8CD6432CB79}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,8 +24,13 @@ Global
 		{ECD5FD08-0782-41A8-885D-1B3F34232B51}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ECD5FD08-0782-41A8-885D-1B3F34232B51}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{ECD5FD08-0782-41A8-885D-1B3F34232B51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{834519EA-B6EC-4377-8592-A8CD6432CB79}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{834519EA-B6EC-4377-8592-A8CD6432CB79}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{834519EA-B6EC-4377-8592-A8CD6432CB79}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{834519EA-B6EC-4377-8592-A8CD6432CB79}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{ECD5FD08-0782-41A8-885D-1B3F34232B51} = {C643F81A-A457-43EE-9FDA-A28B2565F96E}
+		{834519EA-B6EC-4377-8592-A8CD6432CB79} = {AA7F77F1-6A1D-43E9-A26F-25ECA655B6CD}
 	EndGlobalSection
 EndGlobal

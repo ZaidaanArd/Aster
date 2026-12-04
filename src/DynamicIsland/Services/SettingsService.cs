@@ -22,11 +22,70 @@ public sealed class AppSettings
     public string WaterDate { get; set; } = string.Empty;
     public bool CameraMirror { get; set; } = true;
     public bool GlassBackground { get; set; } = true;
+    public string SurfaceTheme { get; set; } = string.Empty;
+    public int GlassBlurStrength { get; set; } = 75;
+    public bool FloatingIsland { get; set; }
     public bool BouncySpring { get; set; } = true;
+
+    public string ResolveSurfaceTheme()
+    {
+        if (SurfaceTheme is "Obsidian" or "Frosted" or "AlbumWash" or "PureOled")
+        {
+            return SurfaceTheme;
+        }
+
+        return GlassBackground ? "Obsidian" : "PureOled";
+    }
     public int FocusMinutes { get; set; } = 25;
     public int ShortBreakMinutes { get; set; } = 5;
     public int LongBreakMinutes { get; set; } = 15;
     public bool FocusChime { get; set; } = true;
+    public int FocusSessionsToday { get; set; }
+    public string FocusDate { get; set; } = string.Empty;
+    public bool ScrollVolumeEnabled { get; set; } = true;
+    public int ScrollVolumeStep { get; set; } = 4;
+
+    // Live activities & glass polish
+    public bool SplitPill { get; set; } = true;
+    public bool PillLyrics { get; set; } = true;
+    public bool GlassSheen { get; set; } = true;
+    public bool AccentEverywhere { get; set; } = true;
+    public bool MascotDances { get; set; } = true;
+    public bool AudioVisualizer { get; set; } = true;
+
+    /// <summary>Per-song lyric timing correction in seconds (key = track key used by the lyrics cache).</summary>
+    public Dictionary<string, double> LyricsOffsets { get; set; } = new();
+
+    // Named timers
+    public List<TimerPreset> TimerPresets { get; set; } = TimerPreset.Defaults();
+
+    // Location (city typed in Settings, geocoded once) for prayer times & weather
+    public string LocationName { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string TimeZone { get; set; } = string.Empty;
+    public bool PrayerTimes { get; set; } = true;
+    public bool PrayerChime { get; set; } = true;
+    public bool Weather { get; set; } = true;
+
+    public bool HasLocation => Latitude is not null && Longitude is not null;
+
+    // Windows notifications mirrored into the island
+    public bool NotificationsEnabled { get; set; } = true;
+    public bool NotificationPreview { get; set; } = true;
+    public bool NotificationsDuringFocus { get; set; }
+    public List<string> NotificationMutedApps { get; set; } = new();
+
+    // Hardware & privacy
+    public bool PrivacyIndicator { get; set; } = true;
+    public bool MeetingMode { get; set; } = true;
+    public bool BluetoothToast { get; set; } = true;
+
+    // Shelf extras & system controls
+    public bool ScreenshotToShelf { get; set; } = true;
+    public bool ClipboardHistory { get; set; } = true;
+    public bool SystemAlerts { get; set; } = true;
+    public bool Silenced { get; set; }
 }
 
 public sealed class SettingsService

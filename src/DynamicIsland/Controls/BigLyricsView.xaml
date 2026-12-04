@@ -1,0 +1,87 @@
+<UserControl x:Class="DynamicIsland.Controls.BigLyricsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False"
+             Background="Transparent">
+    <Grid Margin="8,4,8,2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Now playing caption -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center">
+            <Ellipse x:Name="SyncDot" Width="5" Height="5" Fill="#7C9CFF" Margin="0,0,7,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="CaptionText"
+                       FontFamily="{StaticResource UiFont}"
+                       FontSize="10"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource TextTertiary}"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="520"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid Grid.Row="0">
+                <StackPanel x:Name="BigOffsetPanel"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,4,0"
+                            ToolTip="Lyrics out of sync? Late → press +, early → press − (saved per song)">
+                    <Button Style="{StaticResource MiniIconButton}" Width="18" Height="18" Click="OnOffsetMinusClick">
+                        <TextBlock Text="−" FontFamily="{StaticResource UiFont}" FontSize="11" Margin="0,-1,0,0" />
+                    </Button>
+                    <TextBlock x:Name="BigOffsetText"
+                               Text="0.0s"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="8.5"
+                               Foreground="{StaticResource TextTertiary}"
+                               Width="30"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               Typography.NumeralAlignment="Tabular" />
+                    <Button Style="{StaticResource MiniIconButton}" Width="18" Height="18" Click="OnOffsetPlusClick">
+                        <TextBlock Text="+" FontFamily="{StaticResource UiFont}" FontSize="11" Margin="0,-1,0,0" />
+                    </Button>
+                </StackPanel>
+        </Grid>
+
+        <!-- Scrolling lyric column: the whole song, gliding up so the active line stays centered -->
+        <Grid x:Name="Viewport" Grid.Row="1" ClipToBounds="True" Margin="0,4,0,0">
+            <Grid.OpacityMask>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00000000" Offset="0" />
+                    <GradientStop Color="#FF000000" Offset="0.22" />
+                    <GradientStop Color="#FF000000" Offset="0.78" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.OpacityMask>
+
+            <!-- Canvas: children are never layout-clipped, so the tall column can glide freely (the Grid clips to the viewport) -->
+            <Canvas x:Name="LinesCanvas">
+                <StackPanel x:Name="LinesPanel"
+                            Width="{Binding ActualWidth, ElementName=LinesCanvas}">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform x:Name="LinesTranslate" />
+                    </StackPanel.RenderTransform>
+                </StackPanel>
+            </Canvas>
+
+            <StackPanel x:Name="MessagePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="MessageTitle"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextSecondary}"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="MessageText"
+                           FontFamily="{StaticResource UiFont}"
+                           FontSize="10.5"
+                           Foreground="{StaticResource TextTertiary}"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

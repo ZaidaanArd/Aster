@@ -14,96 +14,267 @@
              Background="Transparent">
 
     <UserControl.Resources>
-        <Style x:Key="ShelfCard" TargetType="Border">
-            <Setter Property="Background" Value="#12FFFFFF" />
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
+
+        <Style x:Key="ShelfChipCard" TargetType="Border">
+            <Setter Property="Background" Value="#0EFFFFFF" />
             <Setter Property="BorderBrush" Value="#16FFFFFF" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="12" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1CFFFFFF" />
-                    <Setter Property="BorderBrush" Value="#2AFFFFFF" />
+                    <Setter Property="Background" Value="#1BFFFFFF" />
+                    <Setter Property="BorderBrush" Value="#2EFFFFFF" />
                 </Trigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="20" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <!-- 2-column sculptural design (matches Music, Focus & Camera) -->
+    <Grid Margin="0,8,0,8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="156" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="0" Margin="8,4,8,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="SHELF"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="9"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondary}" />
-                <TextBlock x:Name="ShelfCount"
-                           FontFamily="{StaticResource UiFont}"
-                           FontSize="9"
-                           Foreground="{StaticResource TextTertiary}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"
-                           Text="0/8" />
-            </StackPanel>
+        <!-- Left: Always-ready dashed glass drop zone (also clickable to browse) + count & Clear -->
+        <Grid x:Name="DropZoneRoot"
+              Grid.Column="0"
+              Background="Transparent">
+            <Border x:Name="DropZoneBg" CornerRadius="16" Background="#08FFFFFF" />
+            <Rectangle x:Name="DropZoneDash"
+                       Stroke="#26FFFFFF"
+                       StrokeThickness="1.2"
+                       StrokeDashArray="4 3"
+                       RadiusX="16"
+                       RadiusY="16"
+                       IsHitTestVisible="False" />
 
-            <Button x:Name="ClearButton"
-                    Style="{StaticResource DarkButton}"
-                    Content="Clear"
-                    FontSize="9.5"
-                    Padding="8,3"
-                    Height="20"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Visibility="Collapsed"
-                    Click="OnClearClick" />
+            <Grid Margin="12,11">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Border Height="1" VerticalAlignment="Bottom" IsHitTestVisible="False">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="#1FFFFFFF" Offset="0" />
-                        <GradientStop Color="#04FFFFFF" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
+                <Border x:Name="BrowseTrigger"
+                        Grid.Row="0"
+                        Background="Transparent"
+                        CornerRadius="12"
+                        Cursor="Hand"
+                        ToolTip="Drop files here or click to browse"
+                        MouseEnter="OnDropZoneMouseEnter"
+                        MouseLeave="OnDropZoneMouseLeave"
+                        MouseLeftButtonUp="OnBrowseClick">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border x:Name="DropIconBadge"
+                                Width="34"
+                                Height="34"
+                                CornerRadius="11"
+                                Background="#12FFFFFF"
+                                BorderBrush="#1EFFFFFF"
+                                BorderThickness="1"
+                                HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE8B7;"
+                                       FontFamily="{StaticResource GlyphFont}"
+                                       FontSize="15"
+                                       Foreground="#C4FFFFFF"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Drop files"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimary}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,7,0,0" />
+                        <TextBlock Text="or click to browse"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="9"
+                                   Foreground="{StaticResource TextTertiary}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Bottom counter pill + subtle Clear button -->
+                <Grid Grid.Row="1" Margin="0,4,0,0">
+                    <Border HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            CornerRadius="8"
+                            Background="#12FFFFFF"
+                            Padding="7,2">
+                        <TextBlock x:Name="ShelfCount"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="8.5"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Typography.NumeralStyle="Lining"
+                                   Text="0 / 8" />
+                    </Border>
+
+                    <Button x:Name="ClearButton"
+                            Style="{StaticResource HeaderIconButton}"
+                            Height="20"
+                            Padding="6,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed"
+                            Click="OnClearClick"
+                            ToolTip="Clear all files from shelf">
+                        <TextBlock Text="Clear"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="9" />
+                    </Button>
+                </Grid>
+            </Grid>
         </Grid>
 
-        <Grid Grid.Row="1">
-            <UniformGrid x:Name="ShelfGrid"
-                         Columns="4"
-                         Rows="2"
-                         Margin="8,4,8,4"
-                         Visibility="Collapsed" />
+        <!-- Right: Spacious scrollable list of glass file chips (296px wide) -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="22" />
+                <RowDefinition Height="6" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-            <Grid x:Name="EmptyState" Margin="8,4,8,8">
-                <Rectangle Stroke="#2EFFFFFF"
-                           StrokeThickness="1.2"
-                           StrokeDashArray="4 3"
-                           RadiusX="12"
-                           RadiusY="12" />
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE8B7;"
-                               FontFamily="{StaticResource GlyphFont}"
-                               FontSize="24"
-                               Foreground="#33FFFFFF"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="Drag files here"
+            <!-- Files | Clipboard switch -->
+            <Grid Grid.Row="0">
+                <Border CornerRadius="11"
+                        Padding="2"
+                        HorizontalAlignment="Left"
+                        Background="#0CFFFFFF"
+                        BorderBrush="#16FFFFFF"
+                        BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                        <Border x:Name="FilesModeTab"
+                                CornerRadius="9"
+                                Padding="9,0"
+                                Height="18"
+                                Background="Transparent"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="OnFilesModeClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Files"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource TextPrimary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="ClipboardModeTab"
+                                CornerRadius="9"
+                                Padding="9,0"
+                                Height="18"
+                                Background="Transparent"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="OnClipboardModeClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Clipboard"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource TextPrimary}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="ClipboardCount"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="9"
+                                           Foreground="{StaticResource TextTertiary}"
+                                           Margin="4,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <Button x:Name="ClipboardClearButton"
+                        Style="{StaticResource HeaderIconButton}"
+                        Height="18"
+                        Padding="6,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Click="OnClipboardClearClick"
+                        ToolTip="Clear clipboard history">
+                    <TextBlock Text="Clear"
                                FontFamily="{StaticResource UiFont}"
-                               FontSize="11"
-                               Foreground="{StaticResource TextSecondary}"
-                               HorizontalAlignment="Center"
-                               Margin="0,4,0,0" />
-                    <TextBlock Text="They stay until you close the app"
-                               FontFamily="{StaticResource UiFont}"
-                               FontSize="9"
-                               Foreground="{StaticResource TextTertiary}"
-                               HorizontalAlignment="Center"
-                               Margin="0,2,0,0" />
-                </StackPanel>
+                               FontSize="9" />
+                </Button>
             </Grid>
+
+            <ScrollViewer x:Name="ClipboardScroll"
+                          Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,2,0"
+                          Visibility="Collapsed">
+                <StackPanel x:Name="ClipboardList" />
+            </ScrollViewer>
+            <Border x:Name="ClipboardEmpty"
+                    Grid.Row="2"
+                    CornerRadius="16"
+                    Background="#06FFFFFF"
+                    BorderBrush="#12FFFFFF"
+                    BorderThickness="1"
+                    Padding="16"
+                    Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="ClipboardEmptyTitle"
+                               Text="Nothing copied yet"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="ClipboardEmptyText"
+                               Text="Text and images you copy show up here. Kept in memory only."
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="9.5"
+                               Foreground="{StaticResource TextTertiary}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               MaxWidth="226"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer x:Name="ShelfScroll"
+                          Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,2,0"
+                          Visibility="Collapsed">
+                <StackPanel x:Name="ShelfList" />
+            </ScrollViewer>
+
+            <Border x:Name="EmptyState"
+                    Grid.Row="2"
+                    CornerRadius="16"
+                    Background="#06FFFFFF"
+                    BorderBrush="#12FFFFFF"
+                    BorderThickness="1"
+                    Padding="20">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Shelf is empty"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Drop files from Explorer or click on the left to keep them handy while switching apps."
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="9.5"
+                               Foreground="{StaticResource TextTertiary}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               LineHeight="14"
+                               MaxWidth="226"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </UserControl>
