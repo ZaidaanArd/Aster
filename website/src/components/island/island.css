@@ -41,7 +41,9 @@
   z-index: 10;
   width: 560px;
   height: 290px;
-  translate: -50% 0;
+  /* Centred with a margin, not `translate`: the build's CSS minifier drops
+     `translate` from a rule that also sets `transform` (see .ai-layer) */
+  margin-left: -280px;
   transform: scale(var(--k));
   transform-origin: 50% 0;
   pointer-events: none;
@@ -54,8 +56,14 @@
   line-height: 1.25;
   text-align: left;
 }
+/* The springs on their own, for the Anatomy drawing */
+.ai-springs {
+  --ai-spring-grow: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --ai-spring-shrink: cubic-bezier(0.3, 0.8, 0.3, 1);
+}
 @supports (transition-timing-function: linear(0, 1)) {
-  .ai {
+  .ai,
+  .ai-springs {
     --ai-spring-grow: linear(
       0,
       0.0236,
@@ -213,7 +221,10 @@
   left: 50%;
   width: var(--lw);
   height: var(--lh);
-  translate: -50% 0;
+  /* A margin, not `translate: -50% 0`: Lightning CSS drops `translate` from
+     a rule that also sets `transform`, so in the production build every
+     state's content sat half its width right of the island */
+  margin-left: calc(var(--lw) / -2);
   transform-origin: 50% 0;
   opacity: 0;
   transform: scale(0.94);
@@ -550,7 +561,7 @@
   left: 2px;
   top: 2px;
   bottom: 2px;
-  width: calc((100% - 4px) * 0.64);
+  width: calc((100% - 4px) * var(--batt, 0.64));
   border-radius: 1.5px;
   background: var(--ai-ink);
 }
@@ -707,6 +718,144 @@
 .ai-peek-close:hover {
   background: var(--ai-hair);
   color: var(--ai-ink);
+}
+
+/* After a Download click: the file (384 × 64), then the steps (384 × 116).
+   The ring draws once to say it started; it is not a progress bar. */
+.ai-dl-icon {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ai-well);
+  color: var(--ai-accent);
+}
+.ai-dl-icon > svg:not(.ai-dl-ring) {
+  width: 20px;
+  height: 20px;
+}
+.ai-dl-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ai-dl-ring circle {
+  fill: none;
+  stroke: var(--ai-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.ai-layer--download.is-on .ai-dl-ring circle {
+  animation: ai-dl-draw 1.6s var(--ai-ease-out) 0.25s forwards;
+}
+@keyframes ai-dl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ai-layer--download .ai-peek-title,
+.ai-layer--download .ai-peek-body {
+  left: 68px;
+}
+.ai-layer--download .ai-peek-body {
+  color: var(--ai-accent);
+}
+.ai-steps-title {
+  position: absolute;
+  left: 20px;
+  top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ai-steps {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.ai-steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 22px;
+  font-size: 13px;
+  color: var(--ai-muted);
+  white-space: nowrap;
+}
+.ai-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ai-well);
+  color: var(--ai-ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+.ai-steps b {
+  color: var(--ai-ink);
+  font-weight: 600;
+}
+.ai-steps-close {
+  top: 8px;
+}
+
+/* The docked island's note about the part of the page in view */
+.ai-act-ico {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--ai-ink);
+}
+.ai-act-ico svg {
+  width: 16px;
+  height: 16px;
+}
+.ai-act-label {
+  position: absolute;
+  left: 40px;
+  top: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 38px;
+  white-space: nowrap;
+}
+.ai-act-detail {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  font-size: 13px;
+  line-height: 38px;
+  color: var(--ai-muted);
+  white-space: nowrap;
+}
+.ai-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ai-battery);
+  box-shadow: 0 0 0 3px oklch(81% 0.17 150 / 0.2);
+}
+.ai.is-docked .ai-zone {
+  cursor: pointer;
 }
 
 /* Expanded panel, 500 × 252 */
@@ -985,6 +1134,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ai-layer--download.is-on .ai-dl-ring circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
   .ai-shape,
   .ai-bubble {
     transition: opacity 120ms linear;

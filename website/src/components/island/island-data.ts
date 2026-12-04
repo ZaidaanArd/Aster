@@ -6,6 +6,10 @@ export const SIZES = {
   volume: [236, 38, 19],
   peek: [384, 64, 24],
   panel: [500, 252, 26],
+  // Page-only states, sized like the app's peek and toasts
+  download: [384, 64, 24],
+  steps: [384, 116, 26],
+  activity: [236, 38, 19],
 } as const
 
 export type Layer = keyof typeof SIZES | "pill"

@@ -1,20 +1,32 @@
+import * as React from "react"
 import {
+  RiArrowUpSLine,
   RiBattery2ChargeLine,
+  RiBattery2Line,
+  RiFolder3Fill,
   RiGithubFill,
+  RiMailFill,
+  RiMusic2Fill,
   RiNotification3Line,
   RiPauseFill,
   RiPlayFill,
+  RiSearchLine,
+  RiTerminalBoxFill,
   RiTimerLine,
+  RiVolumeUpLine,
+  RiWifiLine,
   RiWindowsFill,
 } from "@remixicon/react"
 
+import { AsterMark } from "@/components/aster-mark"
 import { Island, type TourTab } from "@/components/island/island"
-import { IslandProvider, useIsland } from "@/components/island/island-store"
+import { useIsland } from "@/components/island/island-store"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { CONTAINER, SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 export function Hero({ onTour }: { onTour: (tab: TourTab) => void }) {
+  const { startDownload } = useIsland()
   return (
     <section id="top" className="relative">
       <div
@@ -32,7 +44,11 @@ export function Hero({ onTour }: { onTour: (tab: TourTab) => void }) {
           away and it tucks itself back in.
         </p>
         <div className="enter mt-8 flex w-full flex-col justify-center gap-3 [--enter-delay:340ms] sm:w-auto sm:flex-row">
-          <a href={SITE.download} className={buttonVariants({ size: "lg" })}>
+          <a
+            href={SITE.download}
+            onClick={startDownload}
+            className={buttonVariants({ size: "lg" })}
+          >
             <RiWindowsFill data-icon="inline-start" />
             Download for Windows
           </a>
@@ -51,39 +67,40 @@ export function Hero({ onTour }: { onTour: (tab: TourTab) => void }) {
           admin rights
         </p>
 
-        <IslandProvider>
-          <Stage onTour={onTour} />
-        </IslandProvider>
+        <Stage onTour={onTour} />
       </div>
     </section>
   )
 }
 
-/** A "screen" with the live island hanging from its top edge, and a row of things to try. */
+/** A small Windows desktop with the live island hanging from its top edge, and a row of things to try. */
 function Stage({ onTour }: { onTour: (tab: TourTab) => void }) {
   const { state, togglePlay, toggleFocus, showPeek, togglePlug } = useIsland()
 
   return (
     <div className="enter-stage mt-14 w-full max-w-4xl overflow-hidden rounded-[min(var(--radius-4xl),24px)] border bg-card shadow-sm [--enter-delay:520ms] sm:mt-16">
-      <div className="relative h-72 overflow-hidden bg-muted/50 sm:h-[22rem] dark:bg-muted/60">
-        {/* A soft wallpaper: a pink glow under the island, and a faint dot grid */}
+      {/* data-island-stage: the docked island waits until this leaves the screen */}
+      <div
+        data-island-stage=""
+        className="desk relative h-80 overflow-hidden sm:h-[24rem]"
+      >
+        {/* A pink glow under the island */}
         <div
           aria-hidden="true"
           className="enter-glow absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_0%,color-mix(in_oklch,var(--primary)_30%,transparent),transparent_75%)] [--enter-delay:1150ms]"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_14%,transparent)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom,black_20%,transparent_85%)] bg-size-[18px_18px]"
-        />
         <Island onTour={onTour} bootDelay={1150} />
-        <p className="absolute inset-x-0 bottom-4 px-4 text-xs text-muted-foreground">
-          <span className="pointer-coarse:hidden">
-            Hover the island to open it. Scroll on it to change the volume.
-          </span>
-          <span className="hidden pointer-coarse:inline">
-            Tap the island to open it.
+        <p className="absolute inset-x-0 bottom-14 flex justify-center px-4">
+          <span className="rounded-full bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur-sm">
+            <span className="pointer-coarse:hidden">
+              Hover the island to open it. Scroll on it to change the volume.
+            </span>
+            <span className="hidden pointer-coarse:inline">
+              Tap the island to open it.
+            </span>
           </span>
         </p>
+        <Taskbar />
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 border-t bg-background/60 p-3">
         <span className="mr-1 hidden text-xs font-medium text-muted-foreground sm:inline">
@@ -124,6 +141,98 @@ function Stage({ onTour }: { onTour: (tab: TourTab) => void }) {
           <RiBattery2ChargeLine data-icon="inline-start" />
           {state.plugged ? "Unplug charger" : "Plug in charger"}
         </Button>
+      </div>
+    </div>
+  )
+}
+
+/** The visitor's own time, as the taskbar shows it, kept to the minute. */
+function useClock() {
+  const [now, setNow] = React.useState(() => new Date())
+  React.useEffect(() => {
+    let id = 0
+    const tick = () => {
+      setNow(new Date())
+      id = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50)
+    }
+    id = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50)
+    return () => window.clearTimeout(id)
+  }, [])
+  return now
+}
+
+const APPS = [
+  { Icon: RiWindowsFill, label: "Start", tone: "text-sky-500", wide: true },
+  { Icon: RiSearchLine, label: "Search", tone: "text-foreground/70" },
+  { Icon: RiFolder3Fill, label: "Files", tone: "text-amber-400", wide: true },
+  { Icon: RiTerminalBoxFill, label: "Terminal", tone: "text-foreground/80" },
+  { Icon: RiMusic2Fill, label: "Music", tone: "text-primary", wide: true },
+  { Icon: RiMailFill, label: "Mail", tone: "text-sky-400" },
+] as const
+
+/**
+ * A taskbar along the bottom of the little desktop: a few apps in the middle,
+ * and the tray with Aster's icon, the battery and the visitor's real clock.
+ */
+function Taskbar() {
+  const { state } = useIsland()
+  const now = useClock()
+  const time = now.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+  const date = now.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+  })
+  const Battery = state.plugged ? RiBattery2ChargeLine : RiBattery2Line
+
+  return (
+    <div
+      aria-hidden="true"
+      className="desk-taskbar absolute inset-x-0 bottom-0 flex h-10 items-center px-2 text-foreground"
+    >
+      {/* Centred as Windows 11 has them; on a phone there's no room beside
+          the tray, so they sit on the left, as its "Left" alignment does */}
+      <div className="flex items-center gap-1 sm:absolute sm:left-1/2 sm:-translate-x-1/2">
+        {APPS.map(({ Icon, label, tone, ...rest }) => (
+          <span
+            key={label}
+            title={label}
+            className={cn(
+              "relative grid size-8 place-items-center rounded-md",
+              !("wide" in rest) && "max-sm:hidden"
+            )}
+          >
+            <Icon className={cn("size-[18px]", tone)} />
+            {/* The music app is "running" while the demo plays */}
+            {label === "Music" && state.playing && (
+              <i className="absolute bottom-0.5 h-[3px] w-2.5 rounded-full bg-primary" />
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="ml-auto flex items-center gap-2.5 pr-1 text-[11px] leading-tight">
+        <RiArrowUpSLine className="size-4 opacity-70 max-sm:hidden" />
+        <span title="Aster" className="grid place-items-center">
+          <AsterMark
+            className="w-[18px] drop-shadow-[0_0_0.5px_rgb(255_255_255/0.6)]"
+            sparkle={false}
+          />
+        </span>
+        <span className="flex items-center gap-1.5 max-sm:hidden">
+          <RiWifiLine className="size-[15px]" />
+          <RiVolumeUpLine className="size-[15px]" />
+        </span>
+        <span className="flex items-center gap-1">
+          <Battery className="size-[15px]" />
+          <span className="tabular-nums">{state.battery.level}%</span>
+        </span>
+        <span className="flex flex-col items-end tabular-nums">
+          <span>{time}</span>
+          <span className="opacity-70 max-sm:hidden">{date}</span>
+        </span>
       </div>
     </div>
   )
