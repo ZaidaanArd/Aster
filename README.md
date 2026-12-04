@@ -220,6 +220,20 @@ dotnet publish src\DynamicIsland\DynamicIsland.csproj -c Release -r win-x64 `
 
 Jika SDK dipasang per-user (tanpa admin) di `%LOCALAPPDATA%\Microsoft\dotnet`, `build.ps1` otomatis mendeteksi dan mengatur `DOTNET_ROOT`.
 
+## Website
+
+Landing page ada di folder `website/`: Vite + React + TypeScript + Tailwind v4 dengan komponen [shadcn/ui](https://ui.shadcn.com) (Base UI, preset `b2FuHi30iG`). Isinya demo island interaktif yang memakai ukuran dan spring asli app, plus screenshot asli keempat tab. Butuh Node.js 20.19+ atau 22.12+.
+
+```powershell
+cd website
+npm install
+npm run dev
+```
+
+Lalu buka alamat yang dicetak Vite (default `http://localhost:5173`). `npm run build` menghasilkan situs statis di `website/dist`, dan `npm run lint` menjalankan ESLint.
+
+Cover album di demo adalah potongan foto Bob Wick, Bureau of Land Management (public domain, Wikimedia Commons).
+
 ---
 
 ## Struktur Proyek
