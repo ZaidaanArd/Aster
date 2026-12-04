@@ -41,7 +41,9 @@
   z-index: 10;
   width: 560px;
   height: 290px;
-  translate: -50% 0;
+  /* Centred with a margin, not `translate`: the build's CSS minifier drops
+     `translate` from a rule that also sets `transform` (see .ai-layer) */
+  margin-left: -280px;
   transform: scale(var(--k));
   transform-origin: 50% 0;
   pointer-events: none;
@@ -213,7 +215,10 @@
   left: 50%;
   width: var(--lw);
   height: var(--lh);
-  translate: -50% 0;
+  /* A margin, not `translate: -50% 0`: Lightning CSS drops `translate` from
+     a rule that also sets `transform`, so in the production build every
+     state's content sat half its width right of the island */
+  margin-left: calc(var(--lw) / -2);
   transform-origin: 50% 0;
   opacity: 0;
   transform: scale(0.94);
