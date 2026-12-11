@@ -65,8 +65,8 @@ public partial class SettingsWindow : Window
         Closed += OnSettingsWindowClosed;
 
         var version = typeof(SettingsWindow).Assembly.GetName().Version;
-        VersionText.Text = $"v{version?.ToString(3) ?? "0.11.0"}";
-        AboutVersionText.Text = $"Version {version?.ToString(3) ?? "0.11.0"} \u00B7 for Windows 10 & 11";
+        VersionText.Text = $"v{version?.ToString(3) ?? "0.12.0"}";
+        AboutVersionText.Text = $"Version {version?.ToString(3) ?? "0.12.0"} \u00B7 for Windows 10 & 11";
         DataPathText.Text = _settings.FilePath;
     }
 
