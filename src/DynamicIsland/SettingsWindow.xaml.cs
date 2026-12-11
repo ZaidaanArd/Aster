@@ -259,6 +259,7 @@ public partial class SettingsWindow : Window
         ChkNotifications.IsChecked = settings.NotificationsEnabled;
         ChkNotificationPreview.IsChecked = settings.NotificationPreview;
         ChkNotificationsFocus.IsChecked = settings.NotificationsDuringFocus;
+        ChkWelcomeBack.IsChecked = settings.WelcomeBack;
         ChkPrivacy.IsChecked = settings.PrivacyIndicator;
         ChkBluetooth.IsChecked = settings.BluetoothToast;
         ChkSystemAlerts.IsChecked = settings.SystemAlerts;
@@ -267,6 +268,7 @@ public partial class SettingsWindow : Window
         ChkScreenshotShelf.IsChecked = settings.ScreenshotToShelf;
         ChkAccentEverywhere.IsChecked = settings.AccentEverywhere;
         ChkMascotDance.IsChecked = settings.MascotDances;
+        ChkMascotWeather.IsChecked = settings.MascotWeather;
         ChkPrayer.IsChecked = settings.PrayerTimes;
         ChkPrayerChime.IsChecked = settings.PrayerChime;
         ChkWeather.IsChecked = settings.Weather;
@@ -276,6 +278,7 @@ public partial class SettingsWindow : Window
             (settings.TimerPresets.Count > 0 ? settings.TimerPresets : TimerPreset.Defaults())
                 .Select(p => $"{p.Name} = {p.Minutes}"));
         ChkClipboard.IsChecked = settings.ClipboardHistory;
+        ChkSmartClipboard.IsChecked = settings.SmartClipboard;
 
         TxtScrollStep.Text = Math.Clamp(settings.ScrollVolumeStep, 1, 10).ToString();
         TxtFocus.Text = settings.FocusMinutes.ToString();
@@ -550,6 +553,11 @@ public partial class SettingsWindow : Window
             _settings.Current.NotificationsDuringFocus = ChkNotificationsFocus.IsChecked == true;
             _settings.Save();
         }
+        else if (ReferenceEquals(sender, ChkWelcomeBack))
+        {
+            _settings.Current.WelcomeBack = ChkWelcomeBack.IsChecked == true;
+            _settings.Save();
+        }
         else if (ReferenceEquals(sender, ChkPrivacy))
         {
             _settings.Current.PrivacyIndicator = ChkPrivacy.IsChecked == true;
@@ -565,6 +573,12 @@ public partial class SettingsWindow : Window
         else if (ReferenceEquals(sender, ChkMascotDance))
         {
             _settings.Current.MascotDances = ChkMascotDance.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkMascotWeather))
+        {
+            _settings.Current.MascotWeather = ChkMascotWeather.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
         }
@@ -612,6 +626,11 @@ public partial class SettingsWindow : Window
             _settings.Current.ClipboardHistory = ChkClipboard.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkSmartClipboard))
+        {
+            _settings.Current.SmartClipboard = ChkSmartClipboard.IsChecked == true;
+            _settings.Save();
         }
         else if (ReferenceEquals(sender, ChkBluetooth))
         {

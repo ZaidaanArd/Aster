@@ -171,6 +171,83 @@
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Opacity="0">
+                                <!-- Weather mood (behind the eyes): rain, a storm bolt, night stars, fog -->
+                                <Canvas x:Name="WeatherBack"
+                                        Width="62"
+                                        Height="24"
+                                        IsHitTestVisible="False"
+                                        Visibility="Collapsed">
+                                    <Canvas x:Name="RainLayer" Visibility="Collapsed">
+                                        <Rectangle Canvas.Left="3" Canvas.Top="-8" Width="1.3" Height="3.6" RadiusX="0.65" RadiusY="0.65" Fill="#C79AD0FF" Opacity="0">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="RainDrop1" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Canvas.Left="10" Canvas.Top="-8" Width="1.3" Height="3" RadiusX="0.65" RadiusY="0.65" Fill="#C79AD0FF" Opacity="0">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="RainDrop2" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Canvas.Left="31" Canvas.Top="-8" Width="1.3" Height="3.6" RadiusX="0.65" RadiusY="0.65" Fill="#C79AD0FF" Opacity="0">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="RainDrop3" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Canvas.Left="52" Canvas.Top="-8" Width="1.3" Height="3" RadiusX="0.65" RadiusY="0.65" Fill="#C79AD0FF" Opacity="0">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="RainDrop4" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Canvas.Left="58.5" Canvas.Top="-8" Width="1.3" Height="3.6" RadiusX="0.65" RadiusY="0.65" Fill="#C79AD0FF" Opacity="0">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="RainDrop5" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                    </Canvas>
+                                    <Path x:Name="StormBolt"
+                                          Canvas.Left="53"
+                                          Canvas.Top="-3"
+                                          Fill="#FFFFE27A"
+                                          Opacity="0"
+                                          Data="M 4.5,0 L 0,6.5 L 3,6.5 L 1.5,12 L 7.5,4.5 L 4.5,4.5 L 6.5,0 Z" />
+                                    <Canvas x:Name="StarsLayer" Visibility="Collapsed">
+                                        <Path x:Name="StarBig"
+                                              Canvas.Left="1"
+                                              Canvas.Top="1"
+                                              Fill="#FFFFF1C4"
+                                              Opacity="0.85"
+                                              RenderTransformOrigin="0.5,0.5"
+                                              Data="M 3.5,0 Q 3.9,3.1 7,3.5 Q 3.9,3.9 3.5,7 Q 3.1,3.9 0,3.5 Q 3.1,3.1 3.5,0 Z">
+                                            <Path.RenderTransform>
+                                                <ScaleTransform x:Name="StarBigScale" />
+                                            </Path.RenderTransform>
+                                        </Path>
+                                        <Path x:Name="StarSmall"
+                                              Canvas.Left="55"
+                                              Canvas.Top="15"
+                                              Fill="#FFFFF1C4"
+                                              Opacity="0.6"
+                                              RenderTransformOrigin="0.5,0.5"
+                                              Data="M 2.5,0 Q 2.8,2.2 5,2.5 Q 2.8,2.8 2.5,5 Q 2.2,2.8 0,2.5 Q 2.2,2.2 2.5,0 Z">
+                                            <Path.RenderTransform>
+                                                <ScaleTransform x:Name="StarSmallScale" />
+                                            </Path.RenderTransform>
+                                        </Path>
+                                    </Canvas>
+                                    <Canvas x:Name="FogLayer" Visibility="Collapsed" Opacity="0.55">
+                                        <Rectangle Canvas.Left="-2" Canvas.Top="18" Width="26" Height="2.2" RadiusX="1.1" RadiusY="1.1" Fill="#8CFFFFFF">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="FogLow" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Canvas.Left="38" Canvas.Top="5" Width="22" Height="2.2" RadiusX="1.1" RadiusY="1.1" Fill="#66FFFFFF">
+                                            <Rectangle.RenderTransform>
+                                                <TranslateTransform x:Name="FogHigh" />
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                    </Canvas>
+                                </Canvas>
+
                                 <!-- Capsule eyes: solid, no pupils; the whole eye glances toward the cursor -->
                                 <Grid x:Name="EyeLeft"
                                       Canvas.Left="15"
@@ -220,6 +297,56 @@
                                         </Border.Clip>
                                     </Border>
                                 </Grid>
+
+                                <!-- Hot, sunny day: shades replace the capsules -->
+                                <Canvas x:Name="Sunglasses"
+                                        Width="62"
+                                        Height="24"
+                                        IsHitTestVisible="False"
+                                        Opacity="0"
+                                        Visibility="Collapsed">
+                                    <Canvas.RenderTransform>
+                                        <TranslateTransform x:Name="SunglassesLook" />
+                                    </Canvas.RenderTransform>
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 12.5,9.5 L 8,8 M 49.5,9.5 L 54,8" />
+                                    <Path Stroke="#F2FFFFFF"
+                                          StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M 28.5,10.5 Q 31,8.5 33.5,10.5" />
+                                    <Border Canvas.Left="12"
+                                            Canvas.Top="7"
+                                            Width="17.5"
+                                            Height="11"
+                                            CornerRadius="2.5,2.5,6.5,6.5"
+                                            Background="#FF0D0D10"
+                                            BorderBrush="#F2FFFFFF"
+                                            BorderThickness="1.4" />
+                                    <Border Canvas.Left="32.5"
+                                            Canvas.Top="7"
+                                            Width="17.5"
+                                            Height="11"
+                                            CornerRadius="2.5,2.5,6.5,6.5"
+                                            Background="#FF0D0D10"
+                                            BorderBrush="#F2FFFFFF"
+                                            BorderThickness="1.4" />
+                                    <!-- A glint sweeps across the lenses now and then -->
+                                    <Path x:Name="SunglassesGlint"
+                                          Stroke="#E6FFFFFF"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Opacity="0"
+                                          Data="M 15.5,14.5 L 18.5,10 M 36,14.5 L 39,10">
+                                        <Path.RenderTransform>
+                                            <TranslateTransform x:Name="SunglassesGlintShift" />
+                                        </Path.RenderTransform>
+                                    </Path>
+                                </Canvas>
 
                                 <!-- Asleep: closed, curved lids -->
                                 <Grid x:Name="SleepEyesGroup"
@@ -727,7 +854,7 @@
                                     Padding="4,0"
                                     Margin="0,0,5,0"
                                     Click="OnNotificationHistoryClick"
-                                    ToolTip="Recent notifications">
+                                    ToolTip="Notifications">
                                 <Grid>
                                     <TextBlock Style="{StaticResource Glyph}"
                                                Text="&#xEA8F;"
@@ -1232,6 +1359,13 @@
                             </Grid.RenderTransform>
                         </Grid>
 
+                        <!-- Notification center: the island's own Inbox mode -->
+                        <Grid x:Name="InboxHost" Visibility="Collapsed" Opacity="0">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="InboxTranslate" />
+                            </Grid.RenderTransform>
+                        </Grid>
+
                         <!-- Quick picker glass overlay (Audio Output & Media Sessions) -->
                         <Grid x:Name="QuickPickerOverlay"
                               Visibility="Collapsed"
@@ -1314,19 +1448,86 @@
                                        RadiusX="12"
                                        RadiusY="12" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE8B7;"
-                                           FontFamily="{StaticResource GlyphFont}"
-                                           FontSize="24"
-                                           Foreground="{StaticResource LyricsAccent}"
-                                           HorizontalAlignment="Center" />
-                                <TextBlock Text="Drop to add to shelf"
+                                <!-- The mascot opens wide for the files, gulps them down, or shakes its head -->
+                                <Canvas x:Name="DropFace"
+                                        Width="64"
+                                        Height="40"
+                                        HorizontalAlignment="Center"
+                                        RenderTransformOrigin="0.5,0.5">
+                                    <Canvas.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="DropFaceScale" />
+                                            <TranslateTransform x:Name="DropFaceShift" />
+                                        </TransformGroup>
+                                    </Canvas.RenderTransform>
+                                    <Canvas x:Name="DropEyes">
+                                        <Border Canvas.Left="17"
+                                                Canvas.Top="2"
+                                                Width="10"
+                                                Height="16"
+                                                CornerRadius="5"
+                                                Background="#F2FFFFFF"
+                                                RenderTransformOrigin="0.5,1">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="DropEyeLeftScale" />
+                                                    <TranslateTransform x:Name="DropEyeLeftLook" />
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                        </Border>
+                                        <Border Canvas.Left="37"
+                                                Canvas.Top="2"
+                                                Width="10"
+                                                Height="16"
+                                                CornerRadius="5"
+                                                Background="#F2FFFFFF"
+                                                RenderTransformOrigin="0.5,1">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="DropEyeRightScale" />
+                                                    <TranslateTransform x:Name="DropEyeRightLook" />
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Canvas>
+                                    <Canvas x:Name="DropHappyEyes" Opacity="0">
+                                        <Path Stroke="#F5FFFFFF"
+                                              StrokeThickness="2.4"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Data="M 17,13 Q 22,5 27,13" />
+                                        <Path Stroke="#F5FFFFFF"
+                                              StrokeThickness="2.4"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Data="M 37,13 Q 42,5 47,13" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="17" Width="7" Height="3.5" Fill="#66F6A6C8" />
+                                        <Ellipse Canvas.Left="47" Canvas.Top="17" Width="7" Height="3.5" Fill="#66F6A6C8" />
+                                    </Canvas>
+                                    <Ellipse x:Name="DropMouth"
+                                             Canvas.Left="27"
+                                             Canvas.Top="23"
+                                             Width="10"
+                                             Height="11"
+                                             Fill="#FF2B1520"
+                                             Stroke="#F2FFFFFF"
+                                             StrokeThickness="2"
+                                             RenderTransformOrigin="0.5,0.3">
+                                        <Ellipse.RenderTransform>
+                                            <ScaleTransform x:Name="DropMouthScale" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                </Canvas>
+                                <TextBlock x:Name="DropTitle"
+                                           Text="Drop to add to shelf"
                                            FontFamily="{StaticResource UiFont}"
                                            FontSize="11"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimary}"
                                            HorizontalAlignment="Center"
                                            Margin="0,4,0,0" />
-                                <TextBlock Text="Files stay until you close the app"
+                                <TextBlock x:Name="DropHint"
+                                           Text="Files stay until you close the app"
                                            FontFamily="{StaticResource UiFont}"
                                            FontSize="9"
                                            Foreground="{StaticResource TextTertiary}"
@@ -1552,6 +1753,16 @@
                               Fill="{StaticResource AccentWater}"
                               Visibility="Collapsed"
                               Data="M4,0 C4,0 0.8,4.4 0.8,7 A3.2,3.2 0 0 0 7.2,7 C7.2,4.4 4,0 4,0 Z" />
+                        <!-- Smart clipboard: the copied colour -->
+                        <Ellipse x:Name="ToastSwatch"
+                                 Grid.Column="0"
+                                 Width="13"
+                                 Height="13"
+                                 Margin="0,0,8,0"
+                                 VerticalAlignment="Center"
+                                 Stroke="#40FFFFFF"
+                                 StrokeThickness="1"
+                                 Visibility="Collapsed" />
                         <TextBlock x:Name="ToastLabel"
                                    Grid.Column="1"
                                    FontFamily="{StaticResource UiFont}"

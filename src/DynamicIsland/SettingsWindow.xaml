@@ -376,6 +376,10 @@
                                         <c:SettingsRow Glyph="&#xE8C8;" Tint="{StaticResource TintIndigo}" Title="Clipboard history" Description="Your last 10 copies in Shelf → Clipboard. Memory only; password managers are skipped.">
                                             <CheckBox x:Name="ChkClipboard" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE82F;" Tint="{StaticResource TintTeal}" Title="Smart clipboard" Description="Copy a link, a colour code or a sum and the island offers to open it, show the colour or give the answer.">
+                                            <CheckBox x:Name="ChkSmartClipboard" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -564,6 +568,10 @@
                                         <Border Style="{StaticResource SettingsDivider}" />
                                         <c:SettingsRow Glyph="&#xE8D6;" Tint="{StaticResource TintPink}" Title="Mascot dances to music" Description="Tiny mascot eyes replace the pill equalizer and bob along.">
                                             <CheckBox x:Name="ChkMascotDance" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintBlue}" Title="Mascot dresses for the weather" Description="Raindrops when it rains, sunglasses when it's hot, stars on a clear night. Needs weather on.">
+                                            <CheckBox x:Name="ChkMascotWeather" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
@@ -782,6 +790,10 @@
                                         <Border Style="{StaticResource SettingsDivider}" />
                                         <c:SettingsRow Glyph="&#xE916;" Tint="{StaticResource TintOrange}" Title="Allow during Focus" Description="Let notifications through while a focus session runs.">
                                             <CheckBox x:Name="ChkNotificationsFocus" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE72E;" Tint="{StaticResource TintMint}" Title="Welcome back" Description="After the PC has been locked for 5 minutes or more, the island sums up what came in while you were away.">
+                                            <CheckBox x:Name="ChkWelcomeBack" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
                                     </StackPanel>
                                 </Border>

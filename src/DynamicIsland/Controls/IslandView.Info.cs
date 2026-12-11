@@ -169,5 +169,6 @@ public partial class IslandView
         }
 
         SetClockText();
+        UpdateWeatherMood();
     }
 }

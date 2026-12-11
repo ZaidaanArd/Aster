@@ -514,11 +514,24 @@ public partial class IslandView
             _notifications.RememberApp(notification.AppId, app.Name);
         }
 
-        RecordNotificationHistory(notification);
+        if (notification.Kind != NotificationKind.Summary)
+        {
+            RecordNotificationHistory(notification);
+        }
+
+        if (_sessionLocked)
+        {
+            // Locked: keep it in the Inbox for the Welcome back round-up instead of peeking at nobody.
+            return;
+        }
 
         if (_currentNotification is null)
         {
-            PresentNotification(notification, replacing: false);
+            if (!TrySurpriseBeforePeek(notification))
+            {
+                PresentNotification(notification, replacing: false);
+            }
+
             return;
         }
 
@@ -628,6 +641,22 @@ public partial class IslandView
             return;
         }
 
+        if (notification.Kind == NotificationKind.Summary)
+        {
+            NotificationAppText.Text = notification.AwayFor is TimeSpan away ? $"AWAY {DescribeAway(away)}" : "WELCOME BACK";
+            NotificationTimeText.Text = "now";
+            NotificationTitleText.Text = notification.Title;
+            NotificationBodyText.Text = notification.Body;
+            NotificationBodyText.Visibility = Visibility.Visible;
+            NotificationAvatar.CornerRadius = new CornerRadius(19);
+            NotificationAvatarImage.Source = null;
+            NotificationAvatarGlyph.Text = "\uE76E";
+            NotificationAvatarGlyph.Visibility = Visibility.Visible;
+            NotificationBadge.Visibility = Visibility.Collapsed;
+            NotificationCard.ToolTip = "Click to see what came in";
+            return;
+        }
+
         if (notification.Kind is NotificationKind.Timer or NotificationKind.Prayer)
         {
             var isTimer = notification.Kind == NotificationKind.Timer;
@@ -679,13 +708,18 @@ public partial class IslandView
         NotificationCard.ToolTip = $"{app.Name} · Click to open · Right-click to mute";
     }
 
+    private static string DescribeAway(TimeSpan away) =>
+        away.TotalHours >= 1
+            ? $"{(int)away.TotalHours} H {away.Minutes} MIN"
+            : $"{Math.Max(1, (int)away.TotalMinutes)} MIN";
+
     private static string DescribeAge(DateTime arrival)
     {
         var age = DateTime.Now - arrival;
         return age.TotalSeconds < 50 ? "now" : $"{Math.Max(1, (int)age.TotalMinutes)}m ago";
     }
 
-    private static ImageSource? LoadImage(string? path)
+    internal static ImageSource? LoadImage(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
         {
@@ -885,6 +919,13 @@ public partial class IslandView
         }
 
         e.Handled = true;
+        if (current.Kind == NotificationKind.Summary)
+        {
+            DismissCurrentNotification();
+            OpenInbox();
+            return;
+        }
+
         if (current.Kind == NotificationKind.Screenshot)
         {
             OpenFile(current.ImagePath);

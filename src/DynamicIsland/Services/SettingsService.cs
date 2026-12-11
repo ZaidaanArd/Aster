@@ -51,6 +51,7 @@ public sealed class AppSettings
     public bool GlassSheen { get; set; } = true;
     public bool AccentEverywhere { get; set; } = true;
     public bool MascotDances { get; set; } = true;
+    public bool MascotWeather { get; set; } = true;
     public bool AudioVisualizer { get; set; } = true;
 
     /// <summary>Per-song lyric timing correction in seconds (key = track key used by the lyrics cache).</summary>
@@ -74,6 +75,7 @@ public sealed class AppSettings
     public bool NotificationsEnabled { get; set; } = true;
     public bool NotificationPreview { get; set; } = true;
     public bool NotificationsDuringFocus { get; set; }
+    public bool WelcomeBack { get; set; } = true;
     public List<string> NotificationMutedApps { get; set; } = new();
 
     // Hardware & privacy
@@ -84,6 +86,7 @@ public sealed class AppSettings
     // Shelf extras & system controls
     public bool ScreenshotToShelf { get; set; } = true;
     public bool ClipboardHistory { get; set; } = true;
+    public bool SmartClipboard { get; set; } = true;
     public bool SystemAlerts { get; set; } = true;
     public bool Silenced { get; set; }
 }

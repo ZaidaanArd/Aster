@@ -78,7 +78,7 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Big lyrics mode** — tombol baru di panel Music (atau double-click album art) melebarkan island menjadi panggung karaoke `640×288`: baris sebelumnya, baris aktif besar dengan isian karaoke, dan baris berikutnya di atas cover ter-blur.
 - **Warna album di seluruh UI** — highlight dock, tile quick toggles, ring & tombol Focus, dan highlight lirik ikut warna cover (kembali ke amber saat tidak ada musik). Bisa dimatikan di **Settings → Appearance**.
 - **Mascot ikut musik** — equalizer di pill diganti mata mascot mini yang bergoyang mengikuti musik, berkedip, dan tersenyum `^ ^` saat lagu baru dimulai; di malam hari mascot idle lebih cepat mengantuk.
-- **Riwayat notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) membuka daftar 30 notifikasi/screenshot terakhir sesi ini; klik untuk membuka app/file.
+- **Inbox notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) mengubah island menjadi pusat notifikasi `540×312` berisi 30 notifikasi terakhir sesi ini. Ada filter **All / Messages / Screenshots / Reminders** dan bagian **NEW** / **EARLIER**. Notifikasi dari app yang sama ditumpuk (klik untuk membuka tumpukan), screenshot tampil sebagai deretan thumbnail (klik untuk membuka, drag untuk berbagi), dan timer/sholat jadi baris ringkas. Hover kartu untuk salin teks, mute app, atau hapus.
 - **Timer bernama** — tombol **Timers** di tab Focus: preset seperti *Masak mie 3m*, *Laundry 40m* (atur di **Settings → Focus → Timers**), beberapa timer sekaligus dengan pause/cancel. Timer berjalan tampil di pill/bubble dengan ring hitung mundur, lalu peek + chime saat selesai.
 - **Jadwal sholat** — waktu sholat berikutnya di header, countdown di pill 30 menit sebelumnya, dan pengingat saat waktunya tiba. Dihitung **lokal** dengan metode Kemenag RI (Subuh 20°, Isya 18°, Ashar Syafi'i, ihtiyat 2 menit).
 - **Cuaca** — suhu di samping jam idle dan ikon cuaca di header, plus toast bila hujan kemungkinan turun dalam 1 jam (Open-Meteo, tanpa API key, refresh 30 menit).
@@ -94,6 +94,12 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Mode meeting** — saat kamera/mikrofon dipakai app lain, isi notifikasi otomatis disembunyikan, peek screenshot ditahan (tetap masuk Shelf), dan toast Bluetooth/hujan diredam.
 - **Share lagu** — tombol share di panel Music: copy "Judul – Artis", link pencarian Spotify, atau link YouTube Music.
 - **Settings gaya iOS** — semua halaman dirombak: baris dengan tile ikon berwarna, grup ber-divider, header halaman besar, dan stepper `− 25 +` menggantikan kotak angka.
+
+### Maskot, Welcome Back & Clipboard Pintar
+- **Maskot ikut cuaca** — saat idle, maskot menyesuaikan cuaca: tetesan hujan di belakang mata, kilat dan mata melebar saat badai, kacamata hitam di siang yang panas (≥32°C), bintang berkelip di malam cerah, dan kabut yang melayang. Animasinya berupa letupan singkat beberapa detik sekali. Bisa dimatikan di **Settings → Appearance**.
+- **Maskot bereaksi** — mata maskot membesar dan melirik ke bawah sesaat sebelum notifikasi muncul. Saat file di-drag ke island, wajah maskot membuka mulut, matanya mengikuti file, lalu "menelan" file yang di-drop (atau menggeleng kalau Shelf penuh).
+- **Welcome back** — saat PC dikunci, notifikasi tetap dicatat tapi tidak muncul. Setelah dibuka lagi (minimal 5 menit), maskot menggeliat bangun lalu muncul ringkasan seperti `3 messages · 1 screenshot · Raining now`; klik untuk membuka Inbox. Bisa dimatikan di **Settings → Notifications**.
+- **Clipboard pintar** — copy link, kode warna, atau hitungan, dan pill menawarkan aksi selama beberapa detik: **Open github.com**, lingkaran warna `#F6A6C8` dengan opsi salin sebagai `rgb()` (atau sebaliknya), atau `= 101` untuk `12*8+5`. Tanggal, nomor HP, versi, dan IP tidak dianggap hitungan. Semua diproses lokal; bisa dimatikan di **Settings → General**.
 
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.

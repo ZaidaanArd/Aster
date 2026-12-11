@@ -16,6 +16,11 @@ public partial class MainWindow : Window
     private readonly LyricsService _lyrics;
     private readonly WaterService _water;
     private readonly IslandView _island;
+
+#if DEBUG
+    /// <summary>Debug builds: states for the tray's Debug menu.</summary>
+    public DebugCommands Debug { get; }
+#endif
     private readonly NotificationService _notifications;
     private readonly ClipboardService _clipboard;
     private readonly PrayerTimesService _prayers;
@@ -72,12 +77,16 @@ public partial class MainWindow : Window
         _island.BubbleGeometryChanged += OnBubbleGeometryChanged;
         _island.BackdropStyleChanged += OnBackdropStyleChanged;
         IslandHost.Children.Add(_island);
+#if DEBUG
+        Debug = new DebugCommands(_island);
+#endif
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         Closed += OnClosed;
         _fullscreen.Changed += OnFullscreenChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
     }
 
     public bool IslandVisible => IsVisible;
@@ -141,6 +150,7 @@ public partial class MainWindow : Window
         _island.BackdropStyleChanged -= OnBackdropStyleChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
         IsVisibleChanged -= OnIslandVisibilityChanged;
         if (_source is not null)
         {
@@ -149,6 +159,22 @@ public partial class MainWindow : Window
 
         _source?.RemoveHook(WndProc);
         _backdropBlur.Dispose();
+    }
+
+    /// <summary>Lock / unlock drive the island's "Welcome back" round-up.</summary>
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (e.Reason == SessionSwitchReason.SessionLock)
+            {
+                _island.OnSessionLocked();
+            }
+            else if (e.Reason == SessionSwitchReason.SessionUnlock)
+            {
+                _island.OnSessionUnlocked();
+            }
+        }));
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)

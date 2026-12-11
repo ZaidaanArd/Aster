@@ -146,14 +146,24 @@ public partial class IslandView
         EyeLeftDepth.ScaleY = left;
         EyeRightDepth.ScaleX = right;
         EyeRightDepth.ScaleY = right;
+
+        // Shades follow the gaze a little less than bare eyes would.
+        SunglassesLook.X = _lookX * 0.7;
+        SunglassesLook.Y = _lookY * 0.5;
     }
 
     private void SetEyeShapesOpacity(double opacity)
     {
+        if (opacity > 0 && SunglassesWanted)
+        {
+            opacity = 0;
+        }
+
         EyeLeft.BeginAnimation(OpacityProperty, null);
         EyeRight.BeginAnimation(OpacityProperty, null);
         EyeLeft.Opacity = opacity;
         EyeRight.Opacity = opacity;
+        RefreshSunglasses();
     }
 
     /// <summary>Low battery: a slanted lid slides down over the top of each capsule.</summary>

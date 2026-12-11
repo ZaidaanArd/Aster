@@ -104,6 +104,7 @@ public partial class IslandView
             try
             {
                 // Goes through the normal clipboard, so it also lands in Shelf → Clipboard.
+                IgnoreNextSmartClipboard();
                 Clipboard.SetText(text);
                 CloseQuickPicker();
                 ShowToast("", "Copied to clipboard", null, 1500);

@@ -72,6 +72,9 @@ public sealed class TrayService : IDisposable
         menu.Items.Add(_fullscreenItem);
 
         menu.Items.Add(new Forms.ToolStripSeparator());
+#if DEBUG
+        menu.Items.Add(CreateDebugMenu());
+#endif
 
         var settingsItem = new Forms.ToolStripMenuItem("Settings...");
         settingsItem.Click += (_, _) => _window.ShowSettings();
@@ -101,6 +104,38 @@ public sealed class TrayService : IDisposable
 
         Refresh();
     }
+
+#if DEBUG
+    /// <summary>Debug builds only: jump straight to states that are slow to reach for real.</summary>
+    private Forms.ToolStripMenuItem CreateDebugMenu()
+    {
+        var debug = new Forms.ToolStripMenuItem("Debug");
+        Forms.ToolStripMenuItem Item(string text, string command)
+        {
+            var item = new Forms.ToolStripMenuItem(text);
+            item.Click += (_, _) => _window.Debug.Run(command);
+            return item;
+        }
+
+        var mood = new Forms.ToolStripMenuItem("Mascot weather");
+        mood.DropDownItems.Add(Item("Rain", "mood rain"));
+        mood.DropDownItems.Add(Item("Storm", "mood storm"));
+        mood.DropDownItems.Add(Item("Hot day", "mood hot"));
+        mood.DropDownItems.Add(Item("Clear night", "mood night"));
+        mood.DropDownItems.Add(Item("Fog", "mood fog"));
+        mood.DropDownItems.Add(Item("Real weather", "mood off"));
+        debug.DropDownItems.Add(mood);
+
+        debug.DropDownItems.Add(Item("Fill Inbox with samples", "inbox fill"));
+        debug.DropDownItems.Add(Item("Open Inbox", "inbox open"));
+        debug.DropDownItems.Add(Item("Clear Inbox", "inbox clear"));
+        debug.DropDownItems.Add(Item("Startled by a notification", "surprise"));
+        debug.DropDownItems.Add(Item("Welcome back (locked 23 min)", "welcome"));
+        debug.DropDownItems.Add(Item("Drop face: gulp", "drop gulp"));
+        debug.DropDownItems.Add(Item("Drop face: refuse", "drop refuse"));
+        return debug;
+    }
+#endif
 
     private static Icon LoadIcon()
     {

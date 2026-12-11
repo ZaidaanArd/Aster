@@ -10,7 +10,10 @@ public enum NotificationKind
     Windows,
     Screenshot,
     Timer,
-    Prayer
+    Prayer,
+
+    /// <summary>Aster's own "Welcome back" round-up after the PC was locked. Never kept in history.</summary>
+    Summary
 }
 
 public sealed record IslandNotification(
@@ -20,7 +23,11 @@ public sealed record IslandNotification(
     string Body,
     string? ImagePath,
     DateTime Arrival,
-    NotificationKind Kind = NotificationKind.Windows);
+    NotificationKind Kind = NotificationKind.Windows)
+{
+    /// <summary>How long the PC was locked, for a <see cref="NotificationKind.Summary"/>.</summary>
+    public TimeSpan? AwayFor { get; init; }
+}
 
 /// <summary>
 /// Mirrors new Windows toast notifications into the island.

@@ -18,7 +18,8 @@ public enum PanelMode
     Camera,
     Shelf,
     Focus,
-    Lyrics
+    Lyrics,
+    Inbox
 }
 
 public partial class IslandView : UserControl
@@ -29,7 +30,6 @@ public partial class IslandView : UserControl
         AudioOutput,
         MediaSessions,
         QuickToggles,
-        NotificationHistory,
         Share
     }
 
@@ -53,7 +53,8 @@ public partial class IslandView : UserControl
         PanelMode.Camera,
         PanelMode.Shelf,
         PanelMode.Focus,
-        PanelMode.Lyrics
+        PanelMode.Lyrics,
+        PanelMode.Inbox
     };
 
     private static readonly Brush GreenBrush = new SolidColorBrush(Color.FromRgb(0x32, 0xD7, 0x4B));
@@ -185,6 +186,7 @@ public partial class IslandView : UserControl
     {
         PanelMode.Camera => CameraPanelWidth,
         PanelMode.Lyrics => BigLyricsWidth,
+        PanelMode.Inbox => InboxWidth,
         PanelMode.Music when _lyricsOpen => LyricsExpandedWidth,
         _ => PanelWidth
     };
@@ -193,6 +195,7 @@ public partial class IslandView : UserControl
     {
         PanelMode.Camera => CameraPanelHeight,
         PanelMode.Lyrics => BigLyricsHeight,
+        PanelMode.Inbox => InboxHeight,
         PanelMode.Music when _lyricsOpen => LyricsExpandedHeight,
         _ => PanelHeight
     };
@@ -281,6 +284,10 @@ public partial class IslandView : UserControl
 
         _bigLyricsView = new BigLyricsView(media, lyrics);
         BigLyricsHost.Children.Add(_bigLyricsView);
+        InitializeInbox();
+
+        _clipboard = clipboard;
+        clipboard.TextCopied += OnSmartClipboardText;
 
         _shelfView = new ShelfView();
         _shelfView.AttachClipboard(clipboard);
@@ -898,6 +905,12 @@ public partial class IslandView : UserControl
                 _currentNotification = null;
             }
 
+            if (_mode == PanelMode.Inbox && _expandModeOverride is null)
+            {
+                // The Inbox opens on purpose (bell, Welcome back); a plain hover gets the usual panel.
+                SetMode(_modeBeforeInbox == PanelMode.Inbox ? PanelMode.Music : _modeBeforeInbox, animate: false);
+            }
+
             if (_expandModeOverride is PanelMode forced)
             {
                 _expandModeOverride = null;
@@ -918,6 +931,11 @@ public partial class IslandView : UserControl
         {
             _shrinkGraceUntil = DateTime.MinValue;
             CloseQuickPicker();
+            if (_mode == PanelMode.Inbox)
+            {
+                MarkInboxSeen();
+            }
+
             if (_bannerActive && _currentNotification is not null)
             {
                 // Queued notifications continue as a peek once the panel closes.
@@ -1109,6 +1127,7 @@ public partial class IslandView : UserControl
         SetExpanded(true);
         SetMode(PanelMode.Shelf, animate: false);
         ShowDropOverlay(true);
+        LookAtDrag(e);
 
         e.Effects = DragDropEffects.Copy;
         e.Handled = true;
@@ -1130,22 +1149,22 @@ public partial class IslandView : UserControl
         }
 
         ShowDropOverlay(true);
+        LookAtDrag(e);
         e.Effects = DragDropEffects.Copy;
         e.Handled = true;
     }
 
     private void OnShelfDragLeave(object sender, DragEventArgs e)
     {
-        ShowDropOverlay(false);
+        HideDropOverlay(DropExit.Leave);
         e.Handled = true;
     }
 
     private void OnShelfDrop(object sender, DragEventArgs e)
     {
-        ShowDropOverlay(false);
-
         if (!e.Data.GetDataPresent(DataFormats.FileDrop))
         {
+            HideDropOverlay(DropExit.Leave);
             e.Effects = DragDropEffects.None;
             e.Handled = true;
             return;
@@ -1158,6 +1177,7 @@ public partial class IslandView : UserControl
         var result = paths is null
             ? default
             : _shelfView.AddPaths(paths);
+        HideDropOverlay(result.Added > 0 ? DropExit.Gulp : DropExit.Refuse);
 
         if (result.Added > 0)
         {
@@ -1180,11 +1200,6 @@ public partial class IslandView : UserControl
 
         e.Effects = DragDropEffects.Copy;
         e.Handled = true;
-    }
-
-    private void ShowDropOverlay(bool show)
-    {
-        DropOverlay.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetSpringProfile(bool cameraBounce)
@@ -1249,11 +1264,11 @@ public partial class IslandView : UserControl
 
         const double minLayerW = PanelWidth - 36;
         const double minLayerH = PanelHeight - 36;
-        var maxLayerW = Math.Max(BigLyricsWidth, Math.Max(CameraPanelWidth, LyricsExpandedWidth)) + 32 - 36;
-        var maxLayerH = Math.Max(BigLyricsHeight, Math.Max(CameraPanelHeight, LyricsExpandedHeight)) + 32 - 36;
+        var maxLayerW = Math.Max(Math.Max(BigLyricsWidth, InboxWidth), Math.Max(CameraPanelWidth, LyricsExpandedWidth)) + 32 - 36;
+        var maxLayerH = Math.Max(Math.Max(BigLyricsHeight, InboxHeight), Math.Max(CameraPanelHeight, LyricsExpandedHeight)) + 32 - 36;
         if (_expanded)
         {
-            var wantsLarger = _mode == PanelMode.Camera || _mode == PanelMode.Lyrics || (_mode == PanelMode.Music && _lyricsOpen);
+            var wantsLarger = _mode is PanelMode.Camera or PanelMode.Lyrics or PanelMode.Inbox || (_mode == PanelMode.Music && _lyricsOpen);
             var allowMorph = wantsLarger ||
                              ExpandedLayer.Width > minLayerW + 0.5 ||
                              ExpandedLayer.Height > minLayerH + 0.5;
@@ -1507,6 +1522,8 @@ public partial class IslandView : UserControl
             PanelMode.Camera => 1,
             PanelMode.Shelf => 2,
             PanelMode.Focus => 3,
+            // No tab of its own: slides in from the right and hides the tab highlight.
+            PanelMode.Inbox => 4,
             _ => 0
         };
     }
@@ -1520,6 +1537,7 @@ public partial class IslandView : UserControl
             PanelMode.Shelf => ShelfHost,
             PanelMode.Focus => FocusHost,
             PanelMode.Lyrics => BigLyricsHost,
+            PanelMode.Inbox => InboxHost,
             _ => MusicView
         };
     }
@@ -1533,6 +1551,7 @@ public partial class IslandView : UserControl
             PanelMode.Shelf => ShelfTranslate,
             PanelMode.Focus => FocusTranslate,
             PanelMode.Lyrics => BigLyricsTranslate,
+            PanelMode.Inbox => InboxTranslate,
             _ => MusicTranslate
         };
     }
@@ -1551,6 +1570,11 @@ public partial class IslandView : UserControl
         {
             UpdateTabVisuals();
             return;
+        }
+
+        if (oldMode == PanelMode.Inbox)
+        {
+            MarkInboxSeen();
         }
 
         _mode = mode;
@@ -1728,6 +1752,11 @@ public partial class IslandView : UserControl
 
     private void AnimateTabHighlight(PanelMode mode)
     {
+        if (!ShowTabHighlight(mode))
+        {
+            return;
+        }
+
         var target = ModeIndex(mode) * TabStepWidth;
         var animation = new DoubleAnimation(
             TabHighlightTransform.X,
@@ -1739,8 +1768,21 @@ public partial class IslandView : UserControl
         TabHighlightTransform.BeginAnimation(TranslateTransform.XProperty, animation);
     }
 
+    /// <summary>The Inbox has no tab: the highlight fades out where it was and comes back after.</summary>
+    private bool ShowTabHighlight(PanelMode mode)
+    {
+        var show = mode != PanelMode.Inbox;
+        TabHighlight.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(180)));
+        return show;
+    }
+
     private void SnapTabHighlight(PanelMode mode)
     {
+        if (!ShowTabHighlight(mode))
+        {
+            return;
+        }
+
         TabHighlightTransform.BeginAnimation(TranslateTransform.XProperty, null);
         TabHighlightTransform.X = ModeIndex(mode) * TabStepWidth;
     }
@@ -2101,6 +2143,13 @@ public partial class IslandView : UserControl
             return;
         }
 
+        UpdateWeatherMood();
+        if (DateTime.Now < _stretchUntil)
+        {
+            // Welcome back stretch is playing; let it finish.
+            return;
+        }
+
         if (_settings.Current.MinimalNotch)
         {
             ClockText.Opacity = 0;
@@ -2284,6 +2333,7 @@ public partial class IslandView : UserControl
         _lookX = 0;
         _lookY = 0;
         ApplyEyeLook(0);
+        RefreshSunglasses();
 
         var close = new DoubleAnimation(1, 0.12, TimeSpan.FromMilliseconds(240))
         {
@@ -3053,6 +3103,11 @@ public partial class IslandView : UserControl
                 {
                     return false;
                 }
+
+                if (_mode == PanelMode.Inbox && IsPointInsideElement(screenPoint, InboxHost))
+                {
+                    return false;
+                }
             }
 
             var step = Math.Clamp(_settings.Current.ScrollVolumeStep, 1, 10);
@@ -3183,7 +3238,6 @@ public partial class IslandView : UserControl
         {
             PickerKind.AudioOutput => "SOUND",
             PickerKind.QuickToggles => "QUICK TOGGLES",
-            PickerKind.NotificationHistory => "RECENT NOTIFICATIONS",
             PickerKind.Share => "SHARE THIS SONG",
             _ => "MEDIA SESSIONS"
         };
@@ -3227,10 +3281,6 @@ public partial class IslandView : UserControl
             {
                 QuickPickerList.Children.Add(CreateAudioDeviceRow(device));
             }
-        }
-        else if (_activePicker == PickerKind.NotificationHistory)
-        {
-            RenderNotificationHistory();
         }
         else if (_activePicker == PickerKind.Share)
         {
@@ -3485,7 +3535,8 @@ public partial class IslandView : UserControl
         double? ratio,
         int durationMs = 1700,
         Action? onClick = null,
-        bool drop = false)
+        bool drop = false,
+        Color? swatch = null)
     {
         if (_peekActive)
         {
@@ -3521,8 +3572,13 @@ public partial class IslandView : UserControl
         }
 
         ToastGlyph.Text = glyph ?? string.Empty;
-        ToastGlyph.Visibility = drop ? Visibility.Collapsed : Visibility.Visible;
+        ToastGlyph.Visibility = drop || swatch is not null ? Visibility.Collapsed : Visibility.Visible;
         ToastDrop.Visibility = drop ? Visibility.Visible : Visibility.Collapsed;
+        ToastSwatch.Visibility = swatch is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (swatch is Color swatchColor)
+        {
+            ToastSwatch.Fill = new SolidColorBrush(swatchColor);
+        }
         ToastLabel.Text = label;
 
         if (ratio is double value)
