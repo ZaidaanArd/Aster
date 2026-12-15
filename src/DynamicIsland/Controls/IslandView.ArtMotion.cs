@@ -174,6 +174,7 @@ public partial class IslandView
         {
             if (changeTrack)
             {
+                NoteSkip(forward, fromArtSwipe: true);
                 _ = forward ? _media.NextAsync() : _media.PreviousAsync();
             }
 

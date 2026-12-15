@@ -50,7 +50,7 @@ public partial class IslandView
 
         StretchAwake();
 
-        var summary = DescribeTimeAway(lockedAt.Value);
+        var summary = DescribeTimeAway(lockedAt.Value, _weatherAtLock);
         if (summary is null || _settings.Current.Silenced || MeetingActive)
         {
             return;
@@ -73,7 +73,7 @@ public partial class IslandView
     /// "3 messages · 1 screenshot · Raining now", or null when nothing happened. At most three
     /// parts, most important first, so it fits on the peek's one line.
     /// </summary>
-    private string? DescribeTimeAway(DateTime since)
+    private string? DescribeTimeAway(DateTime since, WeatherInfo? weatherBefore)
     {
         var missed = _notificationHistory.Where(n => n.Arrival >= since).ToList();
         var parts = new List<string>();
@@ -90,9 +90,15 @@ public partial class IslandView
             parts.Add(shots == 1 ? "1 screenshot" : $"{shots} screenshots");
         }
 
+        var downloads = missed.Count(n => n.Kind == NotificationKind.Download);
+        if (downloads > 0)
+        {
+            parts.Add(downloads == 1 ? "1 download" : $"{downloads} downloads");
+        }
+
         var now = _settings.Current.Weather ? _weatherInfo : null;
         var rainingNow = now is not null && WeatherService.IsRainy(now.Code);
-        var rainedBefore = _weatherAtLock is not null && WeatherService.IsRainy(_weatherAtLock.Code);
+        var rainedBefore = weatherBefore is not null && WeatherService.IsRainy(weatherBefore.Code);
         if (rainingNow && !rainedBefore)
         {
             parts.Add(now!.Code >= 95 ? "Storm outside" : "Raining now");
@@ -119,7 +125,7 @@ public partial class IslandView
     /// </summary>
     private void StretchAwake()
     {
-        if (!_settings.Current.ShowMascot || _settings.Current.MinimalNotch || _compactMediaVisible ||
+        if (!_settings.Current.ShowMascot || Minimal || _compactMediaVisible ||
             FocusInPill || _expanded || _toastVisible || _peekActive || !IsVisible)
         {
             return;

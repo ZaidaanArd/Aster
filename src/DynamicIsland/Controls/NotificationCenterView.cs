@@ -40,6 +40,7 @@ public sealed class NotificationCenterView : UserControl
     private static readonly Brush BadgeRingBrush = Frozen(0xFF, 0x12, 0x12, 0x15);
     private static readonly Brush TimerBrush = Frozen(0xFF, 0xFF, 0xB3, 0x40);
     private static readonly Brush PrayerBrush = Frozen(0xFF, 0x7F, 0xD1, 0xAE);
+    private static readonly Brush DownloadBrush = Frozen(0xFF, 0x4F, 0xA3, 0xFF);
     private static readonly Brush NewPillBrush = Frozen(0x33, 0x8F, 0xA8, 0xFF);
 
     private readonly FontFamily _uiFont;
@@ -179,6 +180,10 @@ public sealed class NotificationCenterView : UserControl
     public event Action<IslandNotification>? RemoveRequested;
     public event Action<string>? MuteRequested;
     public event Action<string>? CopyRequested;
+    public event Action<string>? CopyScreenshotTextRequested;
+
+    /// <summary>Thumbnails offer "Copy text" (Settings → Copy text from screenshots).</summary>
+    public bool ScreenshotTextAllowed { get; set; } = true;
     public event Action? ClearRequested;
     public event Action? CloseRequested;
 
@@ -274,6 +279,7 @@ public sealed class NotificationCenterView : UserControl
             {
                 NotificationKind.Windows => "app:" + n.AppId,
                 NotificationKind.Screenshot => "shots",
+                NotificationKind.Download => "downloads",
                 _ => "reminders"
             };
             if (!groups.TryGetValue(key, out var list))
@@ -291,7 +297,7 @@ public sealed class NotificationCenterView : UserControl
             yield return key switch
             {
                 "shots" => BuildFilmstrip(group),
-                "reminders" => BuildReminders(group),
+                "reminders" or "downloads" => BuildReminders(group),
                 _ => BuildAppGroup(group, section + ":" + key)
             };
         }
@@ -618,12 +624,29 @@ public sealed class NotificationCenterView : UserControl
         host.Children.Add(frame);
         host.Children.Add(remove);
 
+        Border? copyText = null;
+        if (ScreenshotTextAllowed && shot.ImagePath is string imagePath)
+        {
+            copyText = CreateRoundButton("\uE8D2", 15, 7, () => CopyScreenshotTextRequested?.Invoke(imagePath), "Copy text");
+            copyText.HorizontalAlignment = HorizontalAlignment.Left;
+            copyText.VerticalAlignment = VerticalAlignment.Bottom;
+            copyText.Margin = new Thickness(3, 0, 0, 3);
+            copyText.Opacity = 0;
+            copyText.IsHitTestVisible = false;
+            host.Children.Add(copyText);
+        }
+
         host.MouseEnter += (_, _) =>
         {
             frame.BorderBrush = _accent;
             AnimateScale((ScaleTransform)frame.RenderTransform, 1.06);
             remove.IsHitTestVisible = true;
             remove.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(120)));
+            if (copyText is not null)
+            {
+                copyText.IsHitTestVisible = true;
+                copyText.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(120)));
+            }
         };
         host.MouseLeave += (_, _) =>
         {
@@ -631,6 +654,11 @@ public sealed class NotificationCenterView : UserControl
             AnimateScale((ScaleTransform)frame.RenderTransform, 1);
             remove.IsHitTestVisible = false;
             remove.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+            if (copyText is not null)
+            {
+                copyText.IsHitTestVisible = false;
+                copyText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+            }
         };
 
         frame.MouseLeftButtonDown += (_, e) => _thumbPress = e.GetPosition(frame);
@@ -722,12 +750,15 @@ public sealed class NotificationCenterView : UserControl
     private FrameworkElement BuildReminderRow(IslandNotification item, bool last)
     {
         var timer = item.Kind == NotificationKind.Timer;
+        var download = item.Kind == NotificationKind.Download;
         var row = new Grid { Margin = new Thickness(0, 0, 0, last ? 0 : 4), Background = Brushes.Transparent };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        row.Children.Add(Glyph(timer ? "\uE823" : "\uE708", 11, timer ? TimerBrush : PrayerBrush, new Thickness(0)));
+        row.Children.Add(download
+            ? Glyph("\uE896", 11, DownloadBrush, new Thickness(0))
+            : Glyph(timer ? "\uE823" : "\uE708", 11, timer ? TimerBrush : PrayerBrush, new Thickness(0)));
 
         var line = new TextBlock
         {
@@ -755,6 +786,55 @@ public sealed class NotificationCenterView : UserControl
         right.Children.Add(remove);
         Grid.SetColumn(right, 2);
         row.Children.Add(right);
+
+        if (download)
+        {
+            // Click shows the file in its folder; drag hands the file itself to another app.
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = "Click to show in folder \u00B7 Drag to share";
+            Point? press = null;
+            row.MouseLeftButtonDown += (_, e) => press = e.GetPosition(row);
+            row.MouseLeftButtonUp += (_, e) =>
+            {
+                if (press is null)
+                {
+                    return;
+                }
+
+                press = null;
+                e.Handled = true;
+                OpenRequested?.Invoke(item);
+            };
+            row.MouseMove += (_, e) =>
+            {
+                if (press is not Point start || e.LeftButton != MouseButtonState.Pressed ||
+                    item.ImagePath is not string path || !System.IO.File.Exists(path))
+                {
+                    return;
+                }
+
+                var delta = e.GetPosition(row) - start;
+                if (Math.Abs(delta.X) < 6 && Math.Abs(delta.Y) < 6)
+                {
+                    return;
+                }
+
+                press = null;
+                DragOutChanged?.Invoke(true);
+                try
+                {
+                    DragDrop.DoDragDrop(row, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
+                }
+                catch (Exception ex)
+                {
+                    DebugLog.Write($"inbox: drag failed {ex.Message}");
+                }
+                finally
+                {
+                    DragOutChanged?.Invoke(false);
+                }
+            };
+        }
 
         row.MouseEnter += (_, _) =>
         {

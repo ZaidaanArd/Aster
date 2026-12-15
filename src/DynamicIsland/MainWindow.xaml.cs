@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private readonly BackdropBlurHost _backdropBlur = new();
 
     private HwndSource? _source;
+    private HotkeyService? _hotkeys;
     private SettingsWindow? _settingsWindow;
     private bool _userHidden;
     private bool _fullscreenHidden;
@@ -73,6 +74,7 @@ public partial class MainWindow : Window
             settings, media, audio, brightness, battery, network, focus, lyrics, water, camera,
             notifications, privacy, bluetooth, screenshots, clipboard, timers, prayers, weather, visualizer);
         _island.SettingsRequested += ShowSettings;
+        _island.ColorPickRequested += OnColorPickRequested;
         _island.BackdropGeometryChanged += OnBackdropGeometryChanged;
         _island.BubbleGeometryChanged += OnBubbleGeometryChanged;
         _island.BackdropStyleChanged += OnBackdropStyleChanged;
@@ -115,6 +117,8 @@ public partial class MainWindow : Window
         _source = HwndSource.FromHwnd(hwnd);
         _source?.AddHook(WndProc);
         NativeMethods.AddClipboardFormatListener(hwnd);
+        _hotkeys = new HotkeyService(hwnd);
+        _hotkeys.Apply(_settings.Current);
 
         PositionWindow();
 
@@ -145,6 +149,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _island.SettingsRequested -= ShowSettings;
+        _island.ColorPickRequested -= OnColorPickRequested;
         _island.BackdropGeometryChanged -= OnBackdropGeometryChanged;
         _island.BubbleGeometryChanged -= OnBubbleGeometryChanged;
         _island.BackdropStyleChanged -= OnBackdropStyleChanged;
@@ -157,9 +162,18 @@ public partial class MainWindow : Window
             NativeMethods.RemoveClipboardFormatListener(_source.Handle);
         }
 
+        _hotkeys?.Dispose();
         _source?.RemoveHook(WndProc);
         _backdropBlur.Dispose();
     }
+
+    /// <summary>Shortcuts changed in Settings: register them again.</summary>
+    public void ApplyHotkeys() => _hotkeys?.Apply(_settings.Current);
+
+    /// <summary>Settings is recording a new shortcut: let go of the old ones so they don't fire.</summary>
+    public void SuspendHotkeys() => _hotkeys?.Suspend();
+
+    public bool HotkeyFailed(string actionId) => _hotkeys?.Failed(actionId) == true;
 
     /// <summary>Lock / unlock drive the island's "Welcome back" round-up.</summary>
     private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
@@ -302,6 +316,23 @@ public partial class MainWindow : Window
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
         }
 
+        if (msg == HotkeyService.WM_HOTKEY)
+        {
+            if (_hotkeys?.ActionFor(wParam) is { } action)
+            {
+                if (action != HotkeyActions.Picker && !IsVisible && !_fullscreenHidden)
+                {
+                    // Hidden from the tray: a shortcut brings the island back first.
+                    ToggleVisibility();
+                }
+
+                _island.RunHotkey(action);
+                handled = true;
+            }
+
+            return IntPtr.Zero;
+        }
+
         if (msg == NativeMethods.WM_CLIPBOARDUPDATE)
         {
             _clipboard.OnClipboardUpdate();
@@ -383,6 +414,47 @@ public partial class MainWindow : Window
         {
             handled = true;
             return new IntPtr(NativeMethods.HTTRANSPARENT);
+        }
+    }
+
+    private bool _pickingColor;
+
+    /// <summary>
+    /// The island steps off screen so it isn't in the frozen screenshot, the picker runs, and
+    /// the island comes back the way it was.
+    /// </summary>
+    private async void OnColorPickRequested()
+    {
+        if (_pickingColor)
+        {
+            return;
+        }
+
+        _pickingColor = true;
+        var wasVisible = IsVisible;
+        try
+        {
+            if (wasVisible)
+            {
+                Hide();
+                // Give the compositor a frame or two to take the island (and its blur) away.
+                await Task.Delay(120);
+            }
+
+            var color = await ColorPicker.PickAsync();
+            _island.OnColorPicked(color);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"color picker failed: {ex.Message}");
+        }
+        finally
+        {
+            _pickingColor = false;
+            if (wasVisible && !_userHidden && !_fullscreenHidden)
+            {
+                ShowIsland();
+            }
         }
     }
 

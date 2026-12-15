@@ -26,7 +26,7 @@ public partial class IslandView
         }
 
         if (!_settings.Current.SmartClipboard || _settings.Current.Silenced || MeetingActive ||
-            _expanded || _peekActive || !IsVisible)
+            _gameSession is not null || _expanded || _peekActive || !IsVisible)
         {
             return;
         }

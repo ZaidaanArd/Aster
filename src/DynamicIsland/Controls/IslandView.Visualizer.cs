@@ -22,7 +22,7 @@ public partial class IslandView
         IsVisible &&
         _snapshot?.IsPlaying == true &&
         !_peekActive &&
-        ((!_expanded && _compactMediaVisible && !_settings.Current.MinimalNotch) ||
+        ((!_expanded && _compactMediaVisible && !Minimal) ||
          (_expanded && _mode is PanelMode.Music or PanelMode.Lyrics));
 
     private void UpdateVisualizer()

@@ -541,7 +541,7 @@ public partial class IslandView : UserControl
 
     public void ApplySettings()
     {
-        _baseCollapsedWidth = _settings.Current.MinimalNotch ? 160 : 300;
+        _baseCollapsedWidth = Minimal ? 160 : 300;
         _collapsedWidth = _baseCollapsedWidth;
         _pillLyricShown = false;
         _pillLyricIndex = -1;
@@ -549,7 +549,7 @@ public partial class IslandView : UserControl
         CompactLyricText.Opacity = 0;
         CompactTitleText.BeginAnimation(OpacityProperty, null);
         CompactTitleText.Opacity = 1;
-        _collapsedHeight = _settings.Current.MinimalNotch ? 12 : 38;
+        _collapsedHeight = Minimal ? 12 : 38;
 
         var floating = _settings.Current.FloatingIsland;
         Margin = new Thickness(0, floating ? 10 : 0, 0, 0);
@@ -609,7 +609,7 @@ public partial class IslandView : UserControl
         }
         UpdateChrome();
         UpdateShape();
-        CollapsedLayer.Visibility = _settings.Current.MinimalNotch ? Visibility.Collapsed : Visibility.Visible;
+        CollapsedLayer.Visibility = Minimal ? Visibility.Collapsed : Visibility.Visible;
         CollapsedLayer.IsHitTestVisible = !_expanded;
 
         if (!_expanded && !_peekActive)
@@ -625,7 +625,7 @@ public partial class IslandView : UserControl
             Height = _collapsedHeight;
 
             ExpandedLayer.Opacity = 0;
-            CollapsedLayer.Opacity = _settings.Current.MinimalNotch ? 0 : 1;
+            CollapsedLayer.Opacity = Minimal ? 0 : 1;
             AmbientGlowHost.Opacity = 0;
             AmbientGlowHost.Visibility = Visibility.Collapsed;
         }
@@ -655,6 +655,13 @@ public partial class IslandView : UserControl
         NotifyBackdropGeometry();
         ApplyBubbleTransform();
         EnsurePillLyricsLoaded();
+        ApplyHeaderVisibility();
+        ApplyDownloadSettings();
+        ApplyGameModeSettings();
+        if (!_settings.Current.MascotAntics)
+        {
+            StopAntic();
+        }
     }
 
     private void NotifyBackdropStyle()
@@ -698,7 +705,7 @@ public partial class IslandView : UserControl
         var isOled = theme == "PureOled";
         var floating = _settings.Current.FloatingIsland;
         var liveBlur = _hasNativeBackdropBlur && !isOled && _settings.Current.GlassBlurStrength > 0;
-        var compactPill = !_expanded && !_settings.Current.MinimalNotch;
+        var compactPill = !_expanded && !Minimal;
         var showGlassLayers = !isOled && (_expanded || (liveBlur && compactPill));
 
         GlassNoise.Visibility = showGlassLayers ? Visibility.Visible : Visibility.Collapsed;
@@ -740,10 +747,12 @@ public partial class IslandView : UserControl
         var floating = _settings.Current.FloatingIsland;
         if (!floating)
         {
-            var radius = (!_expanded && !_minimalToastExpanded && !_peekActive && _settings.Current.MinimalNotch) ? 6.0 : 22.0;
+            var radius = (!_expanded && !_minimalToastExpanded && !_peekActive && Minimal) ? 6.0 : 22.0;
             var corners = new CornerRadius(0, 0, radius, radius);
             IslandBorder.CornerRadius = corners;
             ShadowBorder.CornerRadius = corners;
+            NotificationGlowBorder.CornerRadius = corners;
+            NotificationGlowBorder.BorderThickness = new Thickness(2, 0, 2, 2);
             GlassRim.CornerRadius = new CornerRadius(0, 0, Math.Max(0, radius - 1), Math.Max(0, radius - 1));
             GlassRim.BorderThickness = new Thickness(0, 0, 1, 1);
             _currentTopRadius = 0;
@@ -753,7 +762,7 @@ public partial class IslandView : UserControl
             return;
         }
 
-        var collapsedRadius = (!_minimalToastExpanded && !_peekActive && _settings.Current.MinimalNotch) ? 6.0 : 19.0;
+        var collapsedRadius = (!_minimalToastExpanded && !_peekActive && Minimal) ? 6.0 : 19.0;
         const double expandedRadius = 26.0;
         double r;
         if (progress >= 0)
@@ -768,6 +777,8 @@ public partial class IslandView : UserControl
         var floatingCorners = new CornerRadius(r);
         IslandBorder.CornerRadius = floatingCorners;
         ShadowBorder.CornerRadius = floatingCorners;
+        NotificationGlowBorder.CornerRadius = floatingCorners;
+        NotificationGlowBorder.BorderThickness = new Thickness(2);
         GlassRim.CornerRadius = new CornerRadius(Math.Max(0, r - 1));
         GlassRim.BorderThickness = new Thickness(1);
         _currentTopRadius = r;
@@ -804,7 +815,7 @@ public partial class IslandView : UserControl
                 ActualHeight * dpi.DpiScaleY);
 
             var inside = rect.Contains(cursor.X, cursor.Y);
-            if (!_expanded && !_peekActive && !_toastVisible && !_settings.Current.MinimalNotch)
+            if (!_expanded && !_peekActive && !_toastVisible && !Minimal)
             {
                 var near = rect;
                 near.Inflate(48 * dpi.DpiScaleX, 40 * dpi.DpiScaleY);
@@ -1302,7 +1313,7 @@ public partial class IslandView : UserControl
             : _minimalToastExpanded || _peekActive
                 ? 0
                 : Math.Clamp((progress - 0.18) / 0.82, 0, 1);
-        CollapsedLayer.Opacity = _settings.Current.MinimalNotch || _peekActive
+        CollapsedLayer.Opacity = Minimal || _peekActive
             ? 0
             : Math.Clamp(1 - progress * 3, 0, 1);
 
@@ -1358,7 +1369,7 @@ public partial class IslandView : UserControl
         if (!_expanded)
         {
             ExpandedLayer.Opacity = 0;
-            CollapsedLayer.Opacity = _settings.Current.MinimalNotch || _peekActive ? 0 : 1;
+            CollapsedLayer.Opacity = Minimal || _peekActive ? 0 : 1;
             UpdateIdleVisual();
         }
     }
@@ -1409,6 +1420,10 @@ public partial class IslandView : UserControl
             case ActivityKind.Timer when _timers.Soonest is { } timer:
                 ClockText.Text = $"{timer.Name} \u00B7 {TimersView.Format(timer.Remaining)}";
                 ClockText.Foreground = timer.IsPaused ? TimerPausedBrush : TimerBrush;
+                break;
+            case ActivityKind.Download when ShownDownload is { } download:
+                ClockText.Text = DownloadPillText(download);
+                ClockText.Foreground = DownloadBrush;
                 break;
             case ActivityKind.Prayer when _nextPrayer is { } prayer:
                 var minutes = Math.Max(1, (int)Math.Ceiling((prayer.Time - now).TotalMinutes));
@@ -2008,7 +2023,7 @@ public partial class IslandView : UserControl
 
     private void OnCompactClick(object sender, MouseButtonEventArgs e)
     {
-        if (_expanded || _settings.Current.MinimalNotch)
+        if (_expanded || Minimal)
         {
             return;
         }
@@ -2108,7 +2123,7 @@ public partial class IslandView : UserControl
         }
 
         var enabled = _settings.Current.WaterReminderEnabled;
-        WaterButton.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        WaterButton.Visibility = HeaderVisibility("water", enabled);
 
         if (!enabled)
         {
@@ -2150,7 +2165,7 @@ public partial class IslandView : UserControl
             return;
         }
 
-        if (_settings.Current.MinimalNotch)
+        if (Minimal)
         {
             ClockText.Opacity = 0;
             EyesCanvas.Opacity = 0;
@@ -2190,6 +2205,9 @@ public partial class IslandView : UserControl
 
         var idleFor = DateTime.Now - _lastActivity;
         var mediaActive = _snapshot?.IsPlaying == true;
+#if DEBUG
+        mediaActive &= !_debugQuiet;
+#endif
         var happyActive = DateTime.Now < _happyUntil;
 
         if (_settings.Current.ShowMascot && !mediaActive && happyActive)
@@ -2208,9 +2226,14 @@ public partial class IslandView : UserControl
         {
             ShowEyes();
             UpdateMascotTiredState();
-            if (idleFor.TotalSeconds >= (IsNightTime ? 15 : 30))
+            var dozeAfter = IsNightTime ? 15 : 30;
+            if (idleFor.TotalSeconds >= dozeAfter)
             {
                 Doze();
+            }
+            else
+            {
+                MaybeRunAntic(idleFor, dozeAfter);
             }
         }
         else
@@ -2243,6 +2266,7 @@ public partial class IslandView : UserControl
         _happyShown = happy;
         if (happy)
         {
+            StopAntic();
             ClearDoze();
             SetEyeShapesOpacity(0);
             HappyEyesGroup.Visibility = Visibility.Visible;
@@ -2274,6 +2298,12 @@ public partial class IslandView : UserControl
 
     private void UpdateMascotGaze(NativeMethods.POINT cursor, Point origin, DpiScale dpi)
     {
+        if (_anticHoldsGaze)
+        {
+            // Looking around or chasing a fly: the cursor can wait.
+            return;
+        }
+
         var centerX = origin.X + ActualWidth * dpi.DpiScaleX * 0.5;
         var centerY = origin.Y + ActualHeight * dpi.DpiScaleY * 0.5;
         var dx = cursor.X - centerX;
@@ -2314,6 +2344,7 @@ public partial class IslandView : UserControl
         }
 
         _eyesShown = false;
+        StopAntic();
         ClearDoze();
         SetHappyVisual(false);
 
@@ -2329,6 +2360,7 @@ public partial class IslandView : UserControl
             return;
         }
 
+        StopAntic();
         _dozing = true;
         _lookX = 0;
         _lookY = 0;
@@ -2428,6 +2460,7 @@ public partial class IslandView : UserControl
 
             var trackChanged = lyricsTrackChanged ||
                                _snapshot?.IsPlaying != snapshot?.IsPlaying;
+            var hadTrack = _snapshot is not null;
             _snapshot = snapshot;
             if (trackChanged)
             {
@@ -2441,6 +2474,10 @@ public partial class IslandView : UserControl
             if (lyricsTrackChanged && snapshot is not null)
             {
                 CheerForNewTrack();
+                if (hadTrack)
+                {
+                    AnimateTrackChange();
+                }
             }
 
             if (lyricsTrackChanged && (_lyricsOpen || PillLyricsAllowed))
@@ -2543,7 +2580,7 @@ public partial class IslandView : UserControl
         }
 
         var showMedia = _snapshot is not null &&
-                        !_settings.Current.MinimalNotch &&
+                        !Minimal &&
                         ResolveActivities().Primary == ActivityKind.Media;
         var token = ++_compactAnimationToken;
         SetClockText();
@@ -2611,7 +2648,7 @@ public partial class IslandView : UserControl
         var shouldRun = _compactMediaVisible &&
                         !_expanded &&
                         IsVisible &&
-                        !_settings.Current.MinimalNotch &&
+                        !Minimal &&
                         _snapshot?.IsPlaying == true;
 
         if (shouldRun)
@@ -2998,12 +3035,14 @@ public partial class IslandView : UserControl
     private void OnPreviousClick(object sender, RoutedEventArgs e)
     {
         _lastActivity = DateTime.Now;
+        NoteSkip(forward: false);
         _ = _media.PreviousAsync();
     }
 
     private void OnNextClick(object sender, RoutedEventArgs e)
     {
         _lastActivity = DateTime.Now;
+        NoteSkip(forward: true);
         _ = _media.NextAsync();
     }
 
@@ -3046,7 +3085,7 @@ public partial class IslandView : UserControl
             return;
         }
 
-        AudioOutputButton.Visibility = _audio.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+        AudioOutputButton.Visibility = HeaderVisibility("audio", _audio.IsAvailable);
         if (!_audio.IsAvailable)
         {
             return;
@@ -3497,7 +3536,7 @@ public partial class IslandView : UserControl
             if (charging && !_wasCharging)
             {
                 TriggerMascotHappy(5);
-                ShowToast("\uE83E", $"Charging \u00B7 {percent}%", null);
+                ShowChargingToast(percent);
             }
 
             _wasCharging = charging;
@@ -3507,8 +3546,8 @@ public partial class IslandView : UserControl
     private void UpdateBattery(int percent, bool charging)
     {
         var hasBattery = _battery.HasBattery;
-        BatteryWidget.Visibility = hasBattery ? Visibility.Visible : Visibility.Collapsed;
-        BatteryText.Visibility = hasBattery ? Visibility.Visible : Visibility.Collapsed;
+        BatteryWidget.Visibility = HeaderVisibility("battery", hasBattery);
+        BatteryText.Visibility = BatteryWidget.Visibility;
 
         BatteryText.Text = $"{percent}%";
         BatteryFill.Width = 20 * Math.Clamp(percent, 0, 100) / 100.0;
@@ -3561,7 +3600,7 @@ public partial class IslandView : UserControl
             Animate(CompactMedia, OpacityProperty, 0, 120);
         }
 
-        if (!_expanded && _settings.Current.MinimalNotch && !_minimalToastExpanded)
+        if (!_expanded && Minimal && !_minimalToastExpanded)
         {
             _minimalToastExpanded = true;
             _targetWidth = 300;
@@ -3573,6 +3612,7 @@ public partial class IslandView : UserControl
 
         ToastGlyph.Text = glyph ?? string.Empty;
         ToastGlyph.Visibility = drop || swatch is not null ? Visibility.Collapsed : Visibility.Visible;
+        ResetChargingToast();
         ToastDrop.Visibility = drop ? Visibility.Visible : Visibility.Collapsed;
         ToastSwatch.Visibility = swatch is not null ? Visibility.Visible : Visibility.Collapsed;
         if (swatch is Color swatchColor)
@@ -3681,7 +3721,7 @@ public partial class IslandView : UserControl
             ToastFill.BeginAnimation(WidthProperty, null);
             _toastVisible = false;
 
-            if (_minimalToastExpanded && !_expanded && _settings.Current.MinimalNotch)
+            if (_minimalToastExpanded && !_expanded && Minimal)
             {
                 _minimalToastExpanded = false;
                 _targetWidth = _collapsedWidth;

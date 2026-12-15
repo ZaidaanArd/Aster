@@ -84,7 +84,7 @@ public partial class IslandView
 
         _nextPrayer = _prayers.Next(DateTime.Now);
         PrayerHeaderText.Text = _nextPrayer is { } next ? $"{next.Name} {next.Time:HH:mm}" : string.Empty;
-        PrayerHeaderText.Visibility = _nextPrayer is null ? Visibility.Collapsed : Visibility.Visible;
+        PrayerHeaderText.Visibility = HeaderVisibility("prayer", _nextPrayer is not null);
 
         var active = PrayerActivityActive;
         if (active != _prayerActivityWasActive)
@@ -158,7 +158,7 @@ public partial class IslandView
         }
 
         var weather = _settings.Current.Weather ? _weatherInfo : null;
-        WeatherWidget.Visibility = weather is null ? Visibility.Collapsed : Visibility.Visible;
+        WeatherWidget.Visibility = HeaderVisibility("weather", weather is not null);
         if (weather is not null)
         {
             WeatherGlyph.Text = WeatherService.Glyph(weather.Code, weather.IsDay);

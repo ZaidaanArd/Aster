@@ -52,6 +52,11 @@ public sealed class AppSettings
     public bool AccentEverywhere { get; set; } = true;
     public bool MascotDances { get; set; } = true;
     public bool MascotWeather { get; set; } = true;
+    public bool MascotAntics { get; set; } = true;
+    public bool NotificationGlow { get; set; } = true;
+
+    /// <summary>Header items the user switched off (ids from <c>IslandView.HeaderItems</c>).</summary>
+    public List<string> HiddenHeaderItems { get; set; } = new();
     public bool AudioVisualizer { get; set; } = true;
 
     /// <summary>Per-song lyric timing correction in seconds (key = track key used by the lyrics cache).</summary>
@@ -76,6 +81,7 @@ public sealed class AppSettings
     public bool NotificationPreview { get; set; } = true;
     public bool NotificationsDuringFocus { get; set; }
     public bool WelcomeBack { get; set; } = true;
+    public bool GameMode { get; set; } = true;
     public List<string> NotificationMutedApps { get; set; } = new();
 
     // Hardware & privacy
@@ -87,8 +93,14 @@ public sealed class AppSettings
     public bool ScreenshotToShelf { get; set; } = true;
     public bool ClipboardHistory { get; set; } = true;
     public bool SmartClipboard { get; set; } = true;
+    public bool ScreenshotText { get; set; } = true;
+    public bool DownloadTracker { get; set; } = true;
     public bool SystemAlerts { get; set; } = true;
     public bool Silenced { get; set; }
+
+    // Global keyboard shortcuts. A missing action uses its default; an empty string switches it off.
+    public bool HotkeysEnabled { get; set; } = true;
+    public Dictionary<string, string> Hotkeys { get; set; } = new();
 }
 
 public sealed class SettingsService

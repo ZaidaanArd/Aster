@@ -101,6 +101,18 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Welcome back** — saat PC dikunci, notifikasi tetap dicatat tapi tidak muncul. Setelah dibuka lagi (minimal 5 menit), maskot menggeliat bangun lalu muncul ringkasan seperti `3 messages · 1 screenshot · Raining now`; klik untuk membuka Inbox. Bisa dimatikan di **Settings → Notifications**.
 - **Clipboard pintar** — copy link, kode warna, atau hitungan, dan pill menawarkan aksi selama beberapa detik: **Open github.com**, lingkaran warna `#F6A6C8` dengan opsi salin sebagai `rgb()` (atau sebaliknya), atau `= 101` untuk `12*8+5`. Tanggal, nomor HP, versi, dan IP tidak dianggap hitungan. Semua diproses lokal; bisa dimatikan di **Settings → General**.
 
+### Header, Motion Baru, Alat Produktif & Mode Game
+- **Header bisa diatur** — tanggal, sholat berikutnya, lonceng Inbox, air, output audio, kecepatan jaringan, cuaca, Wi-Fi, dan baterai di bagian atas panel bisa disembunyikan satu per satu di **Settings → Appearance → Header**. Jam dan titik kamera selalu tampil.
+- **Animasi mengecas** — saat charger dicolok, cincin hijau terisi sampai persen baterai, petir berpendar, lalu label berganti ke perkiraan penuh (`Full in ~1h 10m`) kalau Windows memberikan datanya.
+- **Glow warna app** — notifikasi datang dengan cahaya tipis di tepi island berwarna ikon app-nya (hijau WhatsApp, ungu Discord); screenshot, timer, sholat, dan download punya warna sendiri. Bisa dimatikan di **Settings → Appearance**.
+- **Maskot iseng** — sebelum tertidur, maskot sesekali celingukan, mengejar lalat kecil, mengintip dari bawah pill, lalu menguap sebelum tidur. Bisa dimatikan di **Settings → Appearance**.
+- **Arah ganti lagu** — judul, artis, dan cover lagu baru masuk dari kanan saat Next dan dari kiri saat Previous.
+- **Shortcut keyboard** — `Ctrl+Alt+I` buka/tutup island, `Ctrl+Alt+P` Music, `Ctrl+Alt+S` Shelf, `Ctrl+Alt+F` Focus, `Ctrl+Alt+N` Inbox, `Ctrl+Alt+C` color picker. Semua bisa diganti atau dikosongkan di **Settings → General → Shortcuts**; kombinasi yang sudah dipakai app lain ditandai.
+- **Color picker** — `Ctrl+Alt+C` atau tile **Pick color** di Quick toggles: layar dibekukan, kaca pembesar 11×11 piksel mengikuti kursor, klik menyalin hex (`#AABBCC`) dan toast menawarkan salin sebagai `rgb()`. `Esc`/klik kanan membatalkan, tombol panah menggeser 1 piksel.
+- **Teks dari screenshot** — screenshot dibaca dengan OCR bawaan Windows (di perangkat, tidak dikirim ke mana pun). Peek screenshot mendapat tombol **Copy text**, dan thumbnail di Inbox punya tombol yang sama saat di-hover.
+- **Pantau download** — download dari Chrome, Edge, Firefox, dan Opera tampil sebagai live activity (`↓ setup.exe · 34 MB`, atau cincin berputar di bubble). Saat selesai, peek menampilkan ikon file; klik untuk membuka foldernya, drag untuk membagikan file. Saat meeting, nama file disembunyikan.
+- **Mode game** — saat game (Steam, Epic, Riot, Roblox, Xbox, GOG, atau fullscreen eksklusif) dimainkan, island menjadi garis tipis, notifikasi disimpan ke Inbox tanpa peek, dan clipboard pintar diam. Setelah selesai (minimal 5 menit) muncul ringkasan seperti `PLAYED 1H 20M · ROBLOX`. Bisa dinyalakan manual dari Quick toggles atau dimatikan di **Settings → Notifications**.
+
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
 - **Tray Menu** — *Hide/Show Aster*, *Start with Windows*, *Floating island*, *Minimal notch*, *Show mascot*, *Hide in fullscreen*, *Settings...*, *About Aster*, *Exit*.
@@ -369,6 +381,9 @@ website/
 - **Fullscreen exclusive**: tidak dapat ditimpa oleh window topmost standar; island otomatis disembunyikan.
 - **Camera**: memerlukan izin kamera Windows; preview di-throttle ~15fps (`640×360`) agar ringan, sedangkan foto tetap *full-resolution*. Jika OneDrive mengalihkan folder Pictures, hasil foto ikut tersimpan ke folder tersebut.
 - **Notifikasi**: muncul ~1 detik setelah Windows mencatatnya; notifikasi yang disembunyikan Windows (mis. app yang notifikasinya dimatikan di Windows Settings) tidak tercatat sehingga juga tidak tampil.
+- **Teks dari screenshot**: memakai bahasa OCR yang terpasang di Windows untuk akun Anda (fallback English). Huruf yang bahasanya tidak terpasang mungkin tidak terbaca.
+- **Pantau download**: ukuran total tidak diketahui dari file sementara browser, jadi yang tampil adalah ukuran yang sudah diterima, bukan persen. Hanya folder Downloads utama yang dipantau.
+- **Mode game**: game dikenali dari folder library dan daftar nama exe; game di luar itu yang berjalan di jendela biasa (bukan fullscreen eksklusif) bisa dinyalakan manual lewat Quick toggles.
 - **Unsigned binary**: executable belum ditandatangani, sehingga Windows SmartScreen dapat menampilkan peringatan saat pertama kali dijalankan.
 
 ---

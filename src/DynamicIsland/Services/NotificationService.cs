@@ -12,8 +12,11 @@ public enum NotificationKind
     Timer,
     Prayer,
 
-    /// <summary>Aster's own "Welcome back" round-up after the PC was locked. Never kept in history.</summary>
-    Summary
+    /// <summary>Aster's own round-up after the PC was locked or a game ended. Never kept in history.</summary>
+    Summary,
+
+    /// <summary>A file finished downloading into the Downloads folder.</summary>
+    Download
 }
 
 public sealed record IslandNotification(
@@ -27,6 +30,9 @@ public sealed record IslandNotification(
 {
     /// <summary>How long the PC was locked, for a <see cref="NotificationKind.Summary"/>.</summary>
     public TimeSpan? AwayFor { get; init; }
+
+    /// <summary>Small caps line above a summary's title, e.g. "PLAYED 1H 20M · ROBLOX". Overrides <see cref="AwayFor"/>.</summary>
+    public string? Caption { get; init; }
 }
 
 /// <summary>

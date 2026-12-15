@@ -43,6 +43,19 @@
             </Ellipse>
         </Grid>
 
+        <!-- Notification glow: a rim behind the island that briefly glows in the app's color -->
+        <Border x:Name="NotificationGlowBorder"
+                CornerRadius="0,0,22,22"
+                BorderThickness="2,0,2,2"
+                BorderBrush="#FFFFFFFF"
+                Opacity="0"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect x:Name="NotificationGlowEffect" BlurRadius="28" ShadowDepth="0" Opacity="1" Color="#FFFFFFFF" />
+            </Border.Effect>
+        </Border>
+
         <Border x:Name="ShadowBorder"
                 Background="{StaticResource IslandGlassShadow}"
                 CornerRadius="0,0,22,22">
@@ -423,6 +436,25 @@
                                              VerticalAlignment="Bottom"
                                              Margin="0,0,11.5,2" />
                                 </Grid>
+
+                                <!-- Idle antics: a yawning mouth and a fly to chase -->
+                                <Ellipse x:Name="AnticMouth"
+                                         Canvas.Left="28"
+                                         Canvas.Top="15"
+                                         Width="6"
+                                         Height="6"
+                                         Fill="#F2FFFFFF"
+                                         RenderTransformOrigin="0.5,0.5"
+                                         Opacity="0"
+                                         Visibility="Collapsed">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform x:Name="AnticMouthScale" ScaleX="0.4" ScaleY="0" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Canvas x:Name="AnticFly" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                                    <Ellipse x:Name="AnticFlyWings" Canvas.Left="-2.2" Canvas.Top="-2.6" Width="4.4" Height="2.2" Fill="#66FFFFFF" />
+                                    <Ellipse Canvas.Left="-1.2" Canvas.Top="-1.2" Width="2.4" Height="2.4" Fill="#F2FFFFFF" />
+                                </Canvas>
                             </Canvas>
 
                         </Grid>
@@ -709,7 +741,32 @@
                                        Margin="0,1,0,0" />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <!-- One action for the peek (e.g. "Copy text" on a screenshot) -->
+                        <Button x:Name="NotificationActionButton"
+                                Style="{StaticResource ChipButton}"
+                                Background="#1FFFFFFF"
+                                Foreground="{StaticResource TextPrimary}"
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Padding="9,4"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed"
+                                Click="OnNotificationActionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="NotificationActionGlyph"
+                                           Text="&#xE8C8;"
+                                           FontFamily="{StaticResource GlyphFont}"
+                                           FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,5,0" />
+                                <TextBlock x:Name="NotificationActionText"
+                                           Text="Copy text"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <StackPanel VerticalAlignment="Center">
                             <Button x:Name="NotificationCloseButton"
                                     Style="{StaticResource MiniIconButton}"
                                     Width="20"
@@ -735,6 +792,7 @@
                                            Foreground="{StaticResource TextPrimary}"
                                            Typography.NumeralAlignment="Tabular" />
                             </Border>
+                        </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -767,7 +825,8 @@
                                        FontSize="10.5"
                                        Foreground="{StaticResource TextSecondary}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="&#x00B7;"
+                            <TextBlock x:Name="DateSeparator"
+                                       Text="&#x00B7;"
                                        FontFamily="{StaticResource UiFont}"
                                        FontSize="10.5"
                                        Foreground="{StaticResource TextTertiary}"
@@ -1753,6 +1812,32 @@
                               Fill="{StaticResource AccentWater}"
                               Visibility="Collapsed"
                               Data="M4,0 C4,0 0.8,4.4 0.8,7 A3.2,3.2 0 0 0 7.2,7 C7.2,4.4 4,0 4,0 Z" />
+                        <!-- Charging: a green ring fills up to the battery level around a glowing bolt -->
+                        <Grid x:Name="ToastRingHost"
+                              Grid.Column="0"
+                              Width="22"
+                              Height="22"
+                              Margin="-5,0,8,0"
+                              VerticalAlignment="Center"
+                              Visibility="Collapsed">
+                            <Ellipse Margin="1.2" Stroke="#24FFFFFF" StrokeThickness="2.4" />
+                            <Path x:Name="ToastRing"
+                                  Stroke="#32D74B"
+                                  StrokeThickness="2.4"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                            <TextBlock x:Name="ToastBolt"
+                                       Text="&#xE945;"
+                                       FontFamily="{StaticResource GlyphFont}"
+                                       FontSize="10"
+                                       Foreground="#32D74B"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect x:Name="ToastBoltGlow" Color="#32D74B" BlurRadius="10" ShadowDepth="0" Opacity="0" />
+                                </TextBlock.Effect>
+                            </TextBlock>
+                        </Grid>
                         <!-- Smart clipboard: the copied colour -->
                         <Ellipse x:Name="ToastSwatch"
                                  Grid.Column="0"

@@ -31,6 +31,7 @@ public partial class IslandView
         };
         _inboxView.MuteRequested += MuteFromInbox;
         _inboxView.CopyRequested += CopyFromInbox;
+        _inboxView.CopyScreenshotTextRequested += CopyScreenshotTextFromInbox;
         _inboxView.ClearRequested += () =>
         {
             _notificationHistory.Clear();
@@ -82,6 +83,7 @@ public partial class IslandView
         }
 
         _inboxView.PreviewAllowed = _settings.Current.NotificationPreview && !MeetingActive;
+        _inboxView.ScreenshotTextAllowed = _settings.Current.ScreenshotText;
         _inboxView.Show(_notificationHistory, _inboxSeenAt, filter);
 
         if (_expanded)
@@ -113,6 +115,10 @@ public partial class IslandView
         if (notification.Kind == NotificationKind.Screenshot)
         {
             OpenFile(notification.ImagePath);
+        }
+        else if (notification.Kind == NotificationKind.Download)
+        {
+            RevealFile(notification.ImagePath);
         }
         else if (notification.Kind == NotificationKind.Windows)
         {

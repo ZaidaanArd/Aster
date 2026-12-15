@@ -91,6 +91,42 @@ public sealed class DebugCommands
             case "collapse":
                 _island.DebugCollapse();
                 break;
+            case "charge":
+                _island.DebugCharge(int.TryParse(arg, out var percent) ? percent : 67);
+                break;
+            case "glow":
+                _island.DebugGlow(arg);
+                break;
+            case "antic":
+                _island.DebugAntic(arg);
+                break;
+            case "skip":
+                _island.DebugSkip(forward: arg != "prev");
+                break;
+            case "download":
+                _island.DebugDownload();
+                break;
+            case "game":
+                _island.DebugGame(start: arg != "end");
+                break;
+            case "ocr":
+                _island.DebugOcr(press: arg == "copy");
+                break;
+            case "quiet":
+                _island.DebugQuiet(arg != "off");
+                break;
+            case "picker":
+                _island.DebugPicker(cancel: arg == "cancel");
+                break;
+            case "hotkey":
+                _island.DebugHotkey(arg);
+                break;
+            case "header":
+                _island.DebugHeader(arg);
+                break;
+            case "expand":
+                _island.DebugExpand(arg);
+                break;
         }
     }
 

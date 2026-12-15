@@ -32,7 +32,7 @@ public partial class IslandView
     private bool TrySurpriseBeforePeek(IslandNotification notification)
     {
         if (_expanded || _peekActive || _toastVisible || _happyShown || !_eyesShown || !IsVisible ||
-            _settings.Current.MinimalNotch || EyesCanvas.Opacity < 0.5)
+            Minimal || EyesCanvas.Opacity < 0.5)
         {
             return false;
         }

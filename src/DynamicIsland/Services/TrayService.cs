@@ -133,6 +133,23 @@ public sealed class TrayService : IDisposable
         debug.DropDownItems.Add(Item("Welcome back (locked 23 min)", "welcome"));
         debug.DropDownItems.Add(Item("Drop face: gulp", "drop gulp"));
         debug.DropDownItems.Add(Item("Drop face: refuse", "drop refuse"));
+
+        debug.DropDownItems.Add(new Forms.ToolStripSeparator());
+        debug.DropDownItems.Add(Item("Charging", "charge 67"));
+        debug.DropDownItems.Add(Item("Glow: WhatsApp", "glow whatsapp"));
+        debug.DropDownItems.Add(Item("Glow: Discord", "glow discord"));
+        var antics = new Forms.ToolStripMenuItem("Mascot antic");
+        antics.DropDownItems.Add(Item("Yawn", "antic yawn"));
+        antics.DropDownItems.Add(Item("Look around", "antic look"));
+        antics.DropDownItems.Add(Item("Chase a fly", "antic fly"));
+        antics.DropDownItems.Add(Item("Peek", "antic peek"));
+        debug.DropDownItems.Add(antics);
+        debug.DropDownItems.Add(Item("Skip: next", "skip next"));
+        debug.DropDownItems.Add(Item("Skip: previous", "skip prev"));
+        debug.DropDownItems.Add(Item("Fake download", "download"));
+        debug.DropDownItems.Add(Item("Game: start (Roblox, 1h 20m)", "game start"));
+        debug.DropDownItems.Add(Item("Game: end", "game end"));
+        debug.DropDownItems.Add(Item("Screenshot with text", "ocr"));
         return debug;
     }
 #endif

@@ -70,6 +70,36 @@ public partial class IslandView
             }));
 
         grid.Children.Add(CreateToggleTile(
+            "\uE790",
+            "Pick color",
+            PickerShortcutLabel(),
+            active: false,
+            alert: false,
+            enabled: true,
+            onClick: () =>
+            {
+                CloseQuickPicker();
+                SetExpanded(false);
+                StartColorPicker();
+            }));
+
+        grid.Children.Add(CreateToggleTile(
+            "\uE7FC",
+            "Game mode",
+            GameModeTileState(),
+            active: _gameSession is not null,
+            alert: false,
+            enabled: _settings.Current.GameMode,
+            onClick: () =>
+            {
+                ToggleGameModeByHand();
+                if (_activePicker == PickerKind.QuickToggles)
+                {
+                    RenderQuickPicker();
+                }
+            }));
+
+        grid.Children.Add(CreateToggleTile(
             "",
             "Silence Aster",
             _settings.Current.Silenced ? "On" : "Off",

@@ -373,6 +373,14 @@
                                             <CheckBox x:Name="ChkScreenshotShelf" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
                                         <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE8D2;" Tint="{StaticResource TintBlue}" Title="Copy text from screenshots" Description="Read the text in a new screenshot on this PC (Windows OCR) and offer Copy text in the peek.">
+                                            <CheckBox x:Name="ChkScreenshotText" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xE896;" Tint="{StaticResource TintGreen}" Title="Downloads in the island" Description="Files downloading in your browser show as a live activity, then pop up ready to open or drag.">
+                                            <CheckBox x:Name="ChkDownloads" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
                                         <c:SettingsRow Glyph="&#xE8C8;" Tint="{StaticResource TintIndigo}" Title="Clipboard history" Description="Your last 10 copies in Shelf → Clipboard. Memory only; password managers are skipped.">
                                             <CheckBox x:Name="ChkClipboard" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
@@ -380,6 +388,16 @@
                                         <c:SettingsRow Glyph="&#xE82F;" Tint="{StaticResource TintTeal}" Title="Smart clipboard" Description="Copy a link, a colour code or a sum and the island offers to open it, show the colour or give the answer.">
                                             <CheckBox x:Name="ChkSmartClipboard" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="SHORTCUTS" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xE765;" Tint="{StaticResource TintIndigo}" Title="Keyboard shortcuts" Description="Reach the island from anywhere. Click a shortcut, then press the new keys (Backspace clears it).">
+                                            <CheckBox x:Name="ChkHotkeys" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <StackPanel x:Name="HotkeyList" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -548,8 +566,19 @@
                                         <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintYellow}" Title="Glass sheen" Description="A soft light that follows your cursor across the glass.">
                                             <CheckBox x:Name="ChkSheen" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xEA8F;" Tint="{StaticResource TintRed}" Title="Glow in app colors" Description="The island glows in the app's color when a notification arrives: green for WhatsApp, blurple for Discord.">
+                                            <CheckBox x:Name="ChkNotificationGlow" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
+
+                                <TextBlock Text="HEADER" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel x:Name="HeaderItemsList" />
+                                </Border>
+                                <TextBlock Style="{StaticResource SettingsFootnote}"
+                                           Text="Choose what the open island shows along the top. The clock and the camera dot always stay." />
 
                                 <TextBlock Text="MUSIC &amp; MASCOT" Style="{StaticResource SettingsGroupHeader}" />
                                 <Border Style="{StaticResource SettingsGroup}">
@@ -572,6 +601,10 @@
                                         <Border Style="{StaticResource SettingsDivider}" />
                                         <c:SettingsRow Glyph="&#xE706;" Tint="{StaticResource TintBlue}" Title="Mascot dresses for the weather" Description="Raindrops when it rains, sunglasses when it's hot, stars on a clear night. Needs weather on.">
                                             <CheckBox x:Name="ChkMascotWeather" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                        <Border Style="{StaticResource SettingsDivider}" />
+                                        <c:SettingsRow Glyph="&#xED54;" Tint="{StaticResource TintMint}" Title="Mascot plays when idle" Description="Now and then it yawns, looks around, chases a fly or peeks in from the edge.">
+                                            <CheckBox x:Name="ChkMascotAntics" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
                                         </c:SettingsRow>
                                     </StackPanel>
                                 </Border>
@@ -798,6 +831,15 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock x:Name="NotificationStatusText" Style="{StaticResource SettingsFootnote}" />
+
+                                <TextBlock Text="GAME MODE" Style="{StaticResource SettingsGroupHeader}" />
+                                <Border Style="{StaticResource SettingsGroup}">
+                                    <StackPanel>
+                                        <c:SettingsRow Glyph="&#xE7FC;" Tint="{StaticResource TintPurple}" Title="Game mode" Description="While you play (Steam, Epic, Riot, Roblox, Xbox and other fullscreen games) the island shrinks to a thin line and holds notifications. When you stop, it sums up what came in.">
+                                            <CheckBox x:Name="ChkGameMode" Style="{StaticResource ToggleSwitch}" Checked="OnToggleChanged" Unchecked="OnToggleChanged" />
+                                        </c:SettingsRow>
+                                    </StackPanel>
+                                </Border>
 
                                 <TextBlock Text="APPS" Style="{StaticResource SettingsGroupHeader}" />
                                 <Border Style="{StaticResource SettingsGroup}">

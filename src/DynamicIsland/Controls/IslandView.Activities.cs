@@ -23,7 +23,8 @@ public partial class IslandView
         Media,
         Focus,
         Timer,
-        Prayer
+        Prayer,
+        Download
     }
 
     private const double BubbleSize = 38;
@@ -84,6 +85,13 @@ public partial class IslandView
     /// </summary>
     private (ActivityKind Primary, ActivityKind Secondary) ResolveActivities()
     {
+#if DEBUG
+        if (_debugQuiet)
+        {
+            return (ActivityKind.None, ActivityKind.None);
+        }
+#endif
+
         var candidates = new List<(ActivityKind Kind, double Score)>(4);
         if (_focus.ShowInPill)
         {
@@ -105,6 +113,11 @@ public partial class IslandView
             candidates.Add((ActivityKind.Prayer, 1.5));
         }
 
+        if (ShownDownload is not null)
+        {
+            candidates.Add((ActivityKind.Download, 2.5));
+        }
+
         if (candidates.Count == 0)
         {
             return (ActivityKind.None, ActivityKind.None);
@@ -115,7 +128,7 @@ public partial class IslandView
     }
 
     /// <summary>True when the pill shows a text activity (focus, timer, prayer) in the clock slot.</summary>
-    private bool FocusInPill => ResolveActivities().Primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer;
+    private bool FocusInPill => ResolveActivities().Primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer or ActivityKind.Download;
 
     // ───────────────────────── Split pill bubble ─────────────────────────
 
@@ -129,7 +142,7 @@ public partial class IslandView
         var (_, secondary) = ResolveActivities();
         var want = secondary != ActivityKind.None &&
                    _settings.Current.SplitPill &&
-                   !_settings.Current.MinimalNotch &&
+                   !Minimal &&
                    !_expanded &&
                    !_peekActive &&
                    IsVisible;
@@ -138,6 +151,12 @@ public partial class IslandView
         {
             _bubbleActivity = secondary;
             UpdateBubbleContent();
+        }
+
+        if (!want || secondary != ActivityKind.Download)
+        {
+            // A spinning ring nobody sees would keep the render loop busy.
+            SetBubbleSpin(false);
         }
 
         if (want == _bubbleWanted)
@@ -157,7 +176,13 @@ public partial class IslandView
     private void UpdateBubbleContent()
     {
         double ratio;
-        if (_bubbleActivity == ActivityKind.Focus)
+        SetBubbleSpin(_bubbleActivity == ActivityKind.Download);
+        if (_bubbleActivity == ActivityKind.Download && ShownDownload is { } download)
+        {
+            ratio = 0.28;
+            SetDownloadBubble(download);
+        }
+        else if (_bubbleActivity == ActivityKind.Focus)
         {
             var total = _focus.Duration.TotalSeconds;
             ratio = total > 0 ? 1 - Math.Clamp(_focus.Remaining.TotalSeconds / total, 0, 1) : 0;
@@ -326,6 +351,13 @@ public partial class IslandView
             return;
         }
 
+        if (_bubbleActivity == ActivityKind.Download && ShownDownload is { } download)
+        {
+            e.Handled = true;
+            RevealFile(download.TempPath);
+            return;
+        }
+
         _hoverSuppressed = false;
         _lastActivity = DateTime.Now;
         Wake();
@@ -346,7 +378,7 @@ public partial class IslandView
     private void BeginHero(bool expanding)
     {
         EndHero();
-        if (_settings.Current.MinimalNotch || _mode != PanelMode.Music || _snapshot?.Artwork is null)
+        if (Minimal || _mode != PanelMode.Music || _snapshot?.Artwork is null)
         {
             return;
         }
@@ -428,7 +460,7 @@ public partial class IslandView
     private bool SheenAllowed =>
         _settings.Current.GlassSheen &&
         _settings.Current.ResolveSurfaceTheme() != "PureOled" &&
-        (_expanded || _peekActive || !_settings.Current.MinimalNotch);
+        (_expanded || _peekActive || !Minimal);
 
     private void OnSheenMouseMove(object sender, MouseEventArgs e)
     {
@@ -488,7 +520,7 @@ public partial class IslandView
             return;
         }
 
-        if (_settings.Current.Silenced && notification.Kind is NotificationKind.Windows or NotificationKind.Screenshot)
+        if (_settings.Current.Silenced && notification.Kind is NotificationKind.Windows or NotificationKind.Screenshot or NotificationKind.Download)
         {
             return;
         }
@@ -519,9 +551,9 @@ public partial class IslandView
             RecordNotificationHistory(notification);
         }
 
-        if (_sessionLocked)
+        if (HoldingNotifications)
         {
-            // Locked: keep it in the Inbox for the Welcome back round-up instead of peeking at nobody.
+            // Locked or playing: keep it in the Inbox for the round-up afterwards instead of peeking.
             return;
         }
 
@@ -555,6 +587,7 @@ public partial class IslandView
     {
         _currentNotification = notification;
         PopulateNotification(notification);
+        PulseGlow(notification);
 
         var banner = _expanded;
         if (banner)
@@ -625,6 +658,13 @@ public partial class IslandView
 
     private void PopulateNotification(IslandNotification notification)
     {
+        UpdateNotificationAction(notification);
+        if (notification.Kind == NotificationKind.Download)
+        {
+            PopulateDownloadNotification(notification);
+            return;
+        }
+
         if (notification.Kind == NotificationKind.Screenshot)
         {
             NotificationAppText.Text = "SCREENSHOT";
@@ -643,7 +683,8 @@ public partial class IslandView
 
         if (notification.Kind == NotificationKind.Summary)
         {
-            NotificationAppText.Text = notification.AwayFor is TimeSpan away ? $"AWAY {DescribeAway(away)}" : "WELCOME BACK";
+            NotificationAppText.Text = notification.Caption
+                ?? (notification.AwayFor is TimeSpan away ? $"AWAY {DescribeAway(away)}" : "WELCOME BACK");
             NotificationTimeText.Text = "now";
             NotificationTitleText.Text = notification.Title;
             NotificationBodyText.Text = notification.Body;
@@ -808,6 +849,7 @@ public partial class IslandView
         }
 
         _peekActive = false;
+        StopGlow();
         NotificationCard.BeginAnimation(OpacityProperty, null);
         NotificationCard.Opacity = 0;
         NotificationCard.Visibility = Visibility.Collapsed;
@@ -930,6 +972,10 @@ public partial class IslandView
         {
             OpenFile(current.ImagePath);
         }
+        else if (current.Kind == NotificationKind.Download)
+        {
+            RevealFile(current.ImagePath);
+        }
         else if (current.Kind == NotificationKind.Windows)
         {
             OpenNotificationApp(current.AppId);
@@ -1026,6 +1072,9 @@ public partial class IslandView
                 _shelfView.AddPaths(new[] { path });
             }
 
+            // Read it now so "Copy text" is ready by the time anyone looks (also for the Inbox).
+            ReadScreenshotText(path);
+
             if (MeetingActive)
             {
                 // Someone may be watching your screen: keep the screenshot quietly on the Shelf.
@@ -1045,7 +1094,7 @@ public partial class IslandView
 
     private void OnNotificationMouseDown(object sender, MouseButtonEventArgs e)
     {
-        _notificationPressPoint = _currentNotification?.Kind == NotificationKind.Screenshot
+        _notificationPressPoint = _currentNotification?.Kind is NotificationKind.Screenshot or NotificationKind.Download && !PressedNotificationAction(e)
             ? e.GetPosition(NotificationCard)
             : null;
     }

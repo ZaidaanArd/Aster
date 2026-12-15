@@ -27,7 +27,7 @@ public partial class IslandView
     private bool PillLyricsAllowed =>
         _settings.Current.PillLyrics &&
         _settings.Current.LyricsEnabled &&
-        !_settings.Current.MinimalNotch;
+        !Minimal;
 
     /// <summary>Fetch (or read from cache) lyrics for the current track so the pill can sing along.</summary>
     private void EnsurePillLyricsLoaded()
@@ -200,7 +200,7 @@ public partial class IslandView
         }
 
         double width;
-        if (_settings.Current.MinimalNotch)
+        if (Minimal)
         {
             width = _baseCollapsedWidth;
         }
@@ -216,7 +216,7 @@ public partial class IslandView
                 var title = string.IsNullOrEmpty(_snapshot.Title) ? " " : _snapshot.Title;
                 width = Math.Clamp(Math.Ceiling(MeasureText(title, 12, FontWeights.Medium) + MediaChromeWidth), 240, 340);
             }
-            else if (primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer)
+            else if (primary is ActivityKind.Focus or ActivityKind.Timer or ActivityKind.Prayer or ActivityKind.Download)
             {
                 var text = string.IsNullOrEmpty(ClockText.Text) ? "00:00" : ClockText.Text;
                 width = Math.Clamp(Math.Ceiling(MeasureText(text, 15, FontWeights.SemiBold) + 96), 150, 300);
@@ -232,7 +232,7 @@ public partial class IslandView
 
             if (_toastVisible)
             {
-                width = Math.Max(width, ToastPillMinWidth);
+                width = Math.Max(width, _toastPillWidth);
             }
         }
 
@@ -270,7 +270,7 @@ public partial class IslandView
             return;
         }
 
-        var swell = _swellActive && !_settings.Current.MinimalNotch;
+        var swell = _swellActive && !Minimal;
         var width = _collapsedWidth + (swell ? 14 : 0);
         var height = _collapsedHeight + (swell ? 3 : 0);
         if (Math.Abs(_targetWidth - width) < 0.5 && Math.Abs(_targetHeight - height) < 0.5)
