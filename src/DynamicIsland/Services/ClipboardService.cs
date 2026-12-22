@@ -31,6 +31,9 @@ public sealed class ClipboardService
 
     public event Action? Changed;
 
+    /// <summary>Text the user just copied (not private, not Aster's own copy), for the smart clipboard.</summary>
+    public event Action<string>? TextCopied;
+
     public IReadOnlyList<ClipItem> Items => _items;
 
     public ClipboardService(SettingsService settings)
@@ -40,7 +43,9 @@ public sealed class ClipboardService
 
     public void OnClipboardUpdate()
     {
-        if (!_settings.Current.ClipboardHistory || DateTime.UtcNow < _suppressUntil)
+        var record = _settings.Current.ClipboardHistory;
+        var smart = _settings.Current.SmartClipboard;
+        if ((!record && !smart) || DateTime.UtcNow < _suppressUntil)
         {
             return;
         }
@@ -57,7 +62,12 @@ public sealed class ClipboardService
             if (data.GetDataPresent(DataFormats.UnicodeText))
             {
                 var text = (data.GetData(DataFormats.UnicodeText) as string)?.Trim();
-                if (!string.IsNullOrEmpty(text))
+                if (!string.IsNullOrEmpty(text) && smart)
+                {
+                    TextCopied?.Invoke(text);
+                }
+
+                if (!string.IsNullOrEmpty(text) && record)
                 {
                     if (text.Length > MaxTextLength)
                     {
@@ -67,7 +77,7 @@ public sealed class ClipboardService
                     item = new ClipItem { Id = Guid.NewGuid(), Text = text, CopiedAt = DateTime.Now };
                 }
             }
-            else if (Clipboard.ContainsImage())
+            else if (record && Clipboard.ContainsImage())
             {
                 var image = Clipboard.GetImage();
                 if (image is not null)
@@ -132,6 +142,22 @@ public sealed class ClipboardService
         catch (Exception ex)
         {
             DebugLog.Write($"clipboard: copy back failed {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Puts text on the clipboard for the user (a smart-clipboard answer) without reacting to it.</summary>
+    public bool CopyText(string text)
+    {
+        try
+        {
+            _suppressUntil = DateTime.UtcNow.AddMilliseconds(600);
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"clipboard: copy text failed {ex.Message}");
             return false;
         }
     }

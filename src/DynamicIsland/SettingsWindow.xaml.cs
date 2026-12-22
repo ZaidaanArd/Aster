@@ -65,8 +65,8 @@ public partial class SettingsWindow : Window
         Closed += OnSettingsWindowClosed;
 
         var version = typeof(SettingsWindow).Assembly.GetName().Version;
-        VersionText.Text = $"v{version?.ToString(3) ?? "0.11.0"}";
-        AboutVersionText.Text = $"Version {version?.ToString(3) ?? "0.11.0"} \u00B7 for Windows 10 & 11";
+        VersionText.Text = $"v{version?.ToString(3) ?? "0.13.0"}";
+        AboutVersionText.Text = $"Version {version?.ToString(3) ?? "0.13.0"} \u00B7 for Windows 10 & 11";
         DataPathText.Text = _settings.FilePath;
     }
 
@@ -259,6 +259,7 @@ public partial class SettingsWindow : Window
         ChkNotifications.IsChecked = settings.NotificationsEnabled;
         ChkNotificationPreview.IsChecked = settings.NotificationPreview;
         ChkNotificationsFocus.IsChecked = settings.NotificationsDuringFocus;
+        ChkWelcomeBack.IsChecked = settings.WelcomeBack;
         ChkPrivacy.IsChecked = settings.PrivacyIndicator;
         ChkBluetooth.IsChecked = settings.BluetoothToast;
         ChkSystemAlerts.IsChecked = settings.SystemAlerts;
@@ -267,6 +268,7 @@ public partial class SettingsWindow : Window
         ChkScreenshotShelf.IsChecked = settings.ScreenshotToShelf;
         ChkAccentEverywhere.IsChecked = settings.AccentEverywhere;
         ChkMascotDance.IsChecked = settings.MascotDances;
+        ChkMascotWeather.IsChecked = settings.MascotWeather;
         ChkPrayer.IsChecked = settings.PrayerTimes;
         ChkPrayerChime.IsChecked = settings.PrayerChime;
         ChkWeather.IsChecked = settings.Weather;
@@ -276,6 +278,15 @@ public partial class SettingsWindow : Window
             (settings.TimerPresets.Count > 0 ? settings.TimerPresets : TimerPreset.Defaults())
                 .Select(p => $"{p.Name} = {p.Minutes}"));
         ChkClipboard.IsChecked = settings.ClipboardHistory;
+        ChkSmartClipboard.IsChecked = settings.SmartClipboard;
+        ChkScreenshotText.IsChecked = settings.ScreenshotText;
+        ChkDownloads.IsChecked = settings.DownloadTracker;
+        ChkHotkeys.IsChecked = settings.HotkeysEnabled;
+        ChkNotificationGlow.IsChecked = settings.NotificationGlow;
+        ChkMascotAntics.IsChecked = settings.MascotAntics;
+        ChkGameMode.IsChecked = settings.GameMode;
+        BuildHeaderItems();
+        BuildHotkeyRows();
 
         TxtScrollStep.Text = Math.Clamp(settings.ScrollVolumeStep, 1, 10).ToString();
         TxtFocus.Text = settings.FocusMinutes.ToString();
@@ -298,6 +309,208 @@ public partial class SettingsWindow : Window
         UpdateAppearancePreview();
         UpdateWaterStatus();
         UpdateNotificationSection();
+    }
+
+    /// <summary>One switch per header item (Appearance → Header).</summary>
+    private void BuildHeaderItems()
+    {
+        HeaderItemsList.Children.Clear();
+        var first = true;
+        foreach (var item in IslandView.HeaderItems)
+        {
+            if (!first)
+            {
+                HeaderItemsList.Children.Add(new Border { Style = (Style)FindResource("SettingsDivider") });
+            }
+
+            first = false;
+            var toggle = new CheckBox
+            {
+                Style = (Style)FindResource("ToggleSwitch"),
+                IsChecked = !_settings.Current.HiddenHeaderItems.Contains(item.Id, StringComparer.OrdinalIgnoreCase)
+            };
+            var id = item.Id;
+            toggle.Checked += (_, _) => SetHeaderItemShown(id, true);
+            toggle.Unchecked += (_, _) => SetHeaderItemShown(id, false);
+
+            var row = new SettingsRow
+            {
+                Glyph = item.Glyph,
+                Tint = (Brush)FindResource(item.Tint),
+                Title = item.Title,
+                Description = item.Description,
+                Content = toggle
+            };
+            if (item.IconKey is { } key)
+            {
+                row.IconData = (Geometry)FindResource(key);
+            }
+
+            HeaderItemsList.Children.Add(row);
+        }
+    }
+
+    private static readonly Dictionary<string, (string Glyph, string Tint)> HotkeyLooks = new()
+    {
+        [HotkeyActions.Toggle] = ("\uE8A7", "TintIndigo"),
+        [HotkeyActions.Music] = ("\uE8D6", "TintPink"),
+        [HotkeyActions.Shelf] = ("\uE8B7", "TintBlue"),
+        [HotkeyActions.Focus] = ("\uE916", "TintOrange"),
+        [HotkeyActions.Inbox] = ("\uEA8F", "TintRed"),
+        [HotkeyActions.Picker] = ("\uE790", "TintPurple")
+    };
+
+    private string? _recordingHotkey;
+    private Button? _recordingButton;
+
+    /// <summary>One row per shortcut; click its keys to record new ones.</summary>
+    private void BuildHotkeyRows()
+    {
+        HotkeyList.Children.Clear();
+        var enabled = _settings.Current.HotkeysEnabled;
+        foreach (var (id, title, _) in HotkeyActions.All)
+        {
+            HotkeyList.Children.Add(new Border { Style = (Style)FindResource("SettingsDivider") });
+
+            var keys = HotkeyActions.Resolve(_settings.Current, id);
+            var button = new Button
+            {
+                Style = (Style)FindResource("DarkButton"),
+                Content = string.IsNullOrEmpty(keys) ? "Not set" : keys,
+                FontSize = 10,
+                Padding = new Thickness(10, 3, 10, 3),
+                MinWidth = 118,
+                IsEnabled = enabled,
+                ToolTip = "Click, then press the new keys. Esc cancels, Backspace clears."
+            };
+            button.Click += (_, _) => BeginRecordHotkey(id, button);
+
+            var look = HotkeyLooks.TryGetValue(id, out var found) ? found : (Glyph: "\uE765", Tint: "TintGray");
+            HotkeyList.Children.Add(new SettingsRow
+            {
+                Glyph = look.Glyph,
+                Tint = (Brush)FindResource(look.Tint),
+                Title = title,
+                Description = enabled && _mainWindow.HotkeyFailed(id)
+                    ? "Another app already uses these keys. Pick different ones."
+                    : null,
+                Content = button
+            });
+        }
+    }
+
+    private void BeginRecordHotkey(string id, Button button)
+    {
+        EndRecordHotkey(apply: false);
+        _recordingHotkey = id;
+        _recordingButton = button;
+        button.Content = "Press keys\u2026";
+        _mainWindow.SuspendHotkeys();
+        PreviewKeyDown += OnHotkeyRecordKeyDown;
+        Deactivated += OnHotkeyRecordDeactivated;
+    }
+
+    private void OnHotkeyRecordDeactivated(object? sender, EventArgs e)
+    {
+        EndRecordHotkey(apply: true);
+        BuildHotkeyRows();
+    }
+
+    private void OnHotkeyRecordKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_recordingHotkey is not { } id || _recordingButton is not { } button)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var modifiers = Keyboard.Modifiers;
+
+        if (key == Key.Escape)
+        {
+            EndRecordHotkey(apply: true);
+            BuildHotkeyRows();
+            return;
+        }
+
+        if (key is Key.Back or Key.Delete && modifiers == ModifierKeys.None)
+        {
+            SaveHotkey(id, string.Empty);
+            return;
+        }
+
+        if (HotkeyGesture.IsModifierKey(key))
+        {
+            var held = new HotkeyGesture(modifiers, Key.None).ToString();
+            button.Content = held.Replace("+None", "+\u2026");
+            return;
+        }
+
+        var gesture = new HotkeyGesture(modifiers, key);
+        if (!gesture.IsValid)
+        {
+            button.Content = "Add Ctrl or Alt\u2026";
+            return;
+        }
+
+        SaveHotkey(id, gesture.ToString());
+    }
+
+    private void SaveHotkey(string id, string keys)
+    {
+        var hotkeys = _settings.Current.Hotkeys;
+        if (keys.Length > 0)
+        {
+            // One shortcut, one action: the old owner of these keys lets go of them.
+            foreach (var (other, _, _) in HotkeyActions.All)
+            {
+                if (other != id && string.Equals(HotkeyActions.Resolve(_settings.Current, other), keys, StringComparison.OrdinalIgnoreCase))
+                {
+                    hotkeys[other] = string.Empty;
+                }
+            }
+        }
+
+        hotkeys[id] = keys;
+        _settings.Save();
+        EndRecordHotkey(apply: true);
+        BuildHotkeyRows();
+    }
+
+    private void EndRecordHotkey(bool apply)
+    {
+        if (_recordingHotkey is null)
+        {
+            return;
+        }
+
+        PreviewKeyDown -= OnHotkeyRecordKeyDown;
+        Deactivated -= OnHotkeyRecordDeactivated;
+        _recordingHotkey = null;
+        _recordingButton = null;
+        if (apply)
+        {
+            _mainWindow.ApplyHotkeys();
+        }
+    }
+
+    private void SetHeaderItemShown(string id, bool shown)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var hidden = _settings.Current.HiddenHeaderItems;
+        hidden.RemoveAll(h => string.Equals(h, id, StringComparison.OrdinalIgnoreCase));
+        if (!shown)
+        {
+            hidden.Add(id);
+        }
+
+        _settings.Save();
+        _mainWindow.ApplyIslandSettings();
     }
 
     private void UpdateNotificationSection()
@@ -550,6 +763,11 @@ public partial class SettingsWindow : Window
             _settings.Current.NotificationsDuringFocus = ChkNotificationsFocus.IsChecked == true;
             _settings.Save();
         }
+        else if (ReferenceEquals(sender, ChkWelcomeBack))
+        {
+            _settings.Current.WelcomeBack = ChkWelcomeBack.IsChecked == true;
+            _settings.Save();
+        }
         else if (ReferenceEquals(sender, ChkPrivacy))
         {
             _settings.Current.PrivacyIndicator = ChkPrivacy.IsChecked == true;
@@ -565,6 +783,12 @@ public partial class SettingsWindow : Window
         else if (ReferenceEquals(sender, ChkMascotDance))
         {
             _settings.Current.MascotDances = ChkMascotDance.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkMascotWeather))
+        {
+            _settings.Current.MascotWeather = ChkMascotWeather.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
         }
@@ -610,6 +834,46 @@ public partial class SettingsWindow : Window
         else if (ReferenceEquals(sender, ChkClipboard))
         {
             _settings.Current.ClipboardHistory = ChkClipboard.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkSmartClipboard))
+        {
+            _settings.Current.SmartClipboard = ChkSmartClipboard.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkScreenshotText))
+        {
+            _settings.Current.ScreenshotText = ChkScreenshotText.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkDownloads))
+        {
+            _settings.Current.DownloadTracker = ChkDownloads.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkHotkeys))
+        {
+            _settings.Current.HotkeysEnabled = ChkHotkeys.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyHotkeys();
+            BuildHotkeyRows();
+        }
+        else if (ReferenceEquals(sender, ChkNotificationGlow))
+        {
+            _settings.Current.NotificationGlow = ChkNotificationGlow.IsChecked == true;
+            _settings.Save();
+        }
+        else if (ReferenceEquals(sender, ChkMascotAntics))
+        {
+            _settings.Current.MascotAntics = ChkMascotAntics.IsChecked == true;
+            _settings.Save();
+            _mainWindow.ApplyIslandSettings();
+        }
+        else if (ReferenceEquals(sender, ChkGameMode))
+        {
+            _settings.Current.GameMode = ChkGameMode.IsChecked == true;
             _settings.Save();
             _mainWindow.ApplyIslandSettings();
         }

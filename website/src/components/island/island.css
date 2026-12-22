@@ -1,7 +1,9 @@
 /* Aster's island, ported from Themes/Theme.xaml and IslandView.xaml.
    It stays black in both page themes, as it does on the desktop. */
 
-.ai {
+/* The island's colours, shared with the mascot playground's own island */
+.ai,
+.ai-solo {
   --ai-top: oklch(18.6% 0.011 285 / 0.97);
   --ai-bottom: oklch(10.5% 0.006 285 / 0.98);
   --ai-glow: oklch(100% 0 0 / 0.07);
@@ -20,7 +22,14 @@
   --ai-accent-ink: oklch(23% 0.04 350);
   --ai-focus: oklch(84% 0.09 350);
   --ai-amber: oklch(83.5% 0.12 66);
+  --ai-green: #32d74b;
+  --ai-blue: #4fa3ff;
   --ai-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* BackEase out, amplitude 0.3: the overshoot the app's slides use */
+  --ai-back: cubic-bezier(0.33, 1.32, 0.6, 1);
+}
+
+.ai {
 
   /* The app's spring: stiffness 240, damping 21 to grow; critically damped to shrink */
   --ai-spring-grow: cubic-bezier(0.3, 1.35, 0.5, 1);
@@ -41,7 +50,9 @@
   z-index: 10;
   width: 560px;
   height: 290px;
-  translate: -50% 0;
+  /* Centred with a margin, not `translate`: the build's CSS minifier drops
+     `translate` from a rule that also sets `transform` (see .ai-layer) */
+  margin-left: -280px;
   transform: scale(var(--k));
   transform-origin: 50% 0;
   pointer-events: none;
@@ -54,8 +65,28 @@
   line-height: 1.25;
   text-align: left;
 }
+/* The mascot's playground: the idle island on its own, drawn big */
+.ai-solo {
+  position: relative;
+  width: 184px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 0 0 19px 19px;
+  background:
+    linear-gradient(to bottom, var(--ai-glow), transparent 22px),
+    linear-gradient(to bottom, var(--ai-top), var(--ai-bottom) 70%);
+  color: var(--ai-ink);
+  filter: drop-shadow(0 6px 10px oklch(6% 0.02 268 / 0.45));
+}
+
+/* The springs on their own, for the Anatomy drawing */
+.ai-springs {
+  --ai-spring-grow: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --ai-spring-shrink: cubic-bezier(0.3, 0.8, 0.3, 1);
+}
 @supports (transition-timing-function: linear(0, 1)) {
-  .ai {
+  .ai,
+  .ai-springs {
     --ai-spring-grow: linear(
       0,
       0.0236,
@@ -213,7 +244,10 @@
   left: 50%;
   width: var(--lw);
   height: var(--lh);
-  translate: -50% 0;
+  /* A margin, not `translate: -50% 0`: Lightning CSS drops `translate` from
+     a rule that also sets `transform`, so in the production build every
+     state's content sat half its width right of the island */
+  margin-left: calc(var(--lw) / -2);
   transform-origin: 50% 0;
   opacity: 0;
   transform: scale(0.94);
@@ -247,17 +281,53 @@
   flex: none;
 }
 
-/* Idle: the mascot */
+/* Idle: the mascot, on the app's 62 × 24 canvas (IslandView.xaml's
+   EyesCanvas). Registered so antics can animate where the eyes look. */
+@property --lx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --ly {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --drop {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --sy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+/* Antics and weather stay inside the pill, as the island clips them */
+.ai-layer--idle {
+  overflow: hidden;
+  border-radius: 0 0 19px 19px;
+}
 .ai-mascot {
   --lx: 0px;
   --ly: 0px;
   --sy: 1;
+  --drop: 0px;
   position: absolute;
   left: 50%;
   top: 50%;
   width: 62px;
   height: 24px;
   translate: -50% -50%;
+}
+.ai-eyes,
+.ai-weather {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ai-eyes {
+  transition: opacity 160ms ease-out;
 }
 .ai-eye {
   position: absolute;
@@ -266,10 +336,12 @@
   height: 16px;
   border-radius: 5px;
   background: var(--ai-ink);
-  transform: translate(var(--lx), var(--ly)) scaleY(var(--sy));
+  transform: translate(var(--lx), calc(var(--ly) + var(--drop)))
+    scaleY(var(--sy));
   transition:
     transform 180ms var(--ai-ease-out),
-    opacity 160ms ease-out;
+    translate 160ms var(--ai-ease-out),
+    scale 160ms var(--ai-ease-out);
 }
 .ai-eye--l {
   left: 15px;
@@ -282,6 +354,10 @@
 }
 .ai-mascot[data-blink] .ai-eye {
   transition-duration: 70ms;
+}
+/* An antic drives the eyes itself, frame by frame */
+.ai-mascot[data-antic] .ai-eye {
+  transition: none;
 }
 .ai-lids,
 .ai-smile {
@@ -322,8 +398,8 @@
   color: var(--ai-ink);
   opacity: 0;
 }
-.ai-mascot.is-asleep .ai-eye,
-.ai-mascot.is-happy .ai-eye {
+.ai-mascot.is-asleep .ai-eyes,
+.ai-mascot.is-happy .ai-eyes {
   opacity: 0;
 }
 .ai-mascot.is-asleep .ai-lids {
@@ -352,6 +428,562 @@
   100% {
     opacity: 0;
     transform: translate(6px, -6px) scale(1.1);
+  }
+}
+
+/* A notification is about to land: eyes pop wide and glance down */
+.ai-mascot.is-surprised .ai-eye {
+  scale: 1.11 1.24;
+  translate: 0 1.6px;
+  transition-duration: 120ms;
+}
+
+/* The yawn's mouth, and the playground's hungry face for a dragged file */
+.ai-mouth {
+  position: absolute;
+  left: 28px;
+  top: 15px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ai-ink);
+  scale: 0.4 0;
+  transition: scale 200ms var(--ai-back);
+}
+.ai-mascot.is-hungry {
+  --sy: 1.14;
+}
+.ai-mascot.is-hungry .ai-mouth {
+  scale: 1.45 1.3;
+}
+.ai-mascot.is-gulp {
+  animation: ai-gulp 420ms var(--ai-ease-out);
+}
+.ai-mascot.is-gulp .ai-mouth {
+  scale: 0.4 0;
+  transition-duration: 90ms;
+}
+@keyframes ai-gulp {
+  35% {
+    scale: 1.12 0.8;
+  }
+  70% {
+    scale: 0.96 1.06;
+  }
+}
+
+/* ── Antics (IslandView.Antics.cs), one at a time while it's idle ── */
+
+/* Look around: left, right, a little back, then ahead */
+.ai-mascot[data-antic="look"] {
+  animation: ai-look 1900ms ease-in-out both;
+}
+@keyframes ai-look {
+  13.7%,
+  36.8% {
+    --lx: -3.2px;
+    --ly: 0.3px;
+  }
+  51.6%,
+  74.7% {
+    --lx: 3.2px;
+    --ly: -0.4px;
+  }
+  86.8% {
+    --lx: -1.6px;
+    --ly: 0px;
+  }
+  100% {
+    --lx: 0px;
+    --ly: 0px;
+  }
+}
+
+/* Chase a fly: it buzzes in from the right and out to the left, and the
+   eyes follow it along the app's FlyPath */
+.ai-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.ai-fly-buzz,
+.ai-fly-wings,
+.ai-fly-body {
+  position: absolute;
+  display: block;
+}
+.ai-fly-wings {
+  left: -2.2px;
+  top: -2.6px;
+  width: 4.4px;
+  height: 2.2px;
+  border-radius: 50%;
+  background: oklch(100% 0 0 / 0.45);
+}
+.ai-fly-body {
+  left: -1.2px;
+  top: -1.2px;
+  width: 2.4px;
+  height: 2.4px;
+  border-radius: 50%;
+  background: var(--ai-ink);
+}
+.ai-mascot[data-antic="fly"] {
+  animation: ai-fly-look 2750ms ease-in-out both;
+}
+.ai-mascot[data-antic="fly"] .ai-fly {
+  opacity: 1;
+  animation: ai-fly-path 2750ms ease-in-out both;
+}
+.ai-mascot[data-antic="fly"] .ai-fly-buzz {
+  animation: ai-buzz 230ms linear infinite;
+}
+.ai-mascot[data-antic="fly"] .ai-fly-wings {
+  animation: ai-wings 90ms steps(1) infinite;
+}
+@keyframes ai-fly-path {
+  0% {
+    translate: 96px 3px;
+  }
+  16.36% {
+    translate: 72px -1px;
+  }
+  29.09% {
+    translate: 53px 9px;
+  }
+  41.82% {
+    translate: 40px 1px;
+  }
+  52.73% {
+    translate: 23px 7px;
+  }
+  65.45% {
+    translate: 8px -1px;
+  }
+  78.18% {
+    translate: -10px 8px;
+  }
+  90.91% {
+    translate: -46px 2px;
+  }
+  100% {
+    translate: -82px 5px;
+  }
+}
+@keyframes ai-fly-look {
+  0% {
+    --lx: 3px;
+    --ly: -0.3px;
+  }
+  16.36% {
+    --lx: 2.9px;
+    --ly: -0.6px;
+  }
+  29.09% {
+    --lx: 2.5px;
+    --ly: -0.2px;
+  }
+  41.82% {
+    --lx: 1px;
+    --ly: -0.9px;
+  }
+  52.73% {
+    --lx: -0.9px;
+    --ly: -0.4px;
+  }
+  65.45% {
+    --lx: -2.6px;
+    --ly: -1px;
+  }
+  78.18%,
+  100% {
+    --lx: -3px;
+    --ly: -0.2px;
+  }
+}
+@keyframes ai-buzz {
+  25% {
+    translate: 0.8px -1px;
+  }
+  50% {
+    translate: 0 1.1px;
+  }
+  75% {
+    translate: -0.8px -0.6px;
+  }
+}
+@keyframes ai-wings {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Peek: the eyes duck below the pill, then peek back in from the edge */
+.ai-mascot[data-antic="peek"] {
+  animation: ai-peek 2450ms ease-in-out both;
+}
+@keyframes ai-peek {
+  0% {
+    --drop: 0px;
+    --lx: 0px;
+    --ly: 0px;
+  }
+  11.4%,
+  36.7% {
+    --drop: 27px;
+    --lx: 0px;
+    --ly: 0px;
+  }
+  61.2% {
+    --drop: 12px;
+    --lx: 0px;
+    --ly: -1px;
+  }
+  67.3% {
+    --drop: 12px;
+    --lx: -2.6px;
+    --ly: -1px;
+  }
+  75.5% {
+    --drop: 12px;
+    --lx: 2.6px;
+    --ly: -1px;
+  }
+  83.7% {
+    --drop: 12px;
+    --lx: 0px;
+    --ly: -1px;
+  }
+  93.9% {
+    --drop: -2px;
+    --lx: 0px;
+    --ly: 0px;
+  }
+  100% {
+    --drop: 0px;
+    --lx: 0px;
+    --ly: 0px;
+  }
+}
+
+/* Yawn: the eyes squint while a small mouth opens, just before it dozes */
+.ai-mascot[data-antic="yawn"] {
+  animation: ai-yawn 1700ms ease-in-out both;
+}
+.ai-mascot[data-antic="yawn"] .ai-mouth {
+  animation: ai-yawn-mouth 1700ms ease-in-out both;
+}
+@keyframes ai-yawn {
+  0% {
+    --sy: 1;
+  }
+  18.8%,
+  67.6% {
+    --sy: 0.32;
+  }
+  88.2%,
+  100% {
+    --sy: 1;
+  }
+}
+@keyframes ai-yawn-mouth {
+  0%,
+  8.8% {
+    scale: 0.4 0;
+  }
+  30.6% {
+    scale: 0.85 1;
+  }
+  61.8% {
+    scale: 0.75 0.85;
+  }
+  82.4%,
+  100% {
+    scale: 0.4 0;
+  }
+}
+
+/* ── Weather moods (IslandView.Mood.cs): short bursts a few seconds apart ── */
+
+/* Rain: drops fall behind the eyes every 2.2 s */
+.ai-drop {
+  position: absolute;
+  top: -8px;
+  width: 1.3px;
+  height: 3.6px;
+  border-radius: 1px;
+  background: oklch(84% 0.08 240 / 0.8);
+  opacity: 0;
+  animation:
+    ai-rain-fall 2.2s infinite,
+    ai-rain-fade 2.2s infinite;
+}
+.ai-drop:nth-child(1) {
+  left: 3px;
+  animation-delay: 0.1s;
+}
+.ai-drop:nth-child(2) {
+  left: 10px;
+  height: 3px;
+  animation-delay: 0.62s;
+}
+.ai-drop:nth-child(3) {
+  left: 31px;
+  animation-delay: 0.34s;
+}
+.ai-drop:nth-child(4) {
+  left: 52px;
+  height: 3px;
+  animation-delay: 0.85s;
+}
+.ai-drop:nth-child(5) {
+  left: 58.5px;
+  animation-delay: 0.2s;
+}
+@keyframes ai-rain-fall {
+  0% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  37%,
+  100% {
+    translate: 0 36px;
+  }
+}
+@keyframes ai-rain-fade {
+  0% {
+    opacity: 0;
+  }
+  5.5%,
+  26% {
+    opacity: 0.9;
+  }
+  37%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Storm: heavier, quicker drops, and every third burst a bolt flickers and
+   the eyes pop wide */
+[data-mood="storm"] .ai-drop {
+  animation-name: ai-storm-fall, ai-storm-fade;
+}
+[data-mood="storm"] .ai-drop:nth-child(2) {
+  animation-delay: 0.38s;
+}
+[data-mood="storm"] .ai-drop:nth-child(4) {
+  animation-delay: 0.5s;
+}
+@keyframes ai-storm-fall {
+  0% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  28%,
+  100% {
+    translate: 0 36px;
+  }
+}
+@keyframes ai-storm-fade {
+  0% {
+    opacity: 0;
+  }
+  4.2%,
+  19.7% {
+    opacity: 0.9;
+  }
+  28%,
+  100% {
+    opacity: 0;
+  }
+}
+.ai-bolt {
+  position: absolute;
+  left: 53px;
+  top: -3px;
+  width: 7.5px;
+  height: 12px;
+  fill: #ffe27a;
+  opacity: 0;
+  animation: ai-flash 6.6s infinite;
+}
+@keyframes ai-flash {
+  0% {
+    opacity: 1;
+    animation-timing-function: steps(1, end);
+  }
+  1.2% {
+    opacity: 0.15;
+    animation-timing-function: steps(1, end);
+  }
+  2.3% {
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  7%,
+  100% {
+    opacity: 0;
+  }
+}
+[data-mood="storm"]:not(.is-asleep, .is-happy) .ai-eye {
+  animation: ai-widen 6.6s infinite;
+}
+@keyframes ai-widen {
+  0%,
+  6.4%,
+  100% {
+    scale: 1 1;
+  }
+  1.9% {
+    scale: 1.11 1.24;
+  }
+}
+/* Clear night: two stars twinkle beside it */
+.ai-star {
+  position: absolute;
+  fill: #fff1c4;
+}
+.ai-star--big {
+  left: 1px;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  opacity: 0.85;
+  animation: ai-twinkle 3.6s infinite;
+}
+.ai-star--small {
+  left: 55px;
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  opacity: 0.6;
+  animation: ai-twinkle-small 3.6s 0.6s infinite;
+}
+@keyframes ai-twinkle {
+  13.75% {
+    scale: 0.45;
+    opacity: 0.3;
+  }
+  22.9% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  30.5%,
+  100% {
+    scale: 1;
+    opacity: 0.85;
+  }
+}
+@keyframes ai-twinkle-small {
+  13.75% {
+    scale: 0.45;
+    opacity: 0.21;
+  }
+  22.9% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  30.5%,
+  100% {
+    scale: 1;
+    opacity: 0.6;
+  }
+}
+/* Fog: two wisps drift past */
+.ai-fog {
+  position: absolute;
+  height: 2.2px;
+  border-radius: 1.1px;
+}
+.ai-fog--low {
+  left: -2px;
+  top: 18px;
+  width: 26px;
+  background: oklch(100% 0 0 / 0.3);
+  animation: ai-fog-low 4.5s ease-in-out infinite alternate;
+}
+.ai-fog--high {
+  left: 38px;
+  top: 5px;
+  width: 22px;
+  background: oklch(100% 0 0 / 0.22);
+  animation: ai-fog-high 4.5s ease-in-out infinite alternate;
+}
+@keyframes ai-fog-low {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 5px 0;
+  }
+}
+@keyframes ai-fog-high {
+  from {
+    translate: 3px 0;
+  }
+  to {
+    translate: -4px 0;
+  }
+}
+/* Hot day: shades go on over the eyes, with a glint now and then */
+.ai-shades {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  translate: var(--lx) var(--ly);
+  transition:
+    opacity 200ms ease-out,
+    translate 180ms var(--ai-ease-out);
+}
+[data-mood="hot"]:not(.is-asleep, .is-happy) .ai-shades {
+  opacity: 1;
+}
+[data-mood="hot"]:not(.is-asleep, .is-happy) .ai-eyes {
+  opacity: 0;
+}
+.ai-shades-frame,
+.ai-glint {
+  position: absolute;
+  inset: 0;
+  width: 62px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ai-ink);
+  stroke-linecap: round;
+}
+.ai-glass {
+  position: absolute;
+  top: 7px;
+  width: 17.5px;
+  height: 11px;
+  border-radius: 2.5px 2.5px 6.5px 6.5px;
+  background: #0d0d10;
+  box-shadow: inset 0 0 0 1.4px var(--ai-ink);
+}
+.ai-glass--l {
+  left: 12px;
+}
+.ai-glass--r {
+  left: 32.5px;
+}
+.ai-glint {
+  stroke-width: 1.3;
+  opacity: 0;
+  animation: ai-glint 6s 0.4s infinite;
+}
+@keyframes ai-glint {
+  0% {
+    opacity: 0;
+    translate: -2.5px 0;
+  }
+  3.8% {
+    opacity: 0.95;
+  }
+  10.8%,
+  100% {
+    opacity: 0;
+    translate: 6px 0;
   }
 }
 
@@ -550,7 +1182,7 @@
   left: 2px;
   top: 2px;
   bottom: 2px;
-  width: calc((100% - 4px) * 0.64);
+  width: calc((100% - 4px) * var(--batt, 0.64));
   border-radius: 1.5px;
   background: var(--ai-ink);
 }
@@ -587,22 +1219,77 @@
   width: 12px;
   height: 12px;
 }
+.ai-charge-ring {
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  width: 22px;
+  height: 22px;
+  color: var(--ai-green);
+}
+.ai-charge-ring svg {
+  width: 22px;
+  height: 22px;
+  rotate: -90deg;
+}
+.ai-charge-track,
+.ai-charge-bar {
+  fill: none;
+  stroke-width: 2.4;
+}
+.ai-charge-track {
+  stroke: oklch(100% 0 0 / 0.14);
+}
+.ai-charge-bar {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--pct, 64));
+  animation: ai-charge-fill 650ms var(--ai-ease-out) 140ms backwards;
+}
+@keyframes ai-charge-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.ai-charge-bolt {
+  position: absolute;
+  left: 5.5px;
+  top: 5.5px;
+  width: 11px;
+  height: 11px;
+  animation: ai-bolt 480ms ease-in-out 760ms 2;
+}
+@keyframes ai-bolt {
+  50% {
+    scale: 1.3;
+    filter: drop-shadow(0 0 3px var(--ai-green));
+  }
+}
 .ai-charge-label {
   position: absolute;
-  left: 52px;
+  left: 44px;
+  right: 14px;
   top: 0;
   font-size: 14px;
   font-weight: 600;
   line-height: 38px;
+  white-space: nowrap;
+  transition:
+    opacity 220ms ease-out,
+    translate 360ms var(--ai-ease-out);
 }
-.ai-charge-pct {
-  position: absolute;
-  right: 16px;
-  top: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 38px;
-  color: var(--ai-battery);
+.ai-charge-label.is-out {
+  opacity: 0;
+  translate: 0 -9px;
+}
+.ai-charge-full {
+  opacity: 0;
+  translate: 0 9px;
+}
+.ai-charge-full.is-in {
+  opacity: 1;
+  translate: none;
 }
 .ai-vol-ico {
   position: absolute;
@@ -659,7 +1346,7 @@
 .ai-peek-title {
   position: absolute;
   left: 64px;
-  right: 84px;
+  right: 140px;
   top: 12px;
   font-size: 14px;
   font-weight: 600;
@@ -707,6 +1394,144 @@
 .ai-peek-close:hover {
   background: var(--ai-hair);
   color: var(--ai-ink);
+}
+
+/* After a Download click: the file (384 × 64), then the steps (384 × 116).
+   The ring draws once to say it started; it is not a progress bar. */
+.ai-dl-icon {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ai-well);
+  color: var(--ai-accent);
+}
+.ai-dl-icon > svg:not(.ai-dl-ring) {
+  width: 20px;
+  height: 20px;
+}
+.ai-dl-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ai-dl-ring circle {
+  fill: none;
+  stroke: var(--ai-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.ai-layer--download.is-on .ai-dl-ring circle {
+  animation: ai-dl-draw 1.6s var(--ai-ease-out) 0.25s forwards;
+}
+@keyframes ai-dl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ai-layer--download .ai-peek-title,
+.ai-layer--download .ai-peek-body {
+  left: 68px;
+}
+.ai-layer--download .ai-peek-body {
+  color: var(--ai-accent);
+}
+.ai-steps-title {
+  position: absolute;
+  left: 20px;
+  top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ai-steps {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.ai-steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 22px;
+  font-size: 13px;
+  color: var(--ai-muted);
+  white-space: nowrap;
+}
+.ai-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ai-well);
+  color: var(--ai-ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+.ai-steps b {
+  color: var(--ai-ink);
+  font-weight: 600;
+}
+.ai-steps-close {
+  top: 8px;
+}
+
+/* The docked island's note about the part of the page in view */
+.ai-act-ico {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--ai-ink);
+}
+.ai-act-ico svg {
+  width: 16px;
+  height: 16px;
+}
+.ai-act-label {
+  position: absolute;
+  left: 40px;
+  top: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 38px;
+  white-space: nowrap;
+}
+.ai-act-detail {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  font-size: 13px;
+  line-height: 38px;
+  color: var(--ai-muted);
+  white-space: nowrap;
+}
+.ai-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ai-battery);
+  box-shadow: 0 0 0 3px oklch(81% 0.17 150 / 0.2);
+}
+.ai.is-docked .ai-zone {
+  cursor: pointer;
 }
 
 /* Expanded panel, 500 × 252 */
@@ -984,7 +1809,283 @@
   color: var(--ai-ink);
 }
 
+/* A notification lands with a glow in its app's colour (0.13). It waits a
+   beat so the shape has nearly grown into it. */
+.ai-glow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  translate: -50% 0;
+  border-radius: 0 0 var(--r) var(--r);
+  box-shadow:
+    0 0 0 1.5px var(--glow),
+    0 0 24px 2px color-mix(in oklab, var(--glow) 65%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: ai-glow 1650ms 200ms both;
+  transition:
+    width var(--dur) var(--ease) var(--delay),
+    height var(--dur) var(--ease) var(--delay),
+    border-radius var(--dur) var(--ease) var(--delay);
+}
+@keyframes ai-glow {
+  0% {
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  15.8% {
+    opacity: 0.9;
+    animation-timing-function: ease-in-out;
+  }
+  37.6% {
+    opacity: 0.4;
+    animation-timing-function: ease-in-out;
+  }
+  57% {
+    opacity: 0.9;
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A turning ring with a gap: a download whose size isn't known yet */
+.ai-spin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: ai-turn 1.3s linear infinite;
+}
+.ai-spin circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 30 70;
+}
+@keyframes ai-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.ai-bubble .ai-spin {
+  inset: 4px;
+  width: 30px;
+  height: 30px;
+  color: var(--ai-blue);
+}
+
+/* A download in progress (0.13): the pill names it and counts the size */
+.ai-layer--fetch,
+.ai-layer--toast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 10px;
+}
+.ai-fetch-ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--ai-blue);
+}
+.ai-fetch-ico > svg:not(.ai-spin) {
+  width: 12px;
+  height: 12px;
+}
+.ai-fetch-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-fetch-size {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ai-blue);
+}
+
+/* Toasts for things done on the page: a copied colour, copied text… */
+.ai-layer--toast {
+  padding-left: 12px;
+}
+.ai-toast-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  animation: ai-toast-in 280ms var(--ai-ease-out);
+}
+@keyframes ai-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+.ai-toast-swatch {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.28);
+}
+.ai-toast-ico {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ai-toast-ico svg {
+  width: 17px;
+  height: 17px;
+}
+.ai-toast-text {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-toast-detail {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  font-size: 13px;
+  color: var(--ai-muted);
+  white-space: nowrap;
+}
+
+/* A finished download's card */
+.ai-file-icon {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ai-blue) 20%, transparent);
+  color: var(--ai-blue);
+}
+.ai-file-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.ai-peek-title.ai-file-text,
+.ai-peek-body.ai-file-text {
+  right: 46px;
+}
+
+/* After a game, or coming back to the PC: what came in meanwhile */
+.ai-sum-face {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ai-well);
+}
+.ai-sum-face svg {
+  width: 40px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ai-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ai-sum-caption,
+.ai-sum-title,
+.ai-sum-body {
+  position: absolute;
+  left: 68px;
+  right: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-sum-caption {
+  top: 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ai-accent);
+}
+.ai-sum-title {
+  top: 27px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ai-sum-body {
+  top: 46px;
+  font-size: 13px;
+  color: var(--ai-muted);
+}
+.ai-layer--summary .ai-peek-close {
+  top: 22px;
+}
+
+/* A new song slides in from the side the skip went (0.13) */
+.ai-slide {
+  animation: ai-slide-in 340ms var(--ai-back) both;
+}
+.ai-slide--late {
+  animation-delay: 45ms;
+}
+.ai-slide--keep,
+.ai-art-slide {
+  animation-name: ai-slide-keep;
+}
+.ai-art-slide {
+  animation-duration: 360ms;
+  animation-timing-function: var(--ai-back);
+}
+@keyframes ai-slide-in {
+  from {
+    translate: var(--from) 0;
+    opacity: 0;
+  }
+}
+@keyframes ai-slide-keep {
+  from {
+    translate: var(--from) 0;
+  }
+}
+/* Reduced motion: the glow only fades in and out, once */
+@keyframes ai-glow-calm {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  60% {
+    opacity: 0.75;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ai-layer--download.is-on .ai-dl-ring circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
   .ai-shape,
   .ai-bubble {
     transition: opacity 120ms linear;
@@ -1014,6 +2115,33 @@
   .ai-mascot.is-asleep .ai-z {
     animation: none;
     opacity: 0.7;
+  }
+  /* The moods hold still: stars, wisps and shades stay, drops and the bolt
+     don't fall or flash */
+  .ai-weather *,
+  .ai-glint,
+  .ai-eye,
+  .ai-mascot,
+  .ai-mascot .ai-mouth,
+  .ai-charge-bar,
+  .ai-charge-bolt,
+  .ai-slide,
+  .ai-art-slide,
+  .ai-toast-row {
+    animation: none !important;
+  }
+  .ai-drop {
+    opacity: 0.5;
+    translate: 0 14px;
+  }
+  .ai-bolt {
+    opacity: 0.85;
+  }
+  .ai-glow {
+    animation: ai-glow-calm 2400ms 200ms both;
+  }
+  .ai-spin {
+    animation-duration: 4s;
   }
   .ai.is-playing .ai-vinyl,
   .ai.is-playing .ai-eq i {

@@ -78,7 +78,7 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Big lyrics mode** — tombol baru di panel Music (atau double-click album art) melebarkan island menjadi panggung karaoke `640×288`: baris sebelumnya, baris aktif besar dengan isian karaoke, dan baris berikutnya di atas cover ter-blur.
 - **Warna album di seluruh UI** — highlight dock, tile quick toggles, ring & tombol Focus, dan highlight lirik ikut warna cover (kembali ke amber saat tidak ada musik). Bisa dimatikan di **Settings → Appearance**.
 - **Mascot ikut musik** — equalizer di pill diganti mata mascot mini yang bergoyang mengikuti musik, berkedip, dan tersenyum `^ ^` saat lagu baru dimulai; di malam hari mascot idle lebih cepat mengantuk.
-- **Riwayat notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) membuka daftar 30 notifikasi/screenshot terakhir sesi ini; klik untuk membuka app/file.
+- **Inbox notifikasi** — ikon lonceng di header (dengan titik merah saat ada yang baru) mengubah island menjadi pusat notifikasi `540×312` berisi 30 notifikasi terakhir sesi ini. Ada filter **All / Messages / Screenshots / Reminders** dan bagian **NEW** / **EARLIER**. Notifikasi dari app yang sama ditumpuk (klik untuk membuka tumpukan), screenshot tampil sebagai deretan thumbnail (klik untuk membuka, drag untuk berbagi), dan timer/sholat jadi baris ringkas. Hover kartu untuk salin teks, mute app, atau hapus.
 - **Timer bernama** — tombol **Timers** di tab Focus: preset seperti *Masak mie 3m*, *Laundry 40m* (atur di **Settings → Focus → Timers**), beberapa timer sekaligus dengan pause/cancel. Timer berjalan tampil di pill/bubble dengan ring hitung mundur, lalu peek + chime saat selesai.
 - **Jadwal sholat** — waktu sholat berikutnya di header, countdown di pill 30 menit sebelumnya, dan pengingat saat waktunya tiba. Dihitung **lokal** dengan metode Kemenag RI (Subuh 20°, Isya 18°, Ashar Syafi'i, ihtiyat 2 menit).
 - **Cuaca** — suhu di samping jam idle dan ikon cuaca di header, plus toast bila hujan kemungkinan turun dalam 1 jam (Open-Meteo, tanpa API key, refresh 30 menit).
@@ -94,6 +94,24 @@ Dibuat dari nol dengan **C# / WPF (.NET 8)** dan **Windows.UI.Composition**.
 - **Mode meeting** — saat kamera/mikrofon dipakai app lain, isi notifikasi otomatis disembunyikan, peek screenshot ditahan (tetap masuk Shelf), dan toast Bluetooth/hujan diredam.
 - **Share lagu** — tombol share di panel Music: copy "Judul – Artis", link pencarian Spotify, atau link YouTube Music.
 - **Settings gaya iOS** — semua halaman dirombak: baris dengan tile ikon berwarna, grup ber-divider, header halaman besar, dan stepper `− 25 +` menggantikan kotak angka.
+
+### Maskot, Welcome Back & Clipboard Pintar
+- **Maskot ikut cuaca** — saat idle, maskot menyesuaikan cuaca: tetesan hujan di belakang mata, kilat dan mata melebar saat badai, kacamata hitam di siang yang panas (≥32°C), bintang berkelip di malam cerah, dan kabut yang melayang. Animasinya berupa letupan singkat beberapa detik sekali. Bisa dimatikan di **Settings → Appearance**.
+- **Maskot bereaksi** — mata maskot membesar dan melirik ke bawah sesaat sebelum notifikasi muncul. Saat file di-drag ke island, wajah maskot membuka mulut, matanya mengikuti file, lalu "menelan" file yang di-drop (atau menggeleng kalau Shelf penuh).
+- **Welcome back** — saat PC dikunci, notifikasi tetap dicatat tapi tidak muncul. Setelah dibuka lagi (minimal 5 menit), maskot menggeliat bangun lalu muncul ringkasan seperti `3 messages · 1 screenshot · Raining now`; klik untuk membuka Inbox. Bisa dimatikan di **Settings → Notifications**.
+- **Clipboard pintar** — copy link, kode warna, atau hitungan, dan pill menawarkan aksi selama beberapa detik: **Open github.com**, lingkaran warna `#F6A6C8` dengan opsi salin sebagai `rgb()` (atau sebaliknya), atau `= 101` untuk `12*8+5`. Tanggal, nomor HP, versi, dan IP tidak dianggap hitungan. Semua diproses lokal; bisa dimatikan di **Settings → General**.
+
+### Header, Motion Baru, Alat Produktif & Mode Game
+- **Header bisa diatur** — tanggal, sholat berikutnya, lonceng Inbox, air, output audio, kecepatan jaringan, cuaca, Wi-Fi, dan baterai di bagian atas panel bisa disembunyikan satu per satu di **Settings → Appearance → Header**. Jam dan titik kamera selalu tampil.
+- **Animasi mengecas** — saat charger dicolok, cincin hijau terisi sampai persen baterai, petir berpendar, lalu label berganti ke perkiraan penuh (`Full in ~1h 10m`) kalau Windows memberikan datanya.
+- **Glow warna app** — notifikasi datang dengan cahaya tipis di tepi island berwarna ikon app-nya (hijau WhatsApp, ungu Discord); screenshot, timer, sholat, dan download punya warna sendiri. Bisa dimatikan di **Settings → Appearance**.
+- **Maskot iseng** — sebelum tertidur, maskot sesekali celingukan, mengejar lalat kecil, mengintip dari bawah pill, lalu menguap sebelum tidur. Bisa dimatikan di **Settings → Appearance**.
+- **Arah ganti lagu** — judul, artis, dan cover lagu baru masuk dari kanan saat Next dan dari kiri saat Previous.
+- **Shortcut keyboard** — `Ctrl+Alt+I` buka/tutup island, `Ctrl+Alt+P` Music, `Ctrl+Alt+S` Shelf, `Ctrl+Alt+F` Focus, `Ctrl+Alt+N` Inbox, `Ctrl+Alt+C` color picker. Semua bisa diganti atau dikosongkan di **Settings → General → Shortcuts**; kombinasi yang sudah dipakai app lain ditandai.
+- **Color picker** — `Ctrl+Alt+C` atau tile **Pick color** di Quick toggles: layar dibekukan, kaca pembesar 11×11 piksel mengikuti kursor, klik menyalin hex (`#AABBCC`) dan toast menawarkan salin sebagai `rgb()`. `Esc`/klik kanan membatalkan, tombol panah menggeser 1 piksel.
+- **Teks dari screenshot** — screenshot dibaca dengan OCR bawaan Windows (di perangkat, tidak dikirim ke mana pun). Peek screenshot mendapat tombol **Copy text**, dan thumbnail di Inbox punya tombol yang sama saat di-hover.
+- **Pantau download** — download dari Chrome, Edge, Firefox, dan Opera tampil sebagai live activity (`↓ setup.exe · 34 MB`, atau cincin berputar di bubble). Saat selesai, peek menampilkan ikon file; klik untuk membuka foldernya, drag untuk membagikan file. Saat meeting, nama file disembunyikan.
+- **Mode game** — saat game (Steam, Epic, Riot, Roblox, Xbox, GOG, atau fullscreen eksklusif) dimainkan, island menjadi garis tipis, notifikasi disimpan ke Inbox tanpa peek, dan clipboard pintar diam. Setelah selesai (minimal 5 menit) muncul ringkasan seperti `PLAYED 1H 20M · ROBLOX`. Bisa dinyalakan manual dari Quick toggles atau dimatikan di **Settings → Notifications**.
 
 ### Settings & Tray
 - **Settings Window Glassmorphism** — sidebar beranimasi untuk halaman **General**, **Appearance**, **Lyrics**, **Focus**, **Water**, **Notifications**, dan **About** dengan tata letak kartu, live island preview, live lyric-color preview, water progress, dan real-time backdrop blur yang mengikuti tema aktif.
@@ -363,6 +381,9 @@ website/
 - **Fullscreen exclusive**: tidak dapat ditimpa oleh window topmost standar; island otomatis disembunyikan.
 - **Camera**: memerlukan izin kamera Windows; preview di-throttle ~15fps (`640×360`) agar ringan, sedangkan foto tetap *full-resolution*. Jika OneDrive mengalihkan folder Pictures, hasil foto ikut tersimpan ke folder tersebut.
 - **Notifikasi**: muncul ~1 detik setelah Windows mencatatnya; notifikasi yang disembunyikan Windows (mis. app yang notifikasinya dimatikan di Windows Settings) tidak tercatat sehingga juga tidak tampil.
+- **Teks dari screenshot**: memakai bahasa OCR yang terpasang di Windows untuk akun Anda (fallback English). Huruf yang bahasanya tidak terpasang mungkin tidak terbaca.
+- **Pantau download**: ukuran total tidak diketahui dari file sementara browser, jadi yang tampil adalah ukuran yang sudah diterima, bukan persen. Hanya folder Downloads utama yang dipantau.
+- **Mode game**: game dikenali dari folder library dan daftar nama exe; game di luar itu yang berjalan di jendela biasa (bukan fullscreen eksklusif) bisa dinyalakan manual lewat Quick toggles.
 - **Unsigned binary**: executable belum ditandatangani, sehingga Windows SmartScreen dapat menampilkan peringatan saat pertama kali dijalankan.
 
 ---

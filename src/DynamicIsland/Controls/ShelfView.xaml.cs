@@ -59,6 +59,8 @@ public partial class ShelfView : UserControl
         ApplyShelfMode();
     }
 
+    public bool IsFull => _items.Count >= MaxItems;
+
     public ShelfAddResult AddPaths(IReadOnlyList<string> paths)
     {
         var added = 0;

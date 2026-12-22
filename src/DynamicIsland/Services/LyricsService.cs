@@ -102,7 +102,7 @@ public sealed class LyricsService : IDisposable
             "lyrics");
         Directory.CreateDirectory(_cacheDirectory);
 
-        var version = typeof(LyricsService).Assembly.GetName().Version?.ToString(3) ?? "0.11.0";
+        var version = typeof(LyricsService).Assembly.GetName().Version?.ToString(3) ?? "0.13.0";
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"Aster/{version} (Windows; WPF)");
 

@@ -71,6 +71,7 @@ public partial class IslandView
         switch (ResolveActivities().Primary)
         {
             case ActivityKind.Media:
+                NoteSkip(forward);
                 _ = forward ? _media.NextAsync() : _media.PreviousAsync();
                 ShowToast(forward ? "" : "", forward ? "Next track" : "Previous track", null, 1100);
                 break;
@@ -121,17 +122,16 @@ public partial class IslandView
             return;
         }
 
-        var busy = speed.Down + speed.Up >= SpeedThresholdBytes;
+        // Hidden by the user: weather and water keep their place.
+        var busy = speed.Down + speed.Up >= SpeedThresholdBytes && HeaderAllowed("netspeed");
         NetSpeedText.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         NetSpeedText.Text = $"↓{FormatCompact(speed.Down)} ↑{FormatCompact(speed.Up)}";
 
         // The header is narrow: while traffic is shown, weather and water step aside.
-        WeatherWidget.Visibility = busy || _weatherInfo is null || !_settings.Current.Weather
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        WeatherWidget.Visibility = HeaderVisibility("weather", !busy && _weatherInfo is not null && _settings.Current.Weather);
         if (_settings.Current.WaterReminderEnabled)
         {
-            WaterButton.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
+            WaterButton.Visibility = HeaderVisibility("water", !busy);
         }
         WifiGlyph.ToolTip = $"Download {FormatRate(speed.Down)} · Upload {FormatRate(speed.Up)}";
     }

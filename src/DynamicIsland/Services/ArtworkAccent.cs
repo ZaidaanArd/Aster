@@ -36,15 +36,31 @@ public static class ArtworkAccent
             return _cachedColor;
         }
 
-        var color = Sample(artwork);
+        var color = Sample(artwork, out _);
         _cachedArtwork = artwork;
         _cachedColor = color;
         _hasCache = true;
         return color;
     }
 
-    private static Color Sample(BitmapSource artwork)
+    /// <summary>
+    /// The main colour of an app icon, or null when it is black, white or grey.
+    /// Unlike <see cref="Extract"/> this leaves the album-art cache alone.
+    /// </summary>
+    public static Color? VividColor(BitmapSource? image)
     {
+        if (image is null)
+        {
+            return null;
+        }
+
+        var color = Sample(image, out var vivid);
+        return vivid ? color : null;
+    }
+
+    private static Color Sample(BitmapSource artwork, out bool vivid)
+    {
+        vivid = false;
         try
         {
             BitmapSource source = artwork;
@@ -155,6 +171,7 @@ public static class ArtworkAccent
             lightness = Math.Clamp(lightness, 0.56, 0.72);
 
             var adjusted = HslToRgb(hue, saturation, lightness);
+            vivid = true;
             return Color.FromRgb(
                 (byte)Math.Clamp(adjusted.R, 0, 255),
                 (byte)Math.Clamp(adjusted.G, 0, 255),

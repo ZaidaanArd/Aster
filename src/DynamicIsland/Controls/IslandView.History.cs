@@ -1,15 +1,46 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using DynamicIsland.Services;
 
 namespace DynamicIsland.Controls;
 
-/// <summary>Session-only list of recent notifications (and screenshots) behind the header bell.</summary>
+/// <summary>
+/// Session-only notification history behind the header bell, shown as the island's own
+/// "Inbox" mode: the island morphs into a notification center instead of a small popup.
+/// </summary>
 public partial class IslandView
 {
     private const int MaxHistory = 30;
+    private const double InboxWidth = 540;
+    private const double InboxHeight = 312;
+
     private readonly List<IslandNotification> _notificationHistory = new();
+    private NotificationCenterView _inboxView = null!;
+    private PanelMode _modeBeforeInbox = PanelMode.Music;
+    private DateTime _inboxSeenAt = DateTime.MinValue;
+
+    private bool InboxOpen => _expanded && _mode == PanelMode.Inbox;
+
+    private void InitializeInbox()
+    {
+        _inboxView = new NotificationCenterView();
+        _inboxView.OpenRequested += OnInboxOpen;
+        _inboxView.RemoveRequested += n =>
+        {
+            _notificationHistory.Remove(n);
+            _inboxView.Update(_notificationHistory);
+        };
+        _inboxView.MuteRequested += MuteFromInbox;
+        _inboxView.CopyRequested += CopyFromInbox;
+        _inboxView.CopyScreenshotTextRequested += CopyScreenshotTextFromInbox;
+        _inboxView.ClearRequested += () =>
+        {
+            _notificationHistory.Clear();
+            _inboxView.Update(_notificationHistory, animate: true);
+        };
+        _inboxView.CloseRequested += CloseInbox;
+        _inboxView.DragOutChanged += OnShelfDragOutChanged;
+        InboxHost.Children.Add(_inboxView);
+    }
 
     private void RecordNotificationHistory(IslandNotification notification)
     {
@@ -19,9 +50,9 @@ public partial class IslandView
             _notificationHistory.RemoveRange(MaxHistory, _notificationHistory.Count - MaxHistory);
         }
 
-        if (_activePicker == PickerKind.NotificationHistory)
+        if (InboxOpen)
         {
-            RenderQuickPicker();
+            _inboxView.Update(_notificationHistory);
         }
         else
         {
@@ -32,173 +63,98 @@ public partial class IslandView
     private void OnNotificationHistoryClick(object sender, RoutedEventArgs e)
     {
         _lastActivity = DateTime.Now;
-        if (_activePicker == PickerKind.NotificationHistory)
+        if (_mode == PanelMode.Inbox)
         {
-            CloseQuickPicker();
+            CloseInbox();
             return;
         }
 
+        OpenInbox();
+    }
+
+    /// <summary>Morph into the notification center; <paramref name="filter"/> picks the starting chip.</summary>
+    private void OpenInbox(InboxFilter filter = InboxFilter.All)
+    {
+        _lastActivity = DateTime.Now;
         NotificationUnreadDot.Visibility = Visibility.Collapsed;
-        OpenQuickPicker(PickerKind.NotificationHistory);
-    }
-
-    private void RenderNotificationHistory()
-    {
-        QuickPickerEmpty.Text = "No notifications yet this session";
-        QuickPickerEmpty.Visibility = _notificationHistory.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-
-        foreach (var notification in _notificationHistory)
+        if (_mode != PanelMode.Inbox)
         {
-            QuickPickerList.Children.Add(CreateHistoryRow(notification));
+            _modeBeforeInbox = _mode;
         }
 
-        if (_notificationHistory.Count > 0)
-        {
-            var clear = new Button
-            {
-                Style = (Style)FindResource("PickerItemButton"),
-                Background = Brushes.Transparent,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Content = new TextBlock
-                {
-                    Text = "Clear history",
-                    FontFamily = _uiFont,
-                    FontSize = 10,
-                    Foreground = (Brush)FindResource("TextTertiary")
-                }
-            };
-            clear.Click += (_, e) =>
-            {
-                e.Handled = true;
-                _notificationHistory.Clear();
-                RenderQuickPicker();
-            };
-            QuickPickerList.Children.Add(clear);
-        }
-    }
+        _inboxView.PreviewAllowed = _settings.Current.NotificationPreview && !MeetingActive;
+        _inboxView.ScreenshotTextAllowed = _settings.Current.ScreenshotText;
+        _inboxView.Show(_notificationHistory, _inboxSeenAt, filter);
 
-    private Button CreateHistoryRow(IslandNotification notification)
-    {
-        var screenshot = notification.Kind == NotificationKind.Screenshot;
-        var app = notification.Kind == NotificationKind.Windows ? AppIdentity.FromAumid(notification.AppId) : null;
-        var preview = (_settings.Current.NotificationPreview && !MeetingActive) || screenshot;
-
-        FrameworkElement icon;
-        var image = screenshot ? LoadImage(notification.ImagePath) : app?.Icon;
-        if (image is not null)
+        if (_expanded)
         {
-            icon = new Border
-            {
-                Width = 22,
-                Height = 22,
-                CornerRadius = new CornerRadius(screenshot ? 5 : 6),
-                ClipToBounds = true,
-                Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill }
-            };
+            SetMode(PanelMode.Inbox);
         }
         else
         {
-            icon = new TextBlock
-            {
-                Text = notification.Kind switch
-                {
-                    NotificationKind.Screenshot => "",
-                    NotificationKind.Timer => "",
-                    NotificationKind.Prayer => "",
-                    _ => ""
-                },
-                FontFamily = _glyphFont,
-                FontSize = 12,
-                Width = 22,
-                TextAlignment = TextAlignment.Center,
-                Foreground = (Brush)FindResource("TextSecondary"),
-                VerticalAlignment = VerticalAlignment.Center
-            };
+            _expandModeOverride = PanelMode.Inbox;
+            SetExpanded(true);
         }
-
-        icon.Margin = new Thickness(0, 0, 9, 0);
-        icon.VerticalAlignment = VerticalAlignment.Center;
-
-        var title = new TextBlock
-        {
-            Text = preview ? notification.Title : app?.Name ?? "Notification",
-            FontFamily = _uiFont,
-            FontSize = 11,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("TextPrimary"),
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-        var detail = new TextBlock
-        {
-            Text = (notification.Kind switch
-                    {
-                        NotificationKind.Screenshot => "Screenshot",
-                        NotificationKind.Timer => "Timer",
-                        NotificationKind.Prayer => "Prayer",
-                        _ => app?.Name ?? string.Empty
-                    }) +
-                   (preview && !string.IsNullOrWhiteSpace(notification.Body) ? " · " + notification.Body : string.Empty),
-            FontFamily = _uiFont,
-            FontSize = 9.5,
-            Foreground = (Brush)FindResource("TextTertiary"),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(0, 1, 0, 0)
-        };
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(title);
-        text.Children.Add(detail);
-
-        var age = new TextBlock
-        {
-            Text = DescribeHistoryAge(notification.Arrival),
-            FontFamily = _uiFont,
-            FontSize = 9,
-            Foreground = (Brush)FindResource("TextTertiary"),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 0, 0)
-        };
-
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(text, 1);
-        Grid.SetColumn(age, 2);
-        grid.Children.Add(icon);
-        grid.Children.Add(text);
-        grid.Children.Add(age);
-
-        var button = new Button
-        {
-            Style = (Style)FindResource("PickerItemButton"),
-            Background = Brushes.Transparent,
-            Margin = new Thickness(0, 0, 0, 3),
-            Content = grid
-        };
-        button.Click += (_, e) =>
-        {
-            e.Handled = true;
-            CloseQuickPicker();
-            if (screenshot)
-            {
-                OpenFile(notification.ImagePath);
-            }
-            else if (notification.Kind == NotificationKind.Windows)
-            {
-                OpenNotificationApp(notification.AppId);
-            }
-        };
-        return button;
     }
 
-    private static string DescribeHistoryAge(DateTime arrival)
+    private void CloseInbox()
     {
-        var age = DateTime.Now - arrival;
-        if (age.TotalMinutes < 1)
+        if (_mode != PanelMode.Inbox)
         {
-            return "now";
+            return;
         }
 
-        return age.TotalHours < 1 ? $"{(int)age.TotalMinutes}m" : arrival.ToString("HH:mm");
+        SetMode(_modeBeforeInbox == PanelMode.Inbox ? PanelMode.Music : _modeBeforeInbox);
+    }
+
+    /// <summary>Leaving the Inbox marks everything in it as seen.</summary>
+    private void MarkInboxSeen() => _inboxSeenAt = DateTime.Now;
+
+    private void OnInboxOpen(IslandNotification notification)
+    {
+        if (notification.Kind == NotificationKind.Screenshot)
+        {
+            OpenFile(notification.ImagePath);
+        }
+        else if (notification.Kind == NotificationKind.Download)
+        {
+            RevealFile(notification.ImagePath);
+        }
+        else if (notification.Kind == NotificationKind.Windows)
+        {
+            OpenNotificationApp(notification.AppId);
+        }
+    }
+
+    private void MuteFromInbox(string appId)
+    {
+        if (string.IsNullOrWhiteSpace(appId) || IsOwnApp(appId))
+        {
+            return;
+        }
+
+        if (!IsMuted(appId))
+        {
+            _settings.Current.NotificationMutedApps.Add(appId);
+            _settings.Save();
+        }
+
+        _notificationQueue.RemoveAll(n => string.Equals(n.AppId, appId, StringComparison.OrdinalIgnoreCase));
+        ShowToast("\uE7ED", $"Muted {AppIdentity.FromAumid(appId).Name}", null, 2000);
+    }
+
+    private void CopyFromInbox(string text)
+    {
+        try
+        {
+            // Through the normal clipboard so it also lands in Shelf → Clipboard.
+            IgnoreNextSmartClipboard();
+            Clipboard.SetText(text);
+            ShowToast("\uE8C8", "Copied to clipboard", null, 1400);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"inbox: copy failed {ex.Message}");
+        }
     }
 }
