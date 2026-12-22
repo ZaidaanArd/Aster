@@ -11,7 +11,6 @@ import type { TourTab } from "@/components/island/island"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CONTAINER } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { Reveal } from "@/components/reveal"
 
 import { SectionHeading } from "./section-heading"
 
@@ -112,13 +111,12 @@ export function Tour({
       <div className={CONTAINER}>
         <SectionHeading
           id="tour-title"
-          eyebrow="Tour"
           title="Open it up and there are four tabs"
         >
           These are real captures from the app, not mock-ups.
         </SectionHeading>
 
-        <Reveal delay={80}>
+        <div>
           {/* Base UI's root, not the ui Tabs: that wrapper keeps `orientation`
               for its own styles and never passes it on, so the arrow keys
               would stay left/right in the column. */}
@@ -190,7 +188,7 @@ export function Tour({
               </TabsContent>
             ))}
           </TabsPrimitive.Root>
-        </Reveal>
+        </div>
       </div>
     </section>
   )

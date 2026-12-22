@@ -1,15 +1,15 @@
 import * as React from "react"
 
 import { SIZES } from "@/components/island/island-data"
-import { Reveal } from "@/components/reveal"
 import { CONTAINER } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 import { SectionHeading } from "./section-heading"
 
-type Shape = "idle" | "timer" | "charge" | "peek" | "panel"
+type Shape = "line" | "idle" | "timer" | "charge" | "peek" | "panel"
 
 const SHAPES: { id: Shape; label: string }[] = [
+  { id: "line", label: "Game mode" },
   { id: "idle", label: "Idle" },
   { id: "timer", label: "Focus" },
   { id: "charge", label: "Charging" },
@@ -56,6 +56,12 @@ const SPECS: { name: string; value: string; note: string; shape: Shape }[] = [
     note: "cached on your PC after one lookup",
     shape: "panel",
   },
+  {
+    name: "Game mode",
+    value: "10 s",
+    note: "of a game in front, then a thin line",
+    shape: "line",
+  },
 ]
 
 /** How much the island is scaled down to fit the drawing, from its width. */
@@ -99,20 +105,13 @@ export function Anatomy() {
       className="border-t py-20 sm:py-28"
     >
       <div className={CONTAINER}>
-        <SectionHeading
-          id="anatomy-title"
-          eyebrow="Anatomy"
-          title="Every size is the app's own"
-        >
+        <SectionHeading id="anatomy-title" title="Every size is the app's own">
           Measured from the app's layout, in pixels at 100% scaling. Pick a
           state and the island springs to it on the same curve it uses on your
           desktop.
         </SectionHeading>
 
-        <Reveal
-          delay={80}
-          className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12"
-        >
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
           <figure className="min-w-0">
             {/* Above the drawing, so the open island never covers them */}
             <div
@@ -211,7 +210,7 @@ export function Anatomy() {
               </div>
             ))}
           </dl>
-        </Reveal>
+        </div>
       </div>
     </section>
   )

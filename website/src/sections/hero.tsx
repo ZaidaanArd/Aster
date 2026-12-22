@@ -35,13 +35,28 @@ export function Hero({ onTour }: { onTour: (tab: TourTab) => void }) {
           "flex flex-col items-center pt-16 pb-20 text-center sm:pt-24 sm:pb-28"
         )}
       >
+        <a
+          href="#tools"
+          className="enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-card/70 py-1 pr-3.5 pl-1.5 text-sm text-muted-foreground shadow-xs transition-colors outline-none [--enter-delay:60ms] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+            New in 0.13
+          </span>
+          <span className="truncate sm:hidden">
+            Game mode and a color picker
+          </span>
+          <span className="hidden truncate sm:block">
+            Game mode, a color picker and keyboard shortcuts
+          </span>
+        </a>
         <h1 className="enter max-w-3xl text-4xl font-semibold tracking-tight [--enter-delay:120ms] sm:text-5xl lg:text-6xl">
           A tiny island at the top of your Windows screen
         </h1>
         <p className="enter mt-5 max-w-2xl text-base text-muted-foreground [--enter-delay:240ms] sm:text-lg">
           Aster shows the song that's playing with its lyrics, counts down your
-          focus sessions and lets notifications peek in. Hover to open it. Move
-          away and it tucks itself back in.
+          focus sessions and lets notifications peek in. In between, a small
+          face keeps you company. Hover to open it; move away and it tucks
+          itself back in.
         </p>
         <div className="enter mt-8 flex w-full flex-col justify-center gap-3 [--enter-delay:340ms] sm:w-auto sm:flex-row">
           <a
@@ -63,8 +78,8 @@ export function Hero({ onTour }: { onTour: (tab: TourTab) => void }) {
           </a>
         </div>
         <p className="enter mt-4 text-xs text-muted-foreground [--enter-delay:420ms]">
-          Free and open source · {SITE.installerSize} installer · no account, no
-          admin rights
+          Free and open source. A {SITE.installerSize} installer that needs no
+          account and no admin rights.
         </p>
 
         <Stage onTour={onTour} />

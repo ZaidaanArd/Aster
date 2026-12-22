@@ -36,8 +36,9 @@ export function Logo({
 
 const LINKS = [
   { href: "#features", label: "Features" },
+  { href: "#mascot", label: "Mascot" },
+  { href: "#tools", label: "Tools" },
   { href: "#tour", label: "Tour" },
-  { href: "#anatomy", label: "Anatomy" },
   { href: "#privacy", label: "Privacy" },
   { href: "#faq", label: "FAQ" },
 ]

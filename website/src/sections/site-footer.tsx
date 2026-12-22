@@ -1,14 +1,12 @@
 import { CONTAINER, SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { Reveal } from "@/components/reveal"
 
 import { Logo } from "./site-header"
 
 export function SiteFooter() {
   return (
     <footer className="border-t py-10">
-      <Reveal
-        margin="0px"
+      <div
         className={cn(
           CONTAINER,
           "flex flex-col gap-6 text-sm text-muted-foreground md:flex-row md:items-start md:justify-between"
@@ -20,8 +18,8 @@ export function SiteFooter() {
             sparkle={false}
           />
           <span>
-            <span className="font-medium text-foreground">Aster</span> · MIT
-            licence ·{" "}
+            <span className="font-medium text-foreground">Aster</span> is open
+            source under the MIT license, on{" "}
             <a
               href={SITE.repo}
               target="_blank"
@@ -30,6 +28,7 @@ export function SiteFooter() {
             >
               GitHub
             </a>
+            .
           </span>
         </div>
         <p className="max-w-md text-xs leading-relaxed md:text-right">
@@ -44,7 +43,7 @@ export function SiteFooter() {
           </a>
           . The songs and lyrics in the demo were made up for this page.
         </p>
-      </Reveal>
+      </div>
     </footer>
   )
 }

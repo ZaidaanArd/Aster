@@ -136,6 +136,59 @@ export const IRuler = (p: P) => (
   </svg>
 )
 
+export const IFile = (p: P) => (
+  <svg {...base} {...p}>
+    <g {...stroke} strokeLinejoin="round">
+      <path d="M6.5 3.5h7l4 4v13h-11z" />
+      <path d="M13.5 3.5v4h4" />
+    </g>
+  </svg>
+)
+export const ILink = (p: P) => (
+  <svg {...base} {...p}>
+    <g {...stroke} strokeLinecap="round">
+      <path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.2-3.2a3.6 3.6 0 0 0-5.1-5.1l-1.1 1.1" />
+      <path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.2 3.2a3.6 3.6 0 0 0 5.1 5.1l1.1-1.1" />
+    </g>
+  </svg>
+)
+export const IText = (p: P) => (
+  <svg {...base} {...p}>
+    <g {...stroke} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5" />
+    </g>
+  </svg>
+)
+export const IKeys = (p: P) => (
+  <svg {...base} {...p}>
+    <g {...stroke} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="6.5" width="18" height="11" rx="2.5" />
+      <path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8 14h8" />
+    </g>
+  </svg>
+)
+export const IEquals = (p: P) => (
+  <svg {...base} {...p}>
+    <path
+      d="M6.5 9.5h11M6.5 14.5h11"
+      {...stroke}
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+export const IArrowDown = (p: P) => (
+  <svg {...base} {...p}>
+    <path
+      d="M12 4.5v14m-5-5 5 5 5-5"
+      {...stroke}
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export function Ring({ className, r }: { className: string; r: number }) {
   return (
     <svg viewBox="0 0 30 30" className={className} aria-hidden="true">

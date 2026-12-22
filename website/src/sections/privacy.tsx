@@ -3,7 +3,6 @@ import { RiCloudLine, RiComputerLine, RiMusic2Line } from "@remixicon/react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { CONTAINER } from "@/lib/site"
-import { Reveal } from "@/components/reveal"
 
 import { SectionHeading } from "./section-heading"
 
@@ -21,7 +20,7 @@ const ROWS = [
   {
     icon: RiComputerLine,
     who: "Nothing else",
-    what: "Notifications, audio levels and your clipboard are read on your PC and stay there. Prayer times are worked out locally. There's no account and no analytics.",
+    what: "Notifications, audio levels, your clipboard and the words in your screenshots are read on your PC and stay there, as do your downloads and the games you play. Prayer times are worked out locally. There's no account and no analytics.",
   },
 ]
 
@@ -40,13 +39,12 @@ export function Privacy() {
       >
         <SectionHeading
           id="privacy-title"
-          eyebrow="Privacy"
           title="What leaves your PC, and what doesn't"
         >
           Aster reads a lot to do its job: what's playing, your notifications,
           your clipboard. Here is the complete list of what it sends anywhere.
         </SectionHeading>
-        <Reveal delay={120}>
+        <div>
           <Card className="py-2">
             <CardContent className="px-0">
               <ul>
@@ -72,7 +70,7 @@ export function Privacy() {
               </ul>
             </CardContent>
           </Card>
-        </Reveal>
+        </div>
       </div>
     </section>
   )

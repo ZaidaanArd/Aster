@@ -5,32 +5,47 @@ import { cn } from "@/lib/utils"
 
 import "./island.css"
 import {
+  FETCH,
   LINE,
   PEEKS,
   SIZES,
+  TONES,
   TRACKS,
   WAVE,
   clamp,
   fmt,
+  fmtMb,
   pillContent,
 } from "./island-data"
 import {
+  IArrowDown,
   IBolt,
   ICamera,
   IClose,
   IDownload,
+  IEquals,
+  IFile,
   IFolder,
+  IKeys,
+  ILink,
   IMusic,
   INext,
   IPause,
   IPlay,
   IPrev,
   ISpeaker,
+  IText,
   ITimer,
   IWifi,
   Ring,
 } from "./island-icons"
-import { collapsedLayer, currentLayer, useIsland } from "./island-store"
+import {
+  collapsedLayer,
+  currentLayer,
+  useIsland,
+  type ToastKind,
+} from "./island-store"
+import { MascotFace, useMascotEyes } from "./mascot"
 
 export type TourTab = "music" | "camera" | "shelf" | "focus"
 
@@ -45,16 +60,31 @@ export type Activity = {
 const INSTALLER = `Aster-Setup-${SITE.version}.exe`
 
 let measureCtx: CanvasRenderingContext2D | null = null
-function measure(text: string) {
+function measure(text: string, size = 15) {
   measureCtx ??= document.createElement("canvas").getContext("2d")
-  if (!measureCtx) return text.length * 8
-  measureCtx.font =
-    '600 15px "Inter Variable", "Segoe UI", system-ui, sans-serif'
+  if (!measureCtx) return text.length * size * 0.53
+  measureCtx.font = `600 ${size}px "Inter Variable", "Segoe UI", system-ui, sans-serif`
   return measureCtx.measureText(text).width
 }
 
 const px = (n: number) => `${n}px`
 type Vars = React.CSSProperties & Record<`--${string}`, string | number>
+
+const TOAST_ICON: Record<ToastKind, React.ReactNode> = {
+  color: null,
+  text: <IText />,
+  link: <ILink />,
+  math: <IEquals />,
+  key: <IKeys />,
+}
+
+/** The last non-null value, so a state's content stays put while it fades out. */
+function useLast<T>(value: T | null, id: (v: T) => unknown = (v) => v) {
+  const [last, setLast] = React.useState(value)
+  if (value != null && (last == null || id(value) !== id(last)))
+    setLast(value)
+  return value ?? last
+}
 
 const DOCK: {
   tab: Exclude<TourTab, "music">
@@ -126,7 +156,7 @@ export function Island({
   // ── What to show, and how big ──
   const base = docked ? collapsedLayer(s) : currentLayer(s)
   const layer =
-    activity && (base === "idle" || base === "pill" || base === "timer")
+    activity && !s.game && (base === "idle" || base === "pill" || base === "timer")
       ? "activity"
       : base
   // Before it boots the island is a zero-height slit at the top edge; anything
@@ -134,33 +164,51 @@ export function Island({
   const shown = docked ? visible : booted || layer !== "idle"
   const track = TRACKS[s.track]
   const pill = pillContent(s.track, s.pos)
-  const cap = Math.min(pill.lyric ? 440 : 300, fit.room - (s.timer ? 44 : 0))
+  const split = !s.open && layer === "pill" && !!(s.timer || s.fetch)
+  const cap = Math.min(pill.lyric ? 440 : 300, fit.room - (split ? 44 : 0))
   const pillW = clamp(
     Math.ceil(measure(pill.text) + 96),
     150,
     Math.max(150, cap)
   )
-  // Keep the last activity, so its text stays put while it fades out
-  const [act, setAct] = React.useState(activity)
-  if (activity && activity.key !== act?.key) setAct(activity)
+  // Keep the last of each, so its text stays put while it fades out
+  const act = useLast(activity, (a) => a.key)
+  const toast = useLast(s.toast, (t) => t.id)
+  const peek = useLast(s.peek?.kind === "summary" ? null : s.peek)
+  const summary = useLast(s.peek?.kind === "summary" ? s.peek : null)
+  const sized = (w: number, min: number) =>
+    clamp(Math.ceil(w), min, Math.max(min, fit.room))
   const actW = act
-    ? clamp(
-        Math.ceil(
-          measure(act.label) * 0.94 +
-            (act.detail ? measure(act.detail) * 0.87 + 10 : 0) +
-            66
-        ),
-        184,
-        Math.max(184, fit.room)
+    ? sized(
+        measure(act.label) * 0.94 +
+          (act.detail ? measure(act.detail) * 0.87 + 10 : 0) +
+          66,
+        184
       )
     : SIZES.activity[0]
+  const toastW = toast
+    ? sized(
+        measure(toast.text, 14) +
+          (toast.detail ? measure(toast.detail, 13) + 10 : 0) +
+          62,
+        176
+      )
+    : 212
+  const fetchW = sized(
+    measure(FETCH.name, 14) + measure(fmtMb(FETCH.mb), 13) + 74,
+    210
+  )
   const [w, h, r] = !shown
     ? [64, 0, 0]
     : layer === "pill"
       ? [pillW, 38, 19]
       : layer === "activity"
         ? [actW, 38, 19]
-        : SIZES[layer]
+        : layer === "toast"
+          ? [toastW, 38, 19]
+          : layer === "fetch"
+            ? [fetchW, 38, 19]
+            : SIZES[layer]
 
   // Grow and shrink use different springs, so remember which way we went.
   const [geom, setGeom] = React.useState({
@@ -185,10 +233,30 @@ export function Island({
   const happy = s.now < s.happyUntil
   const timerLeft = s.timer ? Math.max(0, s.timer.end - s.now) : 0
   const timerSec = Math.ceil(timerLeft / 1000)
-  const peek = PEEKS[(s.peekCount - 1 + PEEKS.length) % PEEKS.length]
+  const message = PEEKS[peek?.kind === "message" ? peek.idx : 0]
+  const fetched = s.fetch
+    ? Math.min(FETCH.mb, ((s.now - s.fetch.since) / FETCH.ms) * FETCH.mb)
+    : FETCH.mb
+  const showFull = !!s.fullIn && s.now - s.chargeFrom > 1350
   const d = new Date(s.now)
   const date = `${d.toLocaleDateString("en-GB", { weekday: "short" })}, ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
   const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+
+  // Since 0.13 a notification lands with a glow in its app's colour
+  const glow =
+    shown && layer === "peek" && s.peek
+      ? s.peek.kind === "message"
+        ? PEEKS[s.peek.idx].color
+        : TONES.download
+      : shown && layer === "summary"
+        ? TONES.accent
+        : null
+  const glowKey =
+    s.peek?.kind === "message" ? `m${s.peekCount}` : (s.peek?.kind ?? "")
+
+  // Skips slide the new title in from the side they came from
+  const slide = (n: number) => ({ "--from": px(n * s.dir) }) as Vars
+  const slid = s.skipGen > 0
 
   const close = React.useCallback(() => {
     if (panelRef.current?.contains(document.activeElement))
@@ -241,7 +309,7 @@ export function Island({
     // Scroll over the island to change the volume, as in the app.
     const onWheel = (e: WheelEvent) => {
       const st = current()
-      if (docked || st.open || st.peek || st.download) return
+      if (docked || st.open || st.peek || st.download || st.toast) return
       e.preventDefault()
       wheel(e.deltaY < 0)
     }
@@ -258,70 +326,27 @@ export function Island({
   }, [close, current, docked, wheel])
 
   // ── The mascot: looks at the cursor, blinks, dozes off, wakes up ──
+  const blink = useMascotEyes(mascotRef, {
+    firstBlink: bootDelay + 800,
+    canBlink: () => !current().asleep,
+  })
+  React.useEffect(() => registerBlink(() => blink(true)), [registerBlink, blink])
   React.useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
-    let frame = 0
-    let x = 0
-    let y = 0
-    const look = () => {
-      frame = 0
-      const m = mascotRef.current
-      if (!m) return
-      const b = m.getBoundingClientRect()
-      const dx = x - (b.left + b.width / 2)
-      const dy = y - (b.top + b.height / 2)
-      const dist = Math.hypot(dx, dy) || 1
-      const k = Math.min(1, dist / 360)
-      m.style.setProperty("--lx", `${((dx / dist) * 3.2 * k).toFixed(2)}px`)
-      m.style.setProperty("--ly", `${((dy / dist) * 2.2 * k).toFixed(2)}px`)
-    }
-    const onMove = (e: PointerEvent) => {
-      x = e.clientX
-      y = e.clientY
-      wake()
-      if (!frame && !reduce.matches) frame = requestAnimationFrame(look)
-    }
-    const timers = new Set<number>()
-    const later = (fn: () => void, ms: number) => {
-      const id = window.setTimeout(() => {
-        timers.delete(id)
-        fn()
-      }, ms)
-      timers.add(id)
-    }
-    const blink = (twice: boolean) => {
-      const m = mascotRef.current
-      if (!m || reduce.matches || current().asleep) return
-      m.dataset.blink = ""
-      later(() => {
-        delete m.dataset.blink
-        if (twice) later(() => blink(false), 150)
-      }, 110)
-    }
-    const schedule = () =>
-      later(
-        () => {
-          if (!document.hidden) blink(Math.random() < 0.22)
-          schedule()
-        },
-        2600 + Math.random() * 3400
-      )
-
-    schedule()
-    later(() => blink(true), bootDelay + 800)
-    const unregister = registerBlink(() => blink(true))
-    window.addEventListener("pointermove", onMove, { passive: true })
-    for (const type of ["keydown", "scroll", "touchstart"])
+    const types = ["pointermove", "keydown", "scroll", "touchstart"]
+    for (const type of types)
       window.addEventListener(type, wake, { passive: true })
     return () => {
-      cancelAnimationFrame(frame)
-      timers.forEach((id) => window.clearTimeout(id))
-      unregister()
-      window.removeEventListener("pointermove", onMove)
-      for (const type of ["keydown", "scroll", "touchstart"])
-        window.removeEventListener(type, wake)
+      for (const type of types) window.removeEventListener(type, wake)
     }
-  }, [bootDelay, current, registerBlink, wake])
+  }, [wake])
+  // After chasing a fly or a yawn it blinks, as in the app
+  const antic = s.antic?.kind ?? null
+  const lastAntic = React.useRef(antic)
+  React.useEffect(() => {
+    const was = lastAntic.current
+    lastAntic.current = antic
+    if (!antic && (was === "fly" || was === "yawn")) blink(false)
+  }, [antic, blink])
 
   // ── Pointer and keyboard ──
   const onPointerEnter = (e: React.PointerEvent) => {
@@ -329,7 +354,7 @@ export function Island({
     window.clearTimeout(closeTimer.current)
     if (s.download) return isl.holdDownload(true)
     if (s.peek) return isl.holdPeek(true)
-    if (docked || s.open || !hoverAllowed()) return
+    if (docked || s.open || s.toast || !hoverAllowed()) return
     openTimer.current = window.setTimeout(() => setOpen(true, "pointer"), 110)
   }
   const onPointerLeave = (e: React.PointerEvent) => {
@@ -344,6 +369,7 @@ export function Island({
     const byKey = e.detail === 0
     if (s.download) return isl.dismissDownload()
     if (s.peek) return isl.dismissPeek()
+    if (s.toast) return isl.runToastAction()
     if (docked) return onDockedClick?.()
     if (!s.open) {
       setOpen(true, byKey ? "key" : "pointer")
@@ -369,6 +395,20 @@ export function Island({
     close()
     onTour?.(tab)
   }
+
+  const zoneLabel = s.download
+    ? "Dismiss the download note"
+    : s.peek
+      ? "Dismiss the notification"
+      : s.toast
+        ? s.toast.action
+          ? (s.toast.detail ?? s.toast.text)
+          : "Dismiss"
+        : docked
+          ? "Back to the island demo"
+          : s.open
+            ? "Close the island"
+            : "Open the island"
 
   const on = (name: typeof layer) => shown && name === layer
   const layerProps = (
@@ -403,7 +443,7 @@ export function Island({
           docked && "is-docked",
           s.playing && "is-playing",
           s.plugged && "is-charging",
-          !s.open && layer === "pill" && s.timer && "is-split"
+          split && "is-split"
         )}
         data-dir={geom.dir}
         style={rootStyle}
@@ -415,11 +455,27 @@ export function Island({
         onPointerLeave={onPointerLeave}
         onBlur={onBlur}
       >
+        {glow && (
+          <i
+            key={glowKey}
+            className="ai-glow"
+            style={{ "--glow": glow } as Vars}
+            aria-hidden="true"
+          />
+        )}
         <div className="ai-bubble" aria-hidden="true">
-          <Ring className="ai-ring" r={12.5} />
-          <span className="ai-bubble-min">
-            {Math.max(1, Math.ceil(timerSec / 60))}
-          </span>
+          {s.timer ? (
+            <>
+              <Ring className="ai-ring" r={12.5} />
+              <span className="ai-bubble-min">
+                {Math.max(1, Math.ceil(timerSec / 60))}
+              </span>
+            </>
+          ) : (
+            <svg viewBox="0 0 30 30" className="ai-spin">
+              <circle cx="15" cy="15" r="11" pathLength={100} />
+            </svg>
+          )}
         </div>
         <div className="ai-shape" aria-hidden="true" />
         <button
@@ -428,39 +484,19 @@ export function Island({
           type="button"
           aria-expanded={docked ? undefined : s.open}
           aria-controls={docked ? undefined : "ai-panel"}
-          aria-label={
-            docked
-              ? "Back to the island demo"
-              : s.open
-                ? "Close the island"
-                : "Open the island"
-          }
+          aria-label={zoneLabel}
           onClick={onZoneClick}
         />
 
         <div {...layerProps("idle", 184, 38)}>
-          <div
+          <MascotFace
             ref={mascotRef}
-            className={cn(
-              "ai-mascot",
-              happy && "is-happy",
-              (s.asleep || sleepy) && !happy && "is-asleep"
-            )}
-          >
-            <i className="ai-eye ai-eye--l" />
-            <i className="ai-eye ai-eye--r" />
-            <svg className="ai-lids" viewBox="0 0 62 24" aria-hidden="true">
-              <path d="M15.5 12.5q4.5 4 9 0M37.5 12.5q4.5 4 9 0" />
-            </svg>
-            <svg className="ai-smile" viewBox="0 0 62 24" aria-hidden="true">
-              <path d="M16 14.5l4-5 4 5M38 14.5l4-5 4 5" />
-            </svg>
-            <i className="ai-blush ai-blush--l" />
-            <i className="ai-blush ai-blush--r" />
-            <span className="ai-z" aria-hidden="true">
-              z
-            </span>
-          </div>
+            happy={happy}
+            asleep={s.asleep || sleepy}
+            surprised={s.now < s.surpriseUntil}
+            antic={sleepy ? null : antic}
+            mood={s.mood}
+          />
         </div>
 
         <div
@@ -478,7 +514,11 @@ export function Island({
             width={24}
             height={24}
           />
-          <span className="ai-pill-text">
+          <span
+            key={`p${s.skipGen}`}
+            className={cn("ai-pill-text", slid && "ai-slide ai-slide--keep")}
+            style={slide(14)}
+          >
             <span className="ai-pill-base">{pill.text}</span>
             <span
               key={lit.key}
@@ -508,13 +548,33 @@ export function Island({
           <span className="ai-timer-time">{fmt(timerSec)}</span>
         </div>
 
+        {/* Since 0.13: a ring fills to the battery level, the bolt pulses,
+            then the label says when it'll be full */}
         <div {...layerProps("charge", 236, 38)}>
-          <span className="ai-batt ai-batt--big" aria-hidden="true">
-            <i className="ai-batt-fill" />
-            <IBolt className="ai-batt-bolt" />
+          <span className="ai-charge-ring" aria-hidden="true">
+            <svg key={s.chargeFrom} viewBox="0 0 22 22">
+              <circle className="ai-charge-track" cx="11" cy="11" r="9.3" />
+              <circle
+                className="ai-charge-bar"
+                cx="11"
+                cy="11"
+                r="9.3"
+                pathLength={100}
+                style={{ "--pct": s.battery.level } as Vars}
+              />
+            </svg>
+            <IBolt key={`b${s.chargeFrom}`} className="ai-charge-bolt" />
           </span>
-          <span className="ai-charge-label">Charging</span>
-          <span className="ai-charge-pct">{s.battery.level}%</span>
+          <span className={cn("ai-charge-label", showFull && "is-out")}>
+            Charging · {s.battery.level}%
+          </span>
+          {s.fullIn && (
+            <span
+              className={cn("ai-charge-label ai-charge-full", showFull && "is-in")}
+            >
+              {s.fullIn}
+            </span>
+          )}
         </div>
 
         <div {...layerProps("volume", 236, 38)}>
@@ -525,17 +585,89 @@ export function Island({
           <span className="ai-vol-num">{s.vol}</span>
         </div>
 
-        <div {...layerProps("peek", 384, 64)}>
-          <span className="ai-peek-avatar" aria-hidden="true">
-            {peek.who[0]}
+        <div {...layerProps("line", 160, 12)} />
+
+        <div {...layerProps("fetch", layer === "fetch" ? w : fetchW, 38)}>
+          <span className="ai-fetch-ico" aria-hidden="true">
+            <svg viewBox="0 0 30 30" className="ai-spin">
+              <circle cx="15" cy="15" r="12" pathLength={100} />
+            </svg>
+            <IArrowDown />
           </span>
-          <span className="ai-peek-title">{peek.who}</span>
-          <span className="ai-peek-when">now</span>
-          <span className="ai-peek-body">{peek.text}</span>
+          <span className="ai-fetch-name">{FETCH.name}</span>
+          <span className="ai-fetch-size">{fmtMb(fetched)}</span>
+        </div>
+
+        <div {...layerProps("toast", layer === "toast" ? w : toastW, 38)}>
+          {toast && (
+            <span key={toast.id} className="ai-toast-row">
+              {toast.swatch ? (
+                <i
+                  className="ai-toast-swatch"
+                  style={{ background: toast.swatch }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <span className="ai-toast-ico" aria-hidden="true">
+                  {TOAST_ICON[toast.kind]}
+                </span>
+              )}
+              <span className="ai-toast-text">{toast.text}</span>
+              {toast.detail && (
+                <span className="ai-toast-detail">{toast.detail}</span>
+              )}
+            </span>
+          )}
+        </div>
+
+        <div {...layerProps("peek", 384, 64)}>
+          {peek?.kind === "file" ? (
+            <>
+              <span className="ai-file-icon" aria-hidden="true">
+                <IFile />
+              </span>
+              <span className="ai-peek-title ai-file-text">{FETCH.name}</span>
+              <span className="ai-peek-body ai-file-text">
+                {fmtMb(FETCH.mb)} · Click to show in folder
+              </span>
+            </>
+          ) : (
+            <>
+              <span
+                className="ai-peek-avatar"
+                style={{ background: message.color, color: message.ink }}
+                aria-hidden="true"
+              >
+                {message.who[0]}
+              </span>
+              <span className="ai-peek-title">{message.who}</span>
+              <span className="ai-peek-when">{message.app} · now</span>
+              <span className="ai-peek-body">{message.text}</span>
+            </>
+          )}
           <button
             className="ai-peek-close ai-tap"
             type="button"
             aria-label="Dismiss notification"
+            onClick={isl.dismissPeek}
+          >
+            <IClose />
+          </button>
+        </div>
+
+        <div {...layerProps("summary", 384, 72)}>
+          <span className="ai-sum-face" aria-hidden="true">
+            <svg viewBox="0 0 62 24">
+              <path d="M16 14.5l4-5 4 5M38 14.5l4-5 4 5" />
+            </svg>
+          </span>
+          <span className="ai-sum-caption">{summary?.kind === "summary" && summary.caption}</span>
+          <span className="ai-sum-title">{summary?.kind === "summary" && summary.title}</span>
+          <span className="ai-sum-body">{summary?.kind === "summary" && summary.body}</span>
+          <button
+            className="ai-peek-close ai-tap"
+            type="button"
+            aria-label="Dismiss the summary"
             onClick={isl.dismissPeek}
           >
             <IClose />
@@ -623,10 +755,30 @@ export function Island({
             <div className="ai-music">
               <div className="ai-art">
                 <i className="ai-vinyl" aria-hidden="true" />
-                <img src={track.art} alt="" width={96} height={96} />
+                <img
+                  key={`a${s.skipGen}`}
+                  className={cn(slid && "ai-art-slide")}
+                  style={slide(12)}
+                  src={track.art}
+                  alt=""
+                  width={96}
+                  height={96}
+                />
               </div>
-              <p className="ai-title">{track.title}</p>
-              <p className="ai-sub">{track.sub}</p>
+              <p
+                key={`t${s.skipGen}`}
+                className={cn("ai-title", slid && "ai-slide")}
+                style={slide(18)}
+              >
+                {track.title}
+              </p>
+              <p
+                key={`s${s.skipGen}`}
+                className={cn("ai-sub", slid && "ai-slide ai-slide--late")}
+                style={slide(18)}
+              >
+                {track.sub}
+              </p>
               <div className="ai-wave">
                 <span className="ai-bars" aria-hidden="true">
                   {WAVE.map((hh, i) => (

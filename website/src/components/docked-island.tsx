@@ -4,6 +4,7 @@ import { Island, type Activity, type TourTab } from "@/components/island/island"
 import {
   ICamera,
   IFolder,
+  IKeys,
   IMusic,
   IRuler,
   ITimer,
@@ -19,7 +20,15 @@ const TOUR: Record<TourTab, { label: string; icon: React.ReactNode }> = {
 }
 
 // The sections that give the docked island something of their own to say
-const SECTIONS = ["features", "tour", "anatomy", "privacy", "faq"] as const
+const SECTIONS = [
+  "features",
+  "mascot",
+  "tools",
+  "tour",
+  "anatomy",
+  "privacy",
+  "faq",
+] as const
 type Section = (typeof SECTIONS)[number]
 
 function activityFor(section: Section | null, tab: TourTab): Activity | null {
@@ -30,6 +39,14 @@ function activityFor(section: Section | null, tab: TourTab): Activity | null {
         icon: TOUR[tab].icon,
         label: TOUR[tab].label,
         detail: "Tour",
+      }
+    case "tools":
+      // The Tools section answers in this island, the way the app does
+      return {
+        key: "tools",
+        icon: <IKeys />,
+        label: "Ctrl+Alt+C",
+        detail: "Pick a color",
       }
     case "anatomy":
       return {
@@ -45,8 +62,8 @@ function activityFor(section: Section | null, tab: TourTab): Activity | null {
         label: "Nothing leaves your PC",
       }
     default:
-      // Features and the FAQ show the demo as it is: the mascot, the song
-      // or the timer
+      // Features, the mascot and the FAQ show the demo as it is: the mascot,
+      // the song or the timer
       return null
   }
 }
@@ -61,7 +78,8 @@ export const useDock = () => React.useContext(DockContext)
  * from the top of the window and follows the page, with a note for the part
  * in view. The navbar and the island take turns at the top, the way the app
  * tucks itself away: scrolling down shows the island, scrolling up brings the
- * navbar back. A download or a charging toast always gets the island.
+ * navbar back. Anything the island has to say (a notification, a toast, a
+ * download, charging, a game) always gets it.
  */
 export function DockProvider({
   tab,
@@ -78,13 +96,19 @@ export function DockProvider({
   const [atEnd, setAtEnd] = React.useState(false)
   const [section, setSection] = React.useState<Section | null>(null)
 
+  // Hidden while any island of the page's own is on screen: the hero's demo
+  // or the mascot's playground
   React.useEffect(() => {
-    const stage = document.querySelector("[data-island-stage]")
-    if (!stage) return
-    const io = new IntersectionObserver(([entry]) =>
-      setStageInView(entry.isIntersecting)
-    )
-    io.observe(stage)
+    const stages = document.querySelectorAll("[data-island-stage]")
+    if (!stages.length) return
+    const seen = new Set<Element>()
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries)
+        if (e.isIntersecting) seen.add(e.target)
+        else seen.delete(e.target)
+      setStageInView(seen.size > 0)
+    })
+    stages.forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [])
 
@@ -127,7 +151,14 @@ export function DockProvider({
     }
   }, [])
 
-  const urgent = !!state.download || state.now < state.chargeUntil
+  const urgent =
+    !!state.download ||
+    !!state.peek ||
+    !!state.pendingPeek ||
+    !!state.toast ||
+    !!state.fetch ||
+    !!state.game ||
+    state.now < state.chargeUntil
   const island = !stageInView && (down || urgent)
   const dock = React.useMemo(() => ({ navHidden: island }), [island])
 

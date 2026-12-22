@@ -1,4 +1,4 @@
-const version = "0.11.0"
+const version = "0.13.0"
 const repo = "https://github.com/ZaidaanArd/Aster"
 
 export const SITE = {

@@ -8,9 +8,11 @@ import { Cta } from "@/sections/cta"
 import { Faq } from "@/sections/faq"
 import { Features } from "@/sections/features"
 import { Hero } from "@/sections/hero"
+import { Mascot } from "@/sections/mascot"
 import { Privacy } from "@/sections/privacy"
 import { SiteFooter } from "@/sections/site-footer"
 import { SiteHeader } from "@/sections/site-header"
+import { Tools } from "@/sections/tools"
 import { Tour } from "@/sections/tour"
 
 export default function App() {
@@ -46,6 +48,8 @@ export default function App() {
           <main id="main" className="flex-1">
             <Hero onTour={goTour} />
             <Features />
+            <Mascot />
+            <Tools />
             <Tour value={tab} onValueChange={setTab} />
             <Anatomy />
             <Privacy />

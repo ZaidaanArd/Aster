@@ -7,7 +7,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { CONTAINER } from "@/lib/site"
-import { Reveal } from "@/components/reveal"
 
 import { SectionHeading } from "./section-heading"
 
@@ -64,6 +63,26 @@ const QA: { q: string; a: ReactNode }[] = [
     q: "Will it slow my PC down?",
     a: "When nothing on the island is moving, its animations stop. At idle it uses roughly 0.3 to 1.5 percent of one CPU core.",
   },
+  {
+    q: "Will it get in my way while I'm gaming?",
+    a: (
+      <>
+        No. Once a game has been in front for a few seconds, the island thins
+        to a line and holds notifications until you're done. You can turn that
+        off in <strong>Settings › Notifications › Game mode</strong>.
+      </>
+    ),
+  },
+  {
+    q: "Can I change the keyboard shortcuts?",
+    a: (
+      <>
+        Yes, in <strong>Settings › General › Shortcuts</strong>. Click one,
+        press the keys you'd like instead, or press Backspace to clear it. If
+        another app already uses a combination, Settings says so.
+      </>
+    ),
+  },
 ]
 
 export function Faq() {
@@ -79,12 +98,8 @@ export function Faq() {
           " grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
         }
       >
-        <SectionHeading
-          id="faq-title"
-          eyebrow="FAQ"
-          title="Questions people ask first"
-        />
-        <Reveal delay={120}>
+        <SectionHeading id="faq-title" title="Questions people ask first" />
+        <div>
           <Accordion>
             {QA.map((item) => (
               <AccordionItem key={item.q} value={item.q}>
@@ -95,7 +110,7 @@ export function Faq() {
               </AccordionItem>
             ))}
           </Accordion>
-        </Reveal>
+        </div>
       </div>
     </section>
   )
